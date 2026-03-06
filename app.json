@@ -1,4 +1,8 @@
 {
   "name": "Habby",
-  "slug": "Habby"
+  "slug": "Habby",
+  "scheme": "habby",
+  "plugins": [
+    "expo-router"
+  ]
 }
