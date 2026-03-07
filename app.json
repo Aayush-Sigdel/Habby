@@ -2,7 +2,10 @@
   "name": "Habby",
   "slug": "Habby",
   "scheme": "habby",
+  "orientation": "portrait",
   "plugins": [
-    "expo-router"
+    "expo-router",
+    "expo-audio",
+    "expo-screen-orientation"
   ]
 }

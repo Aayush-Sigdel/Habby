@@ -78,14 +78,24 @@ const INITIAL_WIDGETS = [
   { id: "w7", type: "list", title: "Reading list", iconName: "book", items: [] },
 ];
 
+// Tasks shape: { id, name, focus (minutes), break (minutes) }
+// These are shared between the Options page (where they are configured)
+// and the Focus page (where they are used).
 const INITIAL_FOCUS_TASKS = [
-  { id: "1", name: "Study", time: 25 * 60 },
-  { id: "2", name: "Read", time: 20 * 60 },
-  { id: "3", name: "Work", time: 50 * 60 },
-  { id: "4", name: "Exercise", time: 15 * 60 },
-  { id: "5", name: "Meditate", time: 10 * 60 },
-  { id: "6", name: "Custom", time: 30 * 60 },
+  { id: "1", name: "Study",    focus: 25, break: 5  },
+  { id: "2", name: "Read",     focus: 20, break: 5  },
+  { id: "3", name: "Work",     focus: 50, break: 10 },
+  { id: "4", name: "Exercise", focus: 15, break: 3  },
+  { id: "5", name: "Meditate", focus: 10, break: 2  },
+  { id: "6", name: "Custom",   focus: 30, break: 5  },
 ];
+
+const INITIAL_FOCUS_PREFERENCES = {
+  soundEnabled: true,
+  vibrationEnabled: true,
+  autoStartBreaks: false,
+  tickSound: false,
+};
 
 // ==========================================
 // CONTEXT
@@ -106,8 +116,17 @@ export const AppProvider = ({ children }) => {
   // --- Widgets / Tasks ---
   const [widgets, setWidgets] = useState(INITIAL_WIDGETS);
 
-  // --- Focus Timer ---
-  const [focusTasks] = useState(INITIAL_FOCUS_TASKS);
+  // --- Focus Tasks (shared between Options & Focus pages) ---
+  const [focusTasks, setFocusTasks] = useState(INITIAL_FOCUS_TASKS);
+
+  // --- Focus Preferences (shared between Options & Focus pages) ---
+  const [focusPreferences, setFocusPreferences] = useState(INITIAL_FOCUS_PREFERENCES);
+
+  // --- Selected Background (shared between Background & Focus pages) ---
+  const [selectedBackground, setSelectedBackground] = useState(null);
+  // null = default dark; { id, url, title, author } = a chosen wallpaper
+
+  // --- Active Timer state (for home screen widget etc.) ---
   const [activeTimer, setActiveTimer] = useState(null);
   // activeTimer shape: { taskName, totalSeconds, remainingSeconds, isRunning }
 
@@ -136,8 +155,16 @@ export const AppProvider = ({ children }) => {
         // Widgets / Tasks
         widgets,
         setWidgets,
-        // Focus Timer
+        // Focus Tasks
         focusTasks,
+        setFocusTasks,
+        // Focus Preferences
+        focusPreferences,
+        setFocusPreferences,
+        // Background
+        selectedBackground,
+        setSelectedBackground,
+        // Active Timer (for home widget)
         activeTimer,
         startTimer,
         updateTimerRemaining,

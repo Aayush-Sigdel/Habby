@@ -40,6 +40,7 @@ import {
 } from "lucide-react-native";
 
 import { useRouter } from "expo-router";
+import { useAppContext } from "../../contexts/AppContext";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -101,16 +102,20 @@ const TaskItem = ({ task, onToggle, onUpdate, onDelete }) => {
     transform: [{ rotate: `${rotate.value}deg` }],
   }));
 
-  const renderRightActions = () => (
-    <View style={styles.swipeActionsContainer}>
-      <Pressable
-        style={styles.deleteSwipeBtn}
-        onPress={() => onDelete(task.id)}
-      >
-        <Trash2 color="white" size={20} />
-      </Pressable>
-    </View>
-  );
+  const renderRightActions = () => {
+    // "Custom" task is protected: no delete action
+    if (task.name === "Custom") return null;
+    return (
+      <View style={styles.swipeActionsContainer}>
+        <Pressable
+          style={styles.deleteSwipeBtn}
+          onPress={() => onDelete(task.id)}
+        >
+          <Trash2 color="white" size={20} />
+        </Pressable>
+      </View>
+    );
+  };
 
   return (
     <Swipeable renderRightActions={renderRightActions} overshootRight={false}>
@@ -160,33 +165,23 @@ const TaskItem = ({ task, onToggle, onUpdate, onDelete }) => {
 
 const Options = () => {
   const router = useRouter();
+  const { focusTasks, setFocusTasks, focusPreferences, setFocusPreferences } = useAppContext();
 
-  // Expanded Preferences State
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [tickSound, setTickSound] = useState(false);
-  const [vibrationEnabled, setVibrationEnabled] = useState(true);
+  // Local UI-only state for accordion expansion
+  const [expandedIds, setExpandedIds] = useState(new Set());
 
-  const [autoStartBreaks, setAutoStartBreaks] = useState(false);
+  // Preferences helpers
+  const setPref = (key, value) =>
+    setFocusPreferences((prev) => ({ ...prev, [key]: value }));
+
+  const { soundEnabled, vibrationEnabled, autoStartBreaks, tickSound } = focusPreferences;
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [darkMode, setDarkMode] = useState(true);
 
-  // Tasks State
-  const [tasks, setTasks] = useState([
-    {
-      id: "1",
-      name: "Morning Meditation",
-      focus: 20,
-      break: 5,
-      expanded: false,
-    },
-    {
-      id: "2",
-      name: "Deep Work Session",
-      focus: 60,
-      break: 15,
-      expanded: false,
-    },
-  ]);
+  // Tasks shown in options: exclude the built-in "Custom" task
+  const tasks = focusTasks
+    .filter((t) => t.name !== "Custom")
+    .map((t) => ({ ...t, expanded: expandedIds.has(t.id) }));
 
   // Modal State for both Adding and Editing
   const [modalConfig, setModalConfig] = useState({
@@ -197,13 +192,15 @@ const Options = () => {
   const [taskForm, setTaskForm] = useState({ name: "", focus: 25, break: 5 });
 
   const toggleTaskExpansion = (id) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, expanded: !t.expanded } : t)),
-    );
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
   };
 
   const updateTaskTime = (id, type, amount) => {
-    setTasks((prev) =>
+    setFocusTasks((prev) =>
       prev.map((task) =>
         task.id === id
           ? { ...task, [type]: Math.max(1, task[type] + amount) }
@@ -213,7 +210,8 @@ const Options = () => {
   };
 
   const deleteTask = (id) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+    // Never delete the built-in Custom task
+    setFocusTasks((prev) => prev.filter((t) => t.id !== id || t.name === "Custom"));
   };
 
   const openAddModal = () => {
@@ -225,26 +223,20 @@ const Options = () => {
     if (!taskForm.name.trim()) return;
 
     if (modalConfig.mode === "add") {
-      setTasks((prev) => [
+      setFocusTasks((prev) => [
         ...prev,
         {
           id: Date.now().toString(),
           name: taskForm.name,
           focus: taskForm.focus,
           break: taskForm.break,
-          expanded: true,
         },
       ]);
     } else {
-      setTasks((prev) =>
+      setFocusTasks((prev) =>
         prev.map((t) =>
           t.id === modalConfig.taskId
-            ? {
-                ...t,
-                name: taskForm.name,
-                focus: taskForm.focus,
-                break: taskForm.break,
-              }
+            ? { ...t, name: taskForm.name, focus: taskForm.focus, break: taskForm.break }
             : t,
         ),
       );
@@ -349,21 +341,21 @@ const Options = () => {
                 <Volume2 color="white" size={18} />,
                 "Alarm Sounds",
                 soundEnabled,
-                setSoundEnabled,
+                (v) => setPref("soundEnabled", v),
               )}
               <View style={styles.divider} />
               {renderSettingToggle(
                 <Clock color="white" size={18} />,
                 "Ticking Sound",
                 tickSound,
-                setTickSound,
+                (v) => setPref("tickSound", v),
               )}
               <View style={styles.divider} />
               {renderSettingToggle(
                 <Zap color="white" size={18} />,
                 "Vibrate on Completion",
                 vibrationEnabled,
-                setVibrationEnabled,
+                (v) => setPref("vibrationEnabled", v),
               )}
             </View>
           </View>
@@ -380,7 +372,7 @@ const Options = () => {
                 <PlayCircle color="white" size={18} />,
                 "Auto-start Breaks",
                 autoStartBreaks,
-                setAutoStartBreaks,
+                (v) => setPref("autoStartBreaks", v),
               )}
               <View style={styles.divider} />
               {renderSettingToggle(

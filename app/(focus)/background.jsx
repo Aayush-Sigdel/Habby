@@ -26,6 +26,7 @@ import {
   CheckCircle2,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
+import { useAppContext } from "../../contexts/AppContext";
 
 const { width } = Dimensions.get("window");
 
@@ -35,42 +36,70 @@ const ITEM_HEIGHT = ITEM_WIDTH * 1.6;
 const SPACING = 20;
 const FULL_ITEM_WIDTH = ITEM_WIDTH + SPACING;
 
-// Mock Data for Wallpapers
+// Local Wallpapers
 const WALLPAPERS = [
   {
     id: "1",
-    title: "Deep Space",
-    type: "Animated",
-    author: "Galaxy Co.",
-    url: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&q=80",
+    title: "Wallpaper I",
+    type: "Static",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/_ (1).jpeg"),
   },
   {
     id: "2",
-    title: "Neon Cyberpunk",
+    title: "Wallpaper II",
     type: "Static",
-    author: "Future Labs",
-    url: "https://images.unsplash.com/photo-1555680202-c86f0e12f086?auto=format&fit=crop&w=800&q=80",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/_ (2).jpeg"),
   },
   {
     id: "3",
-    title: "Forest Serenity",
+    title: "Wallpaper III",
     type: "Static",
-    author: "Nature Vibes",
-    url: "https://images.unsplash.com/photo-1448375240586-882707db8855?auto=format&fit=crop&w=800&q=80",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/_ (3).jpeg"),
   },
   {
     id: "4",
-    title: "Ocean Waves",
-    type: "Animated",
-    author: "Aqua Studio",
-    url: "https://images.unsplash.com/photo-1518837695005-20830d3e5285?auto=format&fit=crop&w=800&q=80",
+    title: "Wallpaper IV",
+    type: "Static",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/_ (4).jpeg"),
   },
   {
     id: "5",
-    title: "Minimalist Abstract",
+    title: "Wallpaper V",
     type: "Static",
-    author: "Design Hub",
-    url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/_ (5).jpeg"),
+  },
+  {
+    id: "6",
+    title: "Wallpaper VI",
+    type: "Static",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/_ (6).jpeg"),
+  },
+  {
+    id: "7",
+    title: "Wallpaper VII",
+    type: "Static",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/_ (7).jpeg"),
+  },
+  {
+    id: "8",
+    title: "Animated",
+    type: "Animated",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/Animated wallpaper.jpeg"),
+  },
+  {
+    id: "9",
+    title: "Bored Life",
+    type: "Static",
+    author: "Habby",
+    source: require("../../assets/Wallpaper/Bored Life.jpeg"),
   },
 ];
 
@@ -139,7 +168,7 @@ const WallpaperCard = ({ item, index, scrollX }) => {
   return (
     <View style={styles.cardContainer}>
       <Animated.View style={[styles.cardWrapper, animStyle]}>
-        <Image source={{ uri: item.url }} style={styles.cardImage} />
+        <Image source={item.source} style={styles.cardImage} />
 
         {/* Gradient Overlay for Text Readability */}
         <View style={styles.cardOverlay} />
@@ -161,16 +190,17 @@ const WallpaperCard = ({ item, index, scrollX }) => {
 // --- Main Screen ---
 const WallpaperSelector = () => {
   const router = useRouter();
+  const { selectedBackground, setSelectedBackground } = useAppContext();
   const flatListRef = useRef(null);
   const scrollX = useSharedValue(INITIAL_INDEX * FULL_ITEM_WIDTH);
 
   const [activeIndex, setActiveIndex] = useState(
     INITIAL_INDEX % WALLPAPERS.length,
   );
-  const [selectedId, setSelectedId] = useState(WALLPAPERS[0].id);
   const [isApplying, setIsApplying] = useState(false);
 
   const activeWallpaper = WALLPAPERS[activeIndex];
+  const selectedId = selectedBackground?.id ?? null;
 
   // Scroll Handler for animations
   const onScroll = useAnimatedScrollHandler({
@@ -198,15 +228,17 @@ const WallpaperSelector = () => {
   }, []);
 
   const handleApply = () => {
+    if (selectedId === activeWallpaper.id) {
+      // Already applied — go back
+      router.back();
+      return;
+    }
     setIsApplying(true);
-    setSelectedId(activeWallpaper.id);
-
-    // Mock save delay
     setTimeout(() => {
+      setSelectedBackground(activeWallpaper);
       setIsApplying(false);
-      // In a real app, save to context/storage then go back:
-      // router.back();
-    }, 800);
+      router.back();
+    }, 600);
   };
 
   return (

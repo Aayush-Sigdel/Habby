@@ -502,7 +502,7 @@ export default function TimelineSchedule() {
       {/* CONTENT AREA */}
       <ScrollView showsVerticalScrollIndicator={false}>
         {activeMainTab === "Schedule" ? renderSchedule() : renderStatistics()}
-        <View style={{ height: 100 }} />
+        <View style={{ height: 120 }} />
       </ScrollView>
     </View>
   );

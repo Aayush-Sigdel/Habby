@@ -754,7 +754,7 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
-    paddingBottom: 40,
+    paddingBottom: 120,
   },
 
   emptyText: {

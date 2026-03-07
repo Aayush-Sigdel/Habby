@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -12,21 +12,27 @@ import Animated, {
   Extrapolation,
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, House, Timer, ListChecks } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 
+// Export so screens can use for bottom padding
+export const NAVBAR_HEIGHT = 64;
+export const NAVBAR_BOTTOM_OFFSET = 20; // min gap from screen edge
+export const NAVBAR_TOTAL_SPACE = NAVBAR_HEIGHT + NAVBAR_BOTTOM_OFFSET + 20; // approx safe padding
+
 const theme = {
   colors: {
-    primary: "#1E1E2D",
+    primary: "#16161F",
     white: "#FFFFFF",
     black: "#000000",
-    inactive: "rgba(255,255,255,0.75)",
+    inactive: "rgba(255,255,255,0.6)",
   },
-  borderRadius: { large: 24 },
+  borderRadius: { large: 26 },
 };
 
-const PILL_INSET = 4;
-const SPRING_CONFIG = { damping: 15, stiffness: 150, mass: 0.8 };
+const PILL_INSET = 5;
+const SPRING_CONFIG = { damping: 16, stiffness: 160, mass: 0.8 };
 const BOUNCE_SPRING = { damping: 8, stiffness: 280, mass: 0.6 };
 
 const getIcon = (routeName) => {
@@ -178,6 +184,8 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
   const [barWidth, setBarWidth] = useState(0);
   const indicatorPosition = useSharedValue(0);
   const isDragging = useSharedValue(0);
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
 
   const routes = state.routes;
   const tabWidth = barWidth > 0 ? barWidth / routes.length : 0;
@@ -244,8 +252,11 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
     };
   });
 
+  // All hooks done — safe to conditionally render
+  if (width > height) return null;
+
   return (
-    <View style={styles.shadowWrap}>
+    <View style={[styles.shadowWrap, { bottom: Math.max(insets.bottom + 10, NAVBAR_BOTTOM_OFFSET) }]}>
       <GestureDetector gesture={panGesture}>
         <View
           style={styles.container}
@@ -286,22 +297,25 @@ export default MyNavBar;
 const styles = StyleSheet.create({
   shadowWrap: {
     position: "absolute",
-    bottom: 28,
-    left: 6,
-    right: 6,
+    left: 12,
+    right: 12,
+    // shadow for iOS
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 12,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.40,
+    shadowRadius: 24,
+    // elevation for Android
+    elevation: 20,
   },
   container: {
-    height: 64,
+    height: NAVBAR_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.primary,
     borderRadius: theme.borderRadius.large,
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
   },
   tabItem: {
     flex: 1,
@@ -313,8 +327,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   iconContainer: {
-    width: 21,
-    height: 21,
+    width: 22,
+    height: 22,
   },
   iconLayer: {
     ...StyleSheet.absoluteFillObject,
@@ -331,8 +345,8 @@ const styles = StyleSheet.create({
   slidingPill: {
     position: "absolute",
     backgroundColor: theme.colors.white,
-    top: PILL_INSET + 1,
-    bottom: PILL_INSET + 1,
+    top: PILL_INSET,
+    bottom: PILL_INSET,
     borderRadius: theme.borderRadius.large - PILL_INSET,
     left: 0,
     zIndex: 1,

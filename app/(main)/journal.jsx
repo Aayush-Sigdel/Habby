@@ -40,7 +40,8 @@ export default function JournalScreen() {
   const flatListRef = useRef(null);
   const [carouselHeight, setCarouselHeight] = useState(0);
   // Bottom padding must be large enough for the last card to snap into view
-  const bottomPadding = carouselHeight > FULL_ITEM_SIZE ? carouselHeight - FULL_ITEM_SIZE : 80;
+  // Extra 110px ensures the last card clears the floating navbar
+  const bottomPadding = (carouselHeight > FULL_ITEM_SIZE ? carouselHeight - FULL_ITEM_SIZE : 80) + 110;
 
 
   // --- Core State ---
