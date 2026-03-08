@@ -41,6 +41,7 @@ import {
 
 import { useRouter } from "expo-router";
 import { useAppContext } from "../../contexts/AppContext";
+import theme from "../../constants/theme";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -111,7 +112,7 @@ const TaskItem = ({ task, onToggle, onUpdate, onDelete }) => {
           style={styles.deleteSwipeBtn}
           onPress={() => onDelete(task.id)}
         >
-          <Trash2 color="white" size={20} />
+          <Trash2 color={theme.colors.dark.textPrimary} size={20} />
         </Pressable>
       </View>
     );
@@ -131,7 +132,7 @@ const TaskItem = ({ task, onToggle, onUpdate, onDelete }) => {
             </Text>
           </View>
           <Animated.View style={[styles.iconContainer, arrowStyle]}>
-            <ChevronDown color="rgba(255,255,255,0.7)" size={20} />
+            <ChevronDown color={theme.colors.dark.textBright} size={20} />
           </Animated.View>
         </Pressable>
 
@@ -254,8 +255,8 @@ const Options = () => {
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: "rgba(255,255,255,0.1)", true: "#4ade80" }}
-        thumbColor="white"
+        trackColor={{ false: theme.colors.dark.trackInactive, true: theme.colors.success }}
+        thumbColor={theme.colors.white}
       />
     </View>
   );
@@ -269,7 +270,7 @@ const Options = () => {
             style={styles.headerIconButton}
             onPress={() => router.back()}
           >
-            <ArrowArcLeftIcon color="white" size={22} />
+            <ArrowArcLeftIcon color={theme.colors.dark.textPrimary} size={22} />
           </Pressable>
           <Text style={styles.headerTitle}>Settings</Text>
           <View style={{ width: 44 }} />
@@ -282,7 +283,7 @@ const Options = () => {
           {/* Tasks Section */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Clock color="rgba(255,255,255,0.6)" size={16} />
+              <Clock color={theme.colors.dark.textSecondary} size={16} />
               <Text style={styles.sectionTitle}>Your Routines</Text>
             </View>
 
@@ -293,7 +294,7 @@ const Options = () => {
                 style={styles.emptyStateContainer}
               >
                 <View style={styles.emptyStateIconCircle}>
-                  <ListPlus color="rgba(255,255,255,0.6)" size={32} />
+                  <ListPlus color={theme.colors.dark.textSecondary} size={32} />
                 </View>
                 <Text style={styles.emptyStateTitle}>
                   No routines available
@@ -322,7 +323,7 @@ const Options = () => {
               ]}
               onPress={openAddModal}
             >
-              <Plus color="white" size={20} strokeWidth={2.5} />
+              <Plus color={theme.colors.dark.textPrimary} size={20} strokeWidth={2.5} />
               <Text style={styles.rectangularAddButtonText}>
                 Add New Routine
               </Text>
@@ -332,27 +333,27 @@ const Options = () => {
           {/* Audio & Haptics Section */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Activity color="rgba(255,255,255,0.6)" size={16} />
+              <Activity color={theme.colors.dark.textSecondary} size={16} />
               <Text style={styles.sectionTitle}>Audio & Haptics</Text>
             </View>
 
             <View style={styles.prefCard}>
               {renderSettingToggle(
-                <Volume2 color="white" size={18} />,
+                <Volume2 color={theme.colors.dark.textPrimary} size={18} />,
                 "Alarm Sounds",
                 soundEnabled,
                 (v) => setPref("soundEnabled", v),
               )}
               <View style={styles.divider} />
               {renderSettingToggle(
-                <Clock color="white" size={18} />,
+                <Clock color={theme.colors.dark.textPrimary} size={18} />,
                 "Ticking Sound",
                 tickSound,
                 (v) => setPref("tickSound", v),
               )}
               <View style={styles.divider} />
               {renderSettingToggle(
-                <Zap color="white" size={18} />,
+                <Zap color={theme.colors.dark.textPrimary} size={18} />,
                 "Vibrate on Completion",
                 vibrationEnabled,
                 (v) => setPref("vibrationEnabled", v),
@@ -363,27 +364,27 @@ const Options = () => {
           {/* Workflow & Display Section */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <PlayCircle color="rgba(255,255,255,0.6)" size={16} />
+              <PlayCircle color={theme.colors.dark.textSecondary} size={16} />
               <Text style={styles.sectionTitle}>Workflow & Display</Text>
             </View>
 
             <View style={styles.prefCard}>
               {renderSettingToggle(
-                <PlayCircle color="white" size={18} />,
+                <PlayCircle color={theme.colors.dark.textPrimary} size={18} />,
                 "Auto-start Breaks",
                 autoStartBreaks,
                 (v) => setPref("autoStartBreaks", v),
               )}
               <View style={styles.divider} />
               {renderSettingToggle(
-                <Bell color="white" size={18} />,
+                <Bell color={theme.colors.dark.textPrimary} size={18} />,
                 "Push Notifications",
                 notificationsEnabled,
                 setNotificationsEnabled,
               )}
               <View style={styles.divider} />
               {renderSettingToggle(
-                <Moon color="white" size={18} />,
+                <Moon color={theme.colors.dark.textPrimary} size={18} />,
                 "Dark Mode",
                 darkMode,
                 setDarkMode,
@@ -407,7 +408,7 @@ const Options = () => {
             <TextInput
               style={styles.modalInput}
               placeholder="e.g. Deep Work Session"
-              placeholderTextColor="rgba(255,255,255,0.4)"
+              placeholderTextColor={theme.colors.dark.placeholder}
               value={taskForm.name}
               onChangeText={(text) => setTaskForm({ ...taskForm, name: text })}
               autoFocus={modalConfig.mode === "add"}
@@ -478,17 +479,17 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   headerTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 20,
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   headerIconButton: {
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     padding: 10,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
   },
 
   section: { marginBottom: 36 },
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   sectionTitle: {
-    color: "rgba(255,255,255,0.6)",
+    color: theme.colors.dark.textSecondary,
     textTransform: "uppercase",
     fontSize: 13,
     fontWeight: "700",
@@ -509,10 +510,10 @@ const styles = StyleSheet.create({
 
   /* Empty State Styling */
   emptyStateContainer: {
-    backgroundColor: "rgba(255,255,255,0.02)",
+    backgroundColor: theme.colors.surface,
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
     borderStyle: "dashed",
     paddingVertical: 36,
     paddingHorizontal: 20,
@@ -523,19 +524,19 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
   },
   emptyStateTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 18,
     fontWeight: "700",
     marginBottom: 6,
   },
   emptyStateSubtitle: {
-    color: "rgba(255,255,255,0.5)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 14,
     textAlign: "center",
   },
@@ -545,25 +546,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     paddingVertical: 18,
     borderRadius: 20,
     gap: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.15)",
+    borderColor: theme.colors.dark.borderMedium,
   },
   rectangularAddButtonText: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
 
   /* Preferences Card Styling */
   prefCard: {
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: theme.colors.surface,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
+    borderColor: theme.colors.dark.border,
   },
   settingRow: {
     flexDirection: "row",
@@ -580,23 +581,23 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     justifyContent: "center",
     alignItems: "center",
   },
   settingText: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 16,
     fontWeight: "600",
   },
 
   /* Task Card & Swipe Styles (Pinterest Aesthetic) */
   taskCard: {
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: theme.colors.surface,
     borderRadius: 24,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.border,
     overflow: "hidden", // Important for rounded corners & accordion
   },
   taskHeader: {
@@ -607,14 +608,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   taskTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 17,
     fontWeight: "700",
     marginBottom: 6,
     letterSpacing: 0.2,
   },
   taskSubtitle: {
-    color: "rgba(255,255,255,0.5)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 13,
     fontWeight: "500",
   },
@@ -622,16 +623,16 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     justifyContent: "center",
     alignItems: "center",
   },
   taskDetails: {
-    backgroundColor: "rgba(0,0,0,0.3)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     paddingHorizontal: 20,
     paddingVertical: 18,
     borderTopWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
+    borderColor: theme.colors.dark.borderLight,
   },
 
   /* Swipe Actions Styling */
@@ -644,7 +645,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   deleteSwipeBtn: {
-    backgroundColor: "#ef4444", // Red for delete
+    backgroundColor: theme.colors.danger,
     justifyContent: "center",
     alignItems: "center",
     width: 70,
@@ -657,7 +658,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   timeLabel: {
-    color: "rgba(255,255,255,0.9)",
+    color: theme.colors.dark.textBright,
     fontSize: 15,
     fontWeight: "600",
   },
@@ -665,13 +666,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     paddingHorizontal: 6,
     paddingVertical: 6,
     borderRadius: 20,
   },
   timeButton: {
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -679,12 +680,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   timeButtonText: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 20,
     marginTop: -2,
   },
   timeValue: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontWeight: "800",
     fontSize: 16,
     minWidth: 32,
@@ -695,12 +696,12 @@ const styles = StyleSheet.create({
   /* Dividers */
   divider: {
     height: 1,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: theme.colors.dark.divider,
     marginHorizontal: 16,
   },
   subDivider: {
     height: 1,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: theme.colors.dark.borderLight,
     marginVertical: 14,
   },
 
@@ -708,41 +709,41 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.85)",
+    backgroundColor: theme.colors.dark.overlay,
     padding: 24,
   },
   modalCard: {
-    backgroundColor: "#1c1c1e",
+    backgroundColor: theme.colors.dark.modalBg,
     borderRadius: 32,
     padding: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
   },
   modalTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 22,
     fontWeight: "800",
     marginBottom: 20,
     textAlign: "center",
   },
   modalInput: {
-    backgroundColor: "rgba(255,255,255,0.06)",
-    color: "white",
+    backgroundColor: theme.colors.dark.surfaceElevated,
+    color: theme.colors.dark.textPrimary,
     padding: 18,
     borderRadius: 16,
     marginBottom: 20,
     fontSize: 16,
     fontWeight: "600",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.borderLight,
   },
   modalTimeAdjusters: {
-    backgroundColor: "rgba(0,0,0,0.2)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     padding: 16,
     borderRadius: 20,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.05)",
+    borderColor: theme.colors.dark.borderLight,
   },
   modalActions: {
     flexDirection: "row",
@@ -752,23 +753,25 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 16,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: theme.colors.dark.borderMedium,
   },
   cancelButtonText: {
-    color: "rgba(255,255,255,0.8)",
+    color: theme.colors.dark.textPrimary,
     fontWeight: "700",
     fontSize: 16,
   },
   saveButton: {
     flex: 1,
-    backgroundColor: "white",
+    backgroundColor: theme.colors.accent,
     paddingVertical: 16,
     borderRadius: 16,
     alignItems: "center",
   },
   saveButtonText: {
-    color: "black",
+    color: theme.colors.white,
     fontWeight: "800",
     fontSize: 16,
   },

@@ -1,86 +1,47 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
 import { Flower2, Droplets, Dumbbell } from "lucide-react-native";
+import { getItem, setItem, clearAll } from "../utils/database";
+import { WALLPAPER_MAP } from "../constants/wallpapers";
+// Journal folders start empty — user creates their own
+const INITIAL_JOURNAL_FOLDERS = [];
 
 // ==========================================
-// INITIAL DATA (shared source of truth)
+// ICON REGISTRY (serialise ←→ component)
+// ==========================================
+const ICON_MAP = { Flower2, Droplets, Dumbbell };
+const ICON_TO_NAME = new Map(Object.entries(ICON_MAP).map(([n, c]) => [c, n]));
+
+// ==========================================
+// WEEK KEY HELPER
+// ==========================================
+// Returns the Monday date string "YYYY-MM-DD" for the week containing `date`.
+export const getWeekKey = (date) => {
+  const d = new Date(date ?? Date.now());
+  const day = d.getDay(); // 0=Sun
+  const diff = (day + 6) % 7; // days since Monday
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - diff);
+  const y = monday.getFullYear();
+  const m = String(monday.getMonth() + 1).padStart(2, "0");
+  const dd = String(monday.getDate()).padStart(2, "0");
+  return `${y}-${m}-${dd}`;
+};
+
+// ==========================================
+// INITIAL DATA (used on first launch only)
 // ==========================================
 
-const INITIAL_HABITS = [
-  {
-    id: "h1",
-    title: "Meditation",
-    subtitle: "Everyday",
-    icon: Flower2,
-    color: "#ec4899",
-    checkedDays: [0, 1, 2, 3],
-  },
-  {
-    id: "h2",
-    title: "Drink 10 glasses of water",
-    subtitle: "Everyday",
-    icon: Droplets,
-    color: "#3b82f6",
-    checkedDays: [0, 2],
-  },
-  {
-    id: "h3",
-    title: "Workout",
-    subtitle: "4 times a week",
-    icon: Dumbbell,
-    color: "#22c55e",
-    checkedDays: [0, 1, 3],
-  },
-];
+const INITIAL_HABITS = [];
 
-const INITIAL_WIDGETS = [
-  {
-    id: "w1",
-    type: "list",
-    title: "Tasks",
-    iconName: "tasks",
-    items: [
-      { id: "t1", title: "Buy groceries for the week", completed: false },
-      { id: "t2", title: "Read 20 pages of Atomic Habits", completed: true },
-    ],
-  },
-  {
-    id: "w2",
-    type: "list",
-    title: "Tasks for tomorrow",
-    iconName: "calendar",
-    items: [],
-  },
-  {
-    id: "w3",
-    type: "note",
-    title: "Notes",
-    iconName: "note",
-    content: "",
-    placeholder: "Note to self",
-  },
-  {
-    id: "w4",
-    type: "note",
-    title: "Gratitude Journal",
-    iconName: "heart",
-    content: "",
-    placeholder: "Today I'm grateful for...",
-  },
-  {
-    id: "w5",
-    type: "note",
-    title: "Failure Triggers",
-    iconName: "alert",
-    content: "",
-    placeholder: "My failure triggers today...",
-  },
-  { id: "w6", type: "list", title: "Shopping list", iconName: "cart", items: [] },
-  { id: "w7", type: "list", title: "Reading list", iconName: "book", items: [] },
-];
+const INITIAL_WIDGETS = [];
 
-// Tasks shape: { id, name, focus (minutes), break (minutes) }
-// These are shared between the Options page (where they are configured)
-// and the Focus page (where they are used).
 const INITIAL_FOCUS_TASKS = [
   { id: "1", name: "Study",    focus: 25, break: 5  },
   { id: "2", name: "Read",     focus: 20, break: 5  },
@@ -98,6 +59,71 @@ const INITIAL_FOCUS_PREFERENCES = {
 };
 
 // ==========================================
+// SERIALISATION HELPERS
+// ==========================================
+
+// Habits: strip the React-component `icon`, store `iconName` string instead
+const serialiseHabits = (habits) =>
+  habits.map(({ icon, ...rest }) => ({
+    ...rest,
+    iconName: ICON_TO_NAME.get(icon) ?? "Flower2",
+  }));
+
+const deserialiseHabits = (rows) =>
+  rows.map(({ iconName, checkedDays, ...rest }) => ({
+    ...rest,
+    icon: ICON_MAP[iconName] ?? Flower2,
+    // Migrate: flat array → weekly map (for data saved before the weekly update)
+    checkedDays: Array.isArray(checkedDays)
+      ? { [getWeekKey()]: checkedDays }
+      : (checkedDays ?? {}),
+  }));
+
+// Background: strip `source` (a require number), store just the `id`
+const serialiseBg = (bg) => (bg ? { id: bg.id } : null);
+
+const deserialiseBg = (stored) => {
+  if (!stored?.id) return null;
+  return WALLPAPER_MAP[stored.id] ?? null;
+};
+
+// ==========================================
+// LOAD from SQLite (synchronous – no flash)
+// ==========================================
+function loadInitialState() {
+  try {
+    const habits       = getItem("habits");
+    const widgets      = getItem("widgets");
+    const focusTasks   = getItem("focusTasks");
+    const focusPrefs   = getItem("focusPreferences");
+    const bg           = getItem("selectedBackground");
+    const journalFolders = getItem("journalFolders");
+    const journalCategories = getItem("journalCategories");
+
+    return {
+      habits:             habits       ? deserialiseHabits(habits) : INITIAL_HABITS,
+      widgets:            widgets      ?? INITIAL_WIDGETS,
+      focusTasks:         focusTasks   ?? INITIAL_FOCUS_TASKS,
+      focusPreferences:   focusPrefs   ?? INITIAL_FOCUS_PREFERENCES,
+      selectedBackground: deserialiseBg(bg),
+      journalFolders:     journalFolders ?? INITIAL_JOURNAL_FOLDERS,
+      journalCategories:  journalCategories ?? [],
+    };
+  } catch (e) {
+    console.warn("[AppContext] loadInitialState failed, using defaults:", e);
+    return {
+      habits: INITIAL_HABITS,
+      widgets: INITIAL_WIDGETS,
+      focusTasks: INITIAL_FOCUS_TASKS,
+      focusPreferences: INITIAL_FOCUS_PREFERENCES,
+      selectedBackground: null,
+      journalFolders: INITIAL_JOURNAL_FOLDERS,
+      journalCategories: [],
+    };
+  }
+}
+
+// ==========================================
 // CONTEXT
 // ==========================================
 
@@ -110,26 +136,67 @@ export const useAppContext = () => {
 };
 
 export const AppProvider = ({ children }) => {
-  // --- Habits ---
-  const [habits, setHabits] = useState(INITIAL_HABITS);
+  // Load persisted data synchronously (runs once, before first paint)
+  const initial = useRef(loadInitialState()).current;
 
-  // --- Widgets / Tasks ---
-  const [widgets, setWidgets] = useState(INITIAL_WIDGETS);
+  // --- State ---
+  const [habits, setHabits]                     = useState(initial.habits);
+  const [widgets, setWidgets]                    = useState(initial.widgets);
+  const [focusTasks, setFocusTasks]              = useState(initial.focusTasks);
+  const [focusPreferences, setFocusPreferences]  = useState(initial.focusPreferences);
+  const [selectedBackground, setSelectedBackground] = useState(initial.selectedBackground);
 
-  // --- Focus Tasks (shared between Options & Focus pages) ---
-  const [focusTasks, setFocusTasks] = useState(INITIAL_FOCUS_TASKS);
+  const [journalFolders, setJournalFolders]      = useState(initial.journalFolders);
+  const [journalCategories, setJournalCategories] = useState(initial.journalCategories);
 
-  // --- Focus Preferences (shared between Options & Focus pages) ---
-  const [focusPreferences, setFocusPreferences] = useState(INITIAL_FOCUS_PREFERENCES);
+  // Transient — not persisted
+  const [activeTimer, setActiveTimer]            = useState(null);
 
-  // --- Selected Background (shared between Background & Focus pages) ---
-  const [selectedBackground, setSelectedBackground] = useState(null);
-  // null = default dark; { id, url, title, author } = a chosen wallpaper
+  // ── Auto-persist on state changes ──────────────────────────────────────────
+  // `mounted` stays false during the entire first effect cycle, so we never
+  // write the initial (just-loaded-from-DB) values back. The final useEffect
+  // with [] deps flips it to true after mount.
+  const mounted = useRef(false);
 
-  // --- Active Timer state (for home screen widget etc.) ---
-  const [activeTimer, setActiveTimer] = useState(null);
-  // activeTimer shape: { taskName, totalSeconds, remainingSeconds, isRunning }
+  useEffect(() => {
+    if (!mounted.current) return;
+    setItem("habits", serialiseHabits(habits));
+  }, [habits]);
 
+  useEffect(() => {
+    if (!mounted.current) return;
+    setItem("widgets", widgets);
+  }, [widgets]);
+
+  useEffect(() => {
+    if (!mounted.current) return;
+    setItem("focusTasks", focusTasks);
+  }, [focusTasks]);
+
+  useEffect(() => {
+    if (!mounted.current) return;
+    setItem("focusPreferences", focusPreferences);
+  }, [focusPreferences]);
+
+  useEffect(() => {
+    if (!mounted.current) return;
+    setItem("selectedBackground", serialiseBg(selectedBackground));
+  }, [selectedBackground]);
+
+  useEffect(() => {
+    if (!mounted.current) return;
+    setItem("journalFolders", journalFolders);
+  }, [journalFolders]);
+
+  useEffect(() => {
+    if (!mounted.current) return;
+    setItem("journalCategories", journalCategories);
+  }, [journalCategories]);
+
+  // Flip AFTER all persist effects have run (declared last on purpose)
+  useEffect(() => { mounted.current = true; }, []);
+
+  // ── Timer helpers (unchanged) ──────────────────────────────────────────────
   const startTimer = useCallback((taskName, totalSeconds) => {
     setActiveTimer({ taskName, totalSeconds, remainingSeconds: totalSeconds, isRunning: true });
   }, []);
@@ -146,30 +213,42 @@ export const AppProvider = ({ children }) => {
     setActiveTimer(null);
   }, []);
 
+  // ── Clear all data (factory reset) ─────────────────────────────────────────
+  const clearAllData = useCallback(() => {
+    clearAll();
+    setHabits([]);
+    setWidgets([]);
+    setFocusTasks(INITIAL_FOCUS_TASKS);
+    setFocusPreferences(INITIAL_FOCUS_PREFERENCES);
+    setSelectedBackground(null);
+    setJournalFolders([]);
+    setJournalCategories([]);
+    setActiveTimer(null);
+  }, []);
+
   return (
     <AppContext.Provider
       value={{
-        // Habits
         habits,
         setHabits,
-        // Widgets / Tasks
         widgets,
         setWidgets,
-        // Focus Tasks
         focusTasks,
         setFocusTasks,
-        // Focus Preferences
         focusPreferences,
         setFocusPreferences,
-        // Background
         selectedBackground,
         setSelectedBackground,
-        // Active Timer (for home widget)
+        journalFolders,
+        setJournalFolders,
+        journalCategories,
+        setJournalCategories,
         activeTimer,
         startTimer,
         updateTimerRemaining,
         updateTimerRunning,
         clearTimer,
+        clearAllData,
       }}
     >
       {children}

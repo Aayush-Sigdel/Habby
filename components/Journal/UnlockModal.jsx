@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
   },
   handle: {
-    backgroundColor: "#D0D0D0",
+    backgroundColor: theme.colors.border,
     width: 40,
   },
   content: {
@@ -193,11 +193,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: theme.spacing.s,
     borderWidth: 2,
-    borderColor: "transparent",
+    borderColor: theme.colors.transparent,
   },
   inputError: {
     borderColor: theme.colors.danger,
-    backgroundColor: "rgba(241,100,46,0.06)",
+    backgroundColor: theme.colors.dangerBg,
   },
   errorText: {
     color: theme.colors.danger,
@@ -215,11 +215,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: theme.borderRadius.medium,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: theme.colors.border,
   },
   cancelText: {
-    color: theme.colors.textSecondary,
+    color: theme.colors.textPrimary,
     fontWeight: "700",
     fontSize: 15,
   },

@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 3,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.04)",
+    borderColor: theme.colors.borderLight,
   },
   iconWrapper: {
     marginRight: 12,

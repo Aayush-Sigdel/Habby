@@ -190,7 +190,7 @@ const FolderFormModal = ({
           <Switch
             value={locked}
             onValueChange={setLocked}
-            trackColor={{ false: "#E0E0E0", true: theme.colors.accent }}
+            trackColor={{ false: theme.colors.borderLight, true: theme.colors.accent }}
             thumbColor={theme.colors.white}
           />
         </View>
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
   },
   handle: {
-    backgroundColor: "#D0D0D0",
+    backgroundColor: theme.colors.border,
     width: 40,
   },
   scrollContent: {
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "rgba(0,0,0,0.05)",
+    backgroundColor: theme.colors.primaryBg,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -378,11 +378,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: theme.borderRadius.medium,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: theme.colors.border,
   },
   cancelText: {
-    color: theme.colors.textSecondary,
+    color: theme.colors.textPrimary,
     fontWeight: "700",
     fontSize: 15,
   },
@@ -390,7 +392,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: theme.borderRadius.medium,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.accent,
     alignItems: "center",
   },
   saveBtnDisabled: {

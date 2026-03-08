@@ -27,6 +27,8 @@ import {
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../../contexts/AppContext";
+import { WALLPAPERS } from "../../constants/wallpapers";
+import theme from "../../constants/theme";
 
 const { width } = Dimensions.get("window");
 
@@ -35,73 +37,6 @@ const ITEM_WIDTH = width * 0.68;
 const ITEM_HEIGHT = ITEM_WIDTH * 1.6;
 const SPACING = 20;
 const FULL_ITEM_WIDTH = ITEM_WIDTH + SPACING;
-
-// Local Wallpapers
-const WALLPAPERS = [
-  {
-    id: "1",
-    title: "Wallpaper I",
-    type: "Static",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/_ (1).jpeg"),
-  },
-  {
-    id: "2",
-    title: "Wallpaper II",
-    type: "Static",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/_ (2).jpeg"),
-  },
-  {
-    id: "3",
-    title: "Wallpaper III",
-    type: "Static",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/_ (3).jpeg"),
-  },
-  {
-    id: "4",
-    title: "Wallpaper IV",
-    type: "Static",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/_ (4).jpeg"),
-  },
-  {
-    id: "5",
-    title: "Wallpaper V",
-    type: "Static",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/_ (5).jpeg"),
-  },
-  {
-    id: "6",
-    title: "Wallpaper VI",
-    type: "Static",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/_ (6).jpeg"),
-  },
-  {
-    id: "7",
-    title: "Wallpaper VII",
-    type: "Static",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/_ (7).jpeg"),
-  },
-  {
-    id: "8",
-    title: "Animated",
-    type: "Animated",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/Animated wallpaper.jpeg"),
-  },
-  {
-    id: "9",
-    title: "Bored Life",
-    type: "Static",
-    author: "Habby",
-    source: require("../../assets/Wallpaper/Bored Life.jpeg"),
-  },
-];
 
 // Duplicate array to fake an infinite loop
 const INFINITE_MULTIPLIER = 50;
@@ -176,9 +111,9 @@ const WallpaperCard = ({ item, index, scrollX }) => {
         {/* Badge: Animated vs Static */}
         <View style={styles.badgeContainer}>
           {item.type === "Animated" ? (
-            <Sparkles color="#fbbf24" size={14} weight="fill" />
+            <Sparkles color={theme.colors.warning} size={14} weight="fill" />
           ) : (
-            <ImageIcon color="#9ca3af" size={14} />
+            <ImageIcon color={theme.colors.dark.iconMuted} size={14} />
           )}
           <Text style={styles.badgeText}>{item.type}</Text>
         </View>
@@ -250,7 +185,7 @@ const WallpaperSelector = () => {
             style={styles.headerIconButton}
             onPress={() => router.back()}
           >
-            <ArrowArcLeftIcon color="white" size={22} />
+            <ArrowArcLeftIcon color={theme.colors.dark.textPrimary} size={22} />
           </Pressable>
           <Text style={styles.headerTitle}>Wallpapers</Text>
           <View style={{ width: 44 }} />
@@ -311,7 +246,7 @@ const WallpaperSelector = () => {
               <Text style={styles.applyButtonText}>Applying...</Text>
             ) : selectedId === activeWallpaper.id ? (
               <>
-                <CheckCircle2 color="black" size={20} />
+                <CheckCircle2 color={theme.colors.dark.buttonText} size={20} />
                 <Text style={styles.applyButtonText}>Current Background</Text>
               </>
             ) : (
@@ -330,7 +265,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingTop: 10,
-    backgroundColor: "#0A0A0A", // Deep dark background
+    backgroundColor: theme.colors.dark.background,
   },
 
   /* Header Styles */
@@ -343,17 +278,17 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   headerTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 20,
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   headerIconButton: {
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     padding: 10,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
   },
 
   /* Carousel Styles */
@@ -371,10 +306,10 @@ const styles = StyleSheet.create({
     height: ITEM_HEIGHT,
     borderRadius: 32,
     overflow: "hidden",
-    backgroundColor: "#1c1c1e",
+    backgroundColor: theme.colors.dark.modalBg,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.15)",
-    shadowColor: "#000",
+    borderColor: theme.colors.dark.borderMedium,
+    shadowColor: theme.colors.black,
     shadowOffset: { width: 0, height: 20 },
     shadowOpacity: 0.5,
     shadowRadius: 20,
@@ -402,10 +337,10 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backdropFilter: "blur(10px)", // Web primarily, simulated via rgba on mobile
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
   },
   badgeText: {
-    color: "white",
+    color: theme.colors.white,
     fontSize: 12,
     fontWeight: "700",
     textTransform: "uppercase",
@@ -424,28 +359,28 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   wallpaperTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 28,
     fontWeight: "800",
     marginBottom: 4,
     letterSpacing: 0.5,
   },
   wallpaperAuthor: {
-    color: "rgba(255,255,255,0.5)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 15,
     fontWeight: "600",
     letterSpacing: 0.5,
     textTransform: "uppercase",
   },
   applyButton: {
-    backgroundColor: "white",
+    backgroundColor: theme.colors.accent,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 18,
     borderRadius: 24,
     gap: 10,
-    shadowColor: "#fff",
+    shadowColor: theme.colors.accent,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.2,
     shadowRadius: 10,
@@ -456,11 +391,11 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   applyButtonActive: {
-    backgroundColor: "#4ade80", // Success Green
-    shadowColor: "#4ade80",
+    backgroundColor: theme.colors.success,
+    shadowColor: theme.colors.success,
   },
   applyButtonText: {
-    color: "black",
+    color: theme.colors.dark.buttonText,
     fontSize: 17,
     fontWeight: "800",
   },

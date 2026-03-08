@@ -9,6 +9,7 @@ import Animated, {
   interpolateColor,
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import theme from "../../constants/theme";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -19,6 +20,8 @@ const AnimatedButton = ({
   variant = "primary", // 'primary' | 'iconOnly' | 'ghost'
   style,
   textStyle,
+  bgColor,        // optional: resting bg color (overrides default cyan)
+  pressedBgColor, // optional: pressed bg color (overrides default darkBlue)
 }) => {
   // Shared values for the animation engine
   const scale = useSharedValue(1);
@@ -53,10 +56,12 @@ const AnimatedButton = ({
 
   const animatedContainerStyle = useAnimatedStyle(() => {
     // Smoothly transition the background color so it looks like it's taking a shadow
+    const from = bgColor ?? theme.colors.primary;
+    const to = pressedBgColor ?? theme.colors.secondary;
     const backgroundColor = interpolateColor(
       isPressed.value,
       [0, 1],
-      ["#FFFFFF", "#E8E8E8"],
+      [from, to],
     );
 
     return {
@@ -113,7 +118,7 @@ const styles = StyleSheet.create({
     width: "100%",
     paddingVertical: 18,
     borderRadius: 20,
-    shadowColor: "#FFFFFF",
+    shadowColor: theme.colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -126,7 +131,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   primaryText: {
-    color: "#000000",
+    color: theme.colors.white,
     fontSize: 18,
     fontWeight: "900",
     textTransform: "uppercase",

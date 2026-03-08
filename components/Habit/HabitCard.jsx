@@ -13,21 +13,30 @@ import Animated, {
 
 import { Swipeable } from "react-native-gesture-handler";
 import { Check, Flower2, Trash2, Edit2, Bell, ChevronUp, ChevronDown } from "lucide-react-native";
+import { getWeekKey } from "../../contexts/AppContext";
+import theme from "../../constants/theme";
 
 const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const SCHEDULE_OPTIONS = ["Daily", "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+// Today's day index (0=Mon .. 6=Sun)
+const getTodayIndex = () => {
+  const d = new Date().getDay(); // 0=Sun
+  return d === 0 ? 6 : d - 1;
+};
 
 // ==========================================
 // --- DAY CIRCLE ---
 // ==========================================
 
-const DayCircle = ({ dayLabel, isChecked, onPress }) => {
+const DayCircle = ({ dayLabel, isChecked, onPress, disabled }) => {
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
   const handlePress = () => {
+    if (disabled) return;
     scale.value = withSequence(
       withSpring(0.75, { damping: 12 }),
       withSpring(1, { damping: 10, stiffness: 200 }),
@@ -36,17 +45,18 @@ const DayCircle = ({ dayLabel, isChecked, onPress }) => {
   };
 
   return (
-    <Pressable onPress={handlePress}>
+    <Pressable onPress={handlePress} disabled={disabled}>
       <Animated.View
         style={[
           styles.circle,
           animatedStyle,
           isChecked && styles.circleChecked,
+          disabled && !isChecked && styles.circleDisabled,
         ]}
       >
         {isChecked
-          ? <Check color="#0A0A0A" size={11} strokeWidth={3.5} />
-          : <Text style={styles.dayLabel}>{dayLabel}</Text>
+          ? <Check color={theme.colors.white} size={11} strokeWidth={3.5} />
+          : <Text style={[styles.dayLabel, disabled && { opacity: 0.35 }]}>{dayLabel}</Text>
         }
       </Animated.View>
     </Pressable>
@@ -57,8 +67,10 @@ const DayCircle = ({ dayLabel, isChecked, onPress }) => {
 // --- HABIT CARD ---
 // ==========================================
 
-const HabitCard = ({ habit, onDelete, onEdit }) => {
-  const [checkedDays, setCheckedDays] = useState(habit.checkedDays || []);
+const HabitCard = ({ habit, onDelete, onEdit, onToggleDay }) => {
+  const weekKey = getWeekKey();
+  const todayIndex = getTodayIndex();
+  const [checkedDays, setCheckedDays] = useState(habit.checkedDays?.[weekKey] || []);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderHour, setReminderHour] = useState(8);
   const [reminderMinute, setReminderMinute] = useState(0);
@@ -81,11 +93,14 @@ const HabitCard = ({ habit, onDelete, onEdit }) => {
   }));
 
   const toggleDay = (dayIndex) => {
-    setCheckedDays((prev) =>
-      prev.includes(dayIndex)
+    if (dayIndex !== todayIndex) return;
+    setCheckedDays((prev) => {
+      const next = prev.includes(dayIndex)
         ? prev.filter((d) => d !== dayIndex)
-        : [...prev, dayIndex],
-    );
+        : [...prev, dayIndex];
+      onToggleDay?.(habit.id, weekKey, next);
+      return next;
+    });
   };
 
   const toggleSchedule = (option) => {
@@ -109,10 +124,10 @@ const HabitCard = ({ habit, onDelete, onEdit }) => {
   const renderRightActions = () => (
     <View style={styles.swipeActions}>
       <Pressable style={styles.editBtn} onPress={handleEdit}>
-        <Edit2 color="white" size={16} />
+        <Edit2 color={theme.colors.dark.textPrimary} size={16} />
       </Pressable>
       <Pressable style={styles.deleteBtn} onPress={() => onDelete(habit.id)}>
-        <Trash2 color="white" size={16} />
+        <Trash2 color={theme.colors.dark.textPrimary} size={16} />
       </Pressable>
     </View>
   );
@@ -123,13 +138,13 @@ const HabitCard = ({ habit, onDelete, onEdit }) => {
 
         {/* ── Header ── */}
         <View style={styles.header}>
-          <Icon size={13} color="rgba(255,255,255,0.4)" strokeWidth={2} />
+          <Icon size={13} color={theme.colors.dark.textMuted} strokeWidth={2} />
           <Text style={styles.title} numberOfLines={1}>{habit.title}</Text>
           <Pressable onPress={toggleReminder} hitSlop={10} style={styles.chevronBtn}>
             <Animated.View style={chevronStyle}>
               <ChevronDown
                 size={15}
-                color={reminderOpen ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.2)"}
+                color={reminderOpen ? theme.colors.dark.textSecondary : theme.colors.dark.textHint}
                 strokeWidth={2.5}
               />
             </Animated.View>
@@ -144,6 +159,7 @@ const HabitCard = ({ habit, onDelete, onEdit }) => {
               dayLabel={day}
               isChecked={checkedDays.includes(i)}
               onPress={() => toggleDay(i)}
+              disabled={i !== todayIndex}
             />
           ))}
         </View>
@@ -155,29 +171,29 @@ const HabitCard = ({ habit, onDelete, onEdit }) => {
               <View style={styles.reminderLeft}>
                 <Bell
                   size={12}
-                  color={reminderEnabled ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.18)"}
+                  color={reminderEnabled ? theme.colors.dark.iconMuted : theme.colors.dark.textHint}
                 />
-                <Text style={[styles.reminderLabel, reminderEnabled && { color: "rgba(255,255,255,0.45)" }]}>
+                <Text style={[styles.reminderLabel, reminderEnabled && { color: theme.colors.dark.iconMuted }]}>
                   Reminder
                 </Text>
                 {reminderEnabled && (
                   <View style={styles.timePill}>
                     {/* Hour */}
                     <Pressable onPress={() => setReminderHour((h) => (h === 1 ? 12 : h - 1))}>
-                      <ChevronDown color="rgba(255,255,255,0.45)" size={12} />
+                      <ChevronDown color={theme.colors.dark.iconMuted} size={12} />
                     </Pressable>
                     <Text style={styles.timeNum}>{String(reminderHour).padStart(2, "0")}</Text>
                     <Pressable onPress={() => setReminderHour((h) => (h === 12 ? 1 : h + 1))}>
-                      <ChevronUp color="rgba(255,255,255,0.45)" size={12} />
+                      <ChevronUp color={theme.colors.dark.iconMuted} size={12} />
                     </Pressable>
                     <Text style={styles.timeDot}>:</Text>
                     {/* Minute */}
                     <Pressable onPress={() => setReminderMinute((m) => (m - 5 + 60) % 60)}>
-                      <ChevronDown color="rgba(255,255,255,0.45)" size={12} />
+                      <ChevronDown color={theme.colors.dark.iconMuted} size={12} />
                     </Pressable>
                     <Text style={styles.timeNum}>{String(reminderMinute).padStart(2, "0")}</Text>
                     <Pressable onPress={() => setReminderMinute((m) => (m + 5) % 60)}>
-                      <ChevronUp color="rgba(255,255,255,0.45)" size={12} />
+                      <ChevronUp color={theme.colors.dark.iconMuted} size={12} />
                     </Pressable>
                     {/* AM/PM */}
                     <Pressable style={styles.ampm} onPress={() => setReminderAmPm((v) => (v === "AM" ? "PM" : "AM"))}>
@@ -189,8 +205,8 @@ const HabitCard = ({ habit, onDelete, onEdit }) => {
               <Switch
                 value={reminderEnabled}
                 onValueChange={setReminderEnabled}
-                trackColor={{ false: "rgba(255,255,255,0.07)", true: "rgba(255,255,255,0.5)" }}
-                thumbColor="white"
+                trackColor={{ false: theme.colors.dark.trackInactive, true: theme.colors.dark.trackActive }}
+                thumbColor={theme.colors.white}
                 style={styles.switch}
               />
             </View>
@@ -224,14 +240,14 @@ export default HabitCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: theme.colors.surface,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingTop: 13,
     paddingBottom: 11,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
+    borderColor: theme.colors.dark.border,
   },
 
   /* Header */
@@ -245,7 +261,7 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   title: {
-    color: "rgba(255,255,255,0.82)",
+    color: theme.colors.dark.textBright,
     fontSize: 13,
     fontWeight: "600",
     flex: 1,
@@ -262,18 +278,21 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: "transparent",
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
     justifyContent: "center",
     alignItems: "center",
   },
   circleChecked: {
-    backgroundColor: "white",
-    borderColor: "white",
+    backgroundColor: theme.colors.accent,
+    borderColor: theme.colors.accent,
+  },
+  circleDisabled: {
+    opacity: 0.35,
   },
   dayLabel: {
-    color: "rgba(255,255,255,0.22)",
+    color: theme.colors.dark.textHint,
     fontSize: 9,
     fontWeight: "700",
     letterSpacing: 0.3,
@@ -286,7 +305,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 9,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.05)",
+    borderTopColor: theme.colors.dark.surfaceSubtle,
   },
   reminderLeft: {
     flexDirection: "row",
@@ -295,7 +314,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   reminderLabel: {
-    color: "rgba(255,255,255,0.2)",
+    color: theme.colors.dark.textHint,
     fontSize: 11,
     fontWeight: "600",
   },
@@ -303,33 +322,33 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: theme.colors.dark.divider,
     borderRadius: 7,
     paddingHorizontal: 6,
     paddingVertical: 3,
     marginLeft: 2,
   },
   timeNum: {
-    color: "rgba(255,255,255,0.85)",
+    color: theme.colors.dark.textBright,
     fontSize: 12,
     fontWeight: "700",
     minWidth: 14,
     textAlign: "center",
   },
   timeDot: {
-    color: "rgba(255,255,255,0.35)",
+    color: theme.colors.dark.textHint,
     fontSize: 12,
     fontWeight: "700",
   },
   ampm: {
-    backgroundColor: "rgba(255,255,255,0.1)",
+    backgroundColor: theme.colors.dark.border,
     borderRadius: 4,
     paddingHorizontal: 4,
     paddingVertical: 1,
     marginLeft: 1,
   },
   ampmText: {
-    color: "rgba(255,255,255,0.65)",
+    color: theme.colors.dark.iconMuted,
     fontSize: 9,
     fontWeight: "800",
   },
@@ -349,21 +368,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 20,
-    backgroundColor: "transparent",
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
   },
   scheduleChipActive: {
-    backgroundColor: "white",
-    borderColor: "white",
+    backgroundColor: theme.colors.accent,
+    borderColor: theme.colors.accent,
   },
   scheduleChipText: {
-    color: "rgba(255,255,255,0.25)",
+    color: theme.colors.dark.textHint,
     fontSize: 10,
     fontWeight: "600",
   },
   scheduleChipTextActive: {
-    color: "#0A0A0A",
+    color: theme.colors.white,
     fontWeight: "700",
   },
 
@@ -377,13 +396,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   editBtn: {
-    backgroundColor: "rgba(255,255,255,0.1)",
+    backgroundColor: theme.colors.dark.border,
     justifyContent: "center",
     alignItems: "center",
     width: 50,
   },
   deleteBtn: {
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.dark.surfaceSubtle,
     justifyContent: "center",
     alignItems: "center",
     width: 50,

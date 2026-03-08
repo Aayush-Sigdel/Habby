@@ -11,6 +11,7 @@ import Animated, {
 
 import { Swipeable } from "react-native-gesture-handler";
 import { Trash2, Edit2, Circle, CheckCircle2 } from "lucide-react-native";
+import theme from "../../constants/theme";
 
 const TaskItem = ({ task, onToggle, onDelete, onEdit }) => {
   const scale = useSharedValue(1);
@@ -36,13 +37,13 @@ const TaskItem = ({ task, onToggle, onDelete, onEdit }) => {
   const renderRightActions = () => (
     <View style={styles.swipeActionsContainer}>
       <Pressable style={styles.editSwipeBtn} onPress={handleEdit}>
-        <Edit2 color="white" size={20} />
+        <Edit2 color={theme.colors.dark.textPrimary} size={20} />
       </Pressable>
       <Pressable
         style={styles.deleteSwipeBtn}
         onPress={() => onDelete(task.id)}
       >
-        <Trash2 color="white" size={20} />
+        <Trash2 color={theme.colors.dark.textPrimary} size={20} />
       </Pressable>
     </View>
   );
@@ -60,9 +61,9 @@ const TaskItem = ({ task, onToggle, onDelete, onEdit }) => {
         <Pressable style={styles.taskContent} onPress={handlePress}>
           <Animated.View style={animatedStyle}>
             {task.completed ? (
-              <CheckCircle2 color="#4ade80" size={24} />
+              <CheckCircle2 color={theme.colors.success} size={24} />
             ) : (
-              <Circle color="rgba(255,255,255,0.4)" size={24} />
+              <Circle color={theme.colors.dark.textMuted} size={24} />
             )}
           </Animated.View>
           <Text
@@ -83,11 +84,11 @@ export default TaskItem;
 
 const styles = StyleSheet.create({
   taskCard: {
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.surface,
     borderRadius: 20,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.border,
   },
   taskContent: {
     flexDirection: "row",
@@ -97,13 +98,13 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   taskTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 16,
     fontWeight: "600",
     flex: 1,
   },
   taskTitleCompleted: {
-    color: "rgba(255,255,255,0.4)",
+    color: theme.colors.dark.textMuted,
     textDecorationLine: "line-through",
   },
   swipeActionsContainer: {
@@ -115,13 +116,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   editSwipeBtn: {
-    backgroundColor: "#3b82f6",
+    backgroundColor: theme.colors.primary,
     justifyContent: "center",
     alignItems: "center",
     width: 70,
   },
   deleteSwipeBtn: {
-    backgroundColor: "#ef4444",
+    backgroundColor: theme.colors.danger,
     justifyContent: "center",
     alignItems: "center",
     width: 70,

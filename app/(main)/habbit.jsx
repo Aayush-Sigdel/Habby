@@ -28,6 +28,7 @@ import { useAppContext } from "../../contexts/AppContext";
 import { ArrowArcLeftIcon } from "phosphor-react-native";
 import { Flower2, Droplets, Dumbbell, Plus, Bell, ChevronUp, ChevronDown } from "lucide-react-native";
 import { useRouter } from "expo-router";
+import theme from "../../constants/theme";
 
 // Enable LayoutAnimation for Android
 if (
@@ -114,8 +115,8 @@ const HabitsPage = () => {
           title: itemTitle,
           subtitle: "Everyday",
           icon: Flower2,
-          color: "rgba(255,255,255,0.6)",
-          checkedDays: [],
+          color: theme.colors.dark.textMuted,
+          checkedDays: {},
         },
       ]);
     } else {
@@ -298,7 +299,7 @@ const HabitsPage = () => {
                 style={styles.compactAddButton}
                 onPress={openHabitAddModal}
               >
-                <Plus color="rgba(255,255,255,0.6)" size={16} strokeWidth={2.5} />
+                <Plus color={theme.colors.dark.textSecondary} size={16} strokeWidth={2.5} />
                 <Text style={styles.compactAddButtonText}>New Habit</Text>
               </Pressable>
 
@@ -311,6 +312,15 @@ const HabitsPage = () => {
                     habit={habit}
                     onDelete={deleteHabit}
                     onEdit={(item) => openEditModal(item, "habits")}
+                    onToggleDay={(habitId, weekKey, newDays) => {
+                      setHabits((prev) =>
+                        prev.map((h) =>
+                          h.id === habitId
+                            ? { ...h, checkedDays: { ...h.checkedDays, [weekKey]: newDays } }
+                            : h
+                        )
+                      );
+                    }}
                   />
                 ))
               )}
@@ -325,7 +335,7 @@ const HabitsPage = () => {
                 style={styles.compactAddButton}
                 onPress={() => setIsCreateWidgetModalOpen(true)}
               >
-                <Plus color="rgba(255,255,255,0.6)" size={16} strokeWidth={2.5} />
+                <Plus color={theme.colors.dark.textSecondary} size={16} strokeWidth={2.5} />
                 <Text style={styles.compactAddButtonText}>New Widget</Text>
               </Pressable>
 
@@ -359,7 +369,7 @@ const HabitsPage = () => {
             <TextInput
               style={styles.modalInput}
               placeholder="e.g. Read a book"
-              placeholderTextColor="rgba(255,255,255,0.4)"
+              placeholderTextColor={theme.colors.dark.placeholder}
               value={itemTitle}
               onChangeText={setItemTitle}
               autoFocus
@@ -370,30 +380,30 @@ const HabitsPage = () => {
               <>
                 <View style={styles.modalReminderRow}>
                   <View style={styles.modalReminderLeft}>
-                    <Bell color="rgba(255,255,255,0.6)" size={16} />
+                    <Bell color={theme.colors.dark.textSecondary} size={16} />
                     <Text style={styles.modalReminderLabel}>Set Reminder</Text>
                   </View>
                   <View style={styles.modalReminderRight}>
                     {habitReminderEnabled && (
                       <View style={styles.modalTimeInline}>
                         <Pressable onPress={() => setHabitReminderHour((h) => h === 1 ? 12 : h - 1)}>
-                          <ChevronDown color="rgba(255,255,255,0.6)" size={15} />
+                          <ChevronDown color={theme.colors.dark.textSecondary} size={15} />
                         </Pressable>
                         <Text style={styles.modalTimeValue}>
                           {String(habitReminderHour).padStart(2, "0")}
                         </Text>
                         <Pressable onPress={() => setHabitReminderHour((h) => h === 12 ? 1 : h + 1)}>
-                          <ChevronUp color="rgba(255,255,255,0.6)" size={15} />
+                          <ChevronUp color={theme.colors.dark.textSecondary} size={15} />
                         </Pressable>
                         <Text style={styles.modalTimeSep}>:</Text>
                         <Pressable onPress={() => setHabitReminderMinute((m) => (m - 5 + 60) % 60)}>
-                          <ChevronDown color="rgba(255,255,255,0.6)" size={15} />
+                          <ChevronDown color={theme.colors.dark.textSecondary} size={15} />
                         </Pressable>
                         <Text style={styles.modalTimeValue}>
                           {String(habitReminderMinute).padStart(2, "0")}
                         </Text>
                         <Pressable onPress={() => setHabitReminderMinute((m) => (m + 5) % 60)}>
-                          <ChevronUp color="rgba(255,255,255,0.6)" size={15} />
+                          <ChevronUp color={theme.colors.dark.textSecondary} size={15} />
                         </Pressable>
                         <Pressable
                           style={styles.modalAmPmBtn}
@@ -406,8 +416,8 @@ const HabitsPage = () => {
                     <Switch
                       value={habitReminderEnabled}
                       onValueChange={setHabitReminderEnabled}
-                      trackColor={{ false: "rgba(255,255,255,0.12)", true: "rgba(255,255,255,0.6)" }}
-                      thumbColor="white"
+                      trackColor={{ false: theme.colors.dark.trackInactive, true: theme.colors.dark.trackActive }}
+                      thumbColor={theme.colors.white}
                     />
                   </View>
                 </View>
@@ -439,12 +449,16 @@ const HabitsPage = () => {
                 onPress={() => setModalConfig((prev) => ({ ...prev, visible: false }))}
                 style={styles.cancelButton}
                 textStyle={styles.cancelButtonText}
+                bgColor={theme.colors.surface}
+                pressedBgColor={theme.colors.surfaceMuted}
               />
               <AnimatedButton
                 title={modalConfig.mode === "add" ? "Add" : "Save"}
                 onPress={handleSaveHabit}
                 style={styles.saveButton}
                 textStyle={styles.saveButtonText}
+                bgColor={theme.colors.accent}
+                pressedBgColor="#D4315F"
               />
             </View>
           </View>
@@ -462,7 +476,7 @@ const HabitsPage = () => {
             <TextInput
               style={styles.modalInput}
               placeholder="What needs to be done?"
-              placeholderTextColor="rgba(255,255,255,0.4)"
+              placeholderTextColor={theme.colors.dark.placeholder}
               value={newTaskTitle}
               onChangeText={setNewTaskTitle}
               autoFocus
@@ -471,14 +485,14 @@ const HabitsPage = () => {
             {/* Reminder Row */}
             <View style={styles.reminderRow}>
               <View style={styles.reminderRowLeft}>
-                <Bell color="rgba(255,255,255,0.6)" size={18} />
+                <Bell color={theme.colors.dark.textSecondary} size={18} />
                 <Text style={styles.reminderLabel}>Reminder</Text>
               </View>
               <Switch
                 value={reminderEnabled}
                 onValueChange={setReminderEnabled}
-                trackColor={{ false: "rgba(255,255,255,0.12)", true: "rgba(255,255,255,0.6)" }}
-                thumbColor="white"
+                trackColor={{ false: theme.colors.dark.trackInactive, true: theme.colors.dark.trackActive }}
+                thumbColor={theme.colors.white}
               />
             </View>
 
@@ -491,7 +505,7 @@ const HabitsPage = () => {
                     style={styles.timeArrow}
                     onPress={() => setReminderHour((h) => (h + 1) % 24)}
                   >
-                    <ChevronUp color="rgba(255,255,255,0.6)" size={22} />
+                    <ChevronUp color={theme.colors.dark.textSecondary} size={22} />
                   </Pressable>
                   <Text style={styles.timeValue}>
                     {String(reminderHour).padStart(2, "0")}
@@ -500,7 +514,7 @@ const HabitsPage = () => {
                     style={styles.timeArrow}
                     onPress={() => setReminderHour((h) => (h - 1 + 24) % 24)}
                   >
-                    <ChevronDown color="rgba(255,255,255,0.6)" size={22} />
+                    <ChevronDown color={theme.colors.dark.textSecondary} size={22} />
                   </Pressable>
                 </View>
                 <Text style={styles.timeSeparator}>:</Text>
@@ -510,7 +524,7 @@ const HabitsPage = () => {
                     style={styles.timeArrow}
                     onPress={() => setReminderMinute((m) => (m + 5) % 60)}
                   >
-                    <ChevronUp color="rgba(255,255,255,0.6)" size={22} />
+                    <ChevronUp color={theme.colors.dark.textSecondary} size={22} />
                   </Pressable>
                   <Text style={styles.timeValue}>
                     {String(reminderMinute).padStart(2, "0")}
@@ -519,7 +533,7 @@ const HabitsPage = () => {
                     style={styles.timeArrow}
                     onPress={() => setReminderMinute((m) => (m - 5 + 60) % 60)}
                   >
-                    <ChevronDown color="rgba(255,255,255,0.6)" size={22} />
+                    <ChevronDown color={theme.colors.dark.textSecondary} size={22} />
                   </Pressable>
                 </View>
               </View>
@@ -534,12 +548,16 @@ const HabitsPage = () => {
                 }}
                 style={styles.cancelButton}
                 textStyle={styles.cancelButtonText}
+                bgColor={theme.colors.surface}
+                pressedBgColor={theme.colors.surfaceMuted}
               />
               <AnimatedButton
                 title="Add"
                 onPress={handleSaveNewTask}
                 style={styles.saveButton}
                 textStyle={styles.saveButtonText}
+                bgColor={theme.colors.accent}
+                pressedBgColor="#D4315F"
               />
             </View>
           </View>
@@ -559,7 +577,7 @@ const HabitsPage = () => {
             <TextInput
               style={styles.modalInput}
               placeholder="Widget name"
-              placeholderTextColor="rgba(255,255,255,0.4)"
+              placeholderTextColor={theme.colors.dark.placeholder}
               value={newWidgetTitle}
               onChangeText={setNewWidgetTitle}
               autoFocus
@@ -578,7 +596,7 @@ const HabitsPage = () => {
                   >
                     <Icon
                       size={18}
-                      color={active ? "white" : "rgba(255,255,255,0.3)"}
+                      color={active ? theme.colors.white : theme.colors.dark.textHint}
                       strokeWidth={1.8}
                     />
                   </Pressable>
@@ -613,12 +631,16 @@ const HabitsPage = () => {
                 onPress={() => setIsCreateWidgetModalOpen(false)}
                 style={styles.cancelButton}
                 textStyle={styles.cancelButtonText}
+                bgColor={theme.colors.surface}
+                pressedBgColor={theme.colors.surfaceMuted}
               />
               <AnimatedButton
                 title="Create"
                 onPress={handleCreateWidget}
                 style={styles.saveButton}
                 textStyle={styles.saveButtonText}
+                bgColor={theme.colors.accent}
+                pressedBgColor="#D4315F"
               />
             </View>
           </View>
@@ -636,7 +658,7 @@ const HabitsPage = () => {
             <TextInput
               style={styles.modalInput}
               placeholder="Widget name"
-              placeholderTextColor="rgba(255,255,255,0.4)"
+              placeholderTextColor={theme.colors.dark.placeholder}
               value={editWidgetConfig?.title ?? ""}
               onChangeText={(v) =>
                 setEditWidgetConfig((prev) => ({ ...prev, title: v }))
@@ -658,7 +680,7 @@ const HabitsPage = () => {
                   >
                     <Icon
                       size={18}
-                      color={active ? "white" : "rgba(255,255,255,0.3)"}
+                      color={active ? theme.colors.white : theme.colors.dark.textHint}
                       strokeWidth={1.8}
                     />
                   </Pressable>
@@ -671,12 +693,16 @@ const HabitsPage = () => {
                 onPress={() => setEditWidgetConfig(null)}
                 style={styles.cancelButton}
                 textStyle={styles.cancelButtonText}
+                bgColor={theme.colors.surface}
+                pressedBgColor={theme.colors.surfaceMuted}
               />
               <AnimatedButton
                 title="Save"
                 onPress={handleSaveEditWidget}
                 style={styles.saveButton}
                 textStyle={styles.saveButtonText}
+                bgColor={theme.colors.accent}
+                pressedBgColor="#D4315F"
               />
             </View>
           </View>
@@ -702,7 +728,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 10,
-    backgroundColor: "#0A0A0A",
+    backgroundColor: theme.colors.dark.background,
   },
 
   /* Header Styles */
@@ -713,23 +739,23 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   headerTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 20,
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   headerIconButton: {
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     padding: 10,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
   },
 
   /* Tab Navigation */
   tabContainer: {
     flexDirection: "row",
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderRadius: 20,
     padding: 6,
     marginBottom: 24,
@@ -741,15 +767,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   tabButtonActive: {
-    backgroundColor: "rgba(255,255,255,0.15)",
+    backgroundColor: theme.colors.surface,
   },
   tabText: {
-    color: "rgba(255,255,255,0.5)",
+    color: theme.colors.dark.textMuted,
     fontSize: 15,
     fontWeight: "600",
   },
   tabTextActive: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontWeight: "800",
   },
 
@@ -758,7 +784,7 @@ const styles = StyleSheet.create({
   },
 
   emptyText: {
-    color: "rgba(255,255,255,0.4)",
+    color: theme.colors.dark.textMuted,
     textAlign: "center",
     paddingVertical: 40,
     fontStyle: "italic",
@@ -770,17 +796,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     paddingVertical: 18,
     borderRadius: 20,
     marginTop: 8,
     gap: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.15)",
+    borderColor: theme.colors.dark.borderMedium,
     borderStyle: "dashed",
   },
   rectangularAddButtonText: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -790,16 +816,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "center",
     gap: 6,
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.borderLight,
   },
   compactAddButtonText: {
-    color: "rgba(255,255,255,0.6)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -808,33 +834,33 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.85)",
+    backgroundColor: theme.colors.dark.overlay,
     padding: 24,
   },
   modalCard: {
-    backgroundColor: "#1c1c1e",
+    backgroundColor: theme.colors.dark.modalBg,
     borderRadius: 32,
     padding: 24,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: theme.colors.dark.border,
   },
   modalTitle: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 22,
     fontWeight: "800",
     marginBottom: 20,
     textAlign: "center",
   },
   modalInput: {
-    backgroundColor: "rgba(255,255,255,0.06)",
-    color: "white",
+    backgroundColor: theme.colors.dark.surfaceElevated,
+    color: theme.colors.dark.textPrimary,
     padding: 18,
     borderRadius: 16,
     marginBottom: 24,
     fontSize: 16,
     fontWeight: "600",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.borderLight,
   },
   modalActions: {
     flexDirection: "row",
@@ -844,30 +870,32 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 16,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: theme.colors.dark.borderMedium,
   },
   cancelButtonText: {
-    color: "rgba(255,255,255,0.8)",
+    color: theme.colors.dark.textPrimary,
     fontWeight: "700",
     fontSize: 16,
   },
   saveButton: {
     flex: 1,
-    backgroundColor: "white",
+    backgroundColor: theme.colors.accent,
     paddingVertical: 16,
     borderRadius: 16,
     alignItems: "center",
   },
   saveButtonText: {
-    color: "black",
+    color: theme.colors.white,
     fontWeight: "800",
     fontSize: 16,
   },
 
   /* ---- Widget Create / Edit Modal extras ---- */
   pickerLabel: {
-    color: "rgba(255,255,255,0.35)",
+    color: theme.colors.dark.textHint,
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 0.5,
@@ -884,15 +912,15 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.borderLight,
     justifyContent: "center",
     alignItems: "center",
   },
   iconChipActive: {
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderColor: "rgba(255,255,255,0.4)",
+    backgroundColor: theme.colors.accent,
+    borderColor: theme.colors.accent,
   },
   widgetTypeRow: {
     flexDirection: "row",
@@ -904,21 +932,21 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 10,
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.borderLight,
   },
   typeChipActive: {
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderColor: "rgba(255,255,255,0.35)",
+    backgroundColor: theme.colors.accent,
+    borderColor: theme.colors.accent,
   },
   typeChipText: {
-    color: "rgba(255,255,255,0.35)",
+    color: theme.colors.dark.textHint,
     fontWeight: "600",
     fontSize: 14,
   },
   typeChipTextActive: {
-    color: "white",
+    color: theme.colors.white,
     fontWeight: "700",
   },
 
@@ -937,7 +965,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   reminderLabel: {
-    color: "rgba(255,255,255,0.85)",
+    color: theme.colors.dark.textBright,
     fontSize: 16,
     fontWeight: "600",
   },
@@ -948,10 +976,10 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     marginBottom: 16,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.borderLight,
   },
   timeColumn: {
     alignItems: "center",
@@ -961,7 +989,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   timeValue: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 32,
     fontWeight: "800",
     letterSpacing: 2,
@@ -969,7 +997,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   timeSeparator: {
-    color: "rgba(255,255,255,0.6)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 32,
     fontWeight: "800",
     marginBottom: 4,
@@ -983,7 +1011,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.06)",
+    borderBottomColor: theme.colors.dark.divider,
   },
   modalReminderLeft: {
     flexDirection: "row",
@@ -996,7 +1024,7 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   modalReminderLabel: {
-    color: "rgba(255,255,255,0.75)",
+    color: theme.colors.dark.textBright,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -1004,32 +1032,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   modalTimeValue: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 14,
     fontWeight: "700",
     minWidth: 20,
     textAlign: "center",
   },
   modalTimeSep: {
-    color: "rgba(255,255,255,0.6)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 14,
     fontWeight: "700",
   },
   modalAmPmBtn: {
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: theme.colors.dark.surface,
     borderRadius: 6,
     paddingHorizontal: 5,
     paddingVertical: 2,
     marginLeft: 2,
   },
   modalAmPmText: {
-    color: "rgba(255,255,255,0.6)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -1040,7 +1068,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   modalFreqLabel: {
-    color: "rgba(255,255,255,0.5)",
+    color: theme.colors.dark.textMuted,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -1056,21 +1084,21 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: theme.colors.dark.borderLight,
   },
   modalFreqChipActive: {
-    backgroundColor: "white",
-    borderColor: "white",
+    backgroundColor: theme.colors.accent,
+    borderColor: theme.colors.accent,
   },
   modalFreqChipText: {
-    color: "rgba(255,255,255,0.35)",
+    color: theme.colors.dark.textHint,
     fontSize: 12,
     fontWeight: "700",
   },
   modalFreqChipTextActive: {
-    color: "#0A0A0A",
+    color: theme.colors.white,
     fontWeight: "800",
   },
 });

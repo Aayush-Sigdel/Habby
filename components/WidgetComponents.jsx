@@ -28,6 +28,7 @@ import {
   AlertTriangle,
   ClipboardList,
 } from "lucide-react-native";
+import theme from "../constants/theme";
 
 // ─────────────────────────────────────────
 //  Icon map
@@ -57,9 +58,9 @@ const TaskRow = ({ task, onToggle, onPress }) => (
   <Pressable style={styles.taskRow} onPress={() => onPress(task)}>
     <Pressable onPress={() => onToggle(task.id)} hitSlop={8}>
       {task.completed ? (
-        <CheckCircle2 color="white" size={19} />
+        <CheckCircle2 color={theme.colors.dark.textPrimary} size={19} />
       ) : (
-        <Circle color="rgba(255,255,255,0.22)" size={19} />
+        <Circle color={theme.colors.dark.textHint} size={19} />
       )}
     </Pressable>
     <Text
@@ -96,11 +97,11 @@ export const WidgetCard = ({
   const renderRightActions = () => (
     <View style={styles.swipeActions}>
       <Pressable style={styles.editAction} onPress={handleEdit}>
-        <Edit2 color="rgba(255,255,255,0.65)" size={17} />
+        <Edit2 color={theme.colors.dark.textSecondary} size={17} />
         <Text style={styles.actionLabel}>Edit</Text>
       </Pressable>
       <Pressable style={styles.deleteAction} onPress={() => onDeleteWidget?.(widget.id)}>
-        <Trash2 color="rgba(255,255,255,0.4)" size={17} />
+        <Trash2 color={theme.colors.dark.textMuted} size={17} />
         <Text style={styles.actionLabel}>Delete</Text>
       </Pressable>
     </View>
@@ -118,7 +119,7 @@ export const WidgetCard = ({
         <View style={styles.cardHeader}>
           <View style={styles.cardHeaderLeft}>
             <View style={styles.iconBox}>
-              <WidgetIcon size={15} color="rgba(255,255,255,0.45)" strokeWidth={1.8} />
+              <WidgetIcon size={15} color={theme.colors.dark.iconMuted} strokeWidth={1.8} />
             </View>
             <Text style={styles.cardTitle}>{widget.title}</Text>
           </View>
@@ -129,7 +130,7 @@ export const WidgetCard = ({
               onPress={() => onAddTask(widget.id)}
               hitSlop={10}
             >
-              <Plus color="rgba(255,255,255,0.45)" size={17} strokeWidth={2} />
+              <Plus color={theme.colors.dark.iconMuted} size={17} strokeWidth={2} />
             </Pressable>
           )}
         </View>
@@ -158,13 +159,13 @@ export const WidgetCard = ({
             <TextInput
               style={styles.noteInput}
               placeholder={widget.placeholder || "Write something..."}
-              placeholderTextColor="rgba(255,255,255,0.18)"
+              placeholderTextColor={theme.colors.dark.textHint}
               value={widget.content}
               onChangeText={(text) => onUpdateNote(widget.id, text)}
               multiline
               textAlignVertical="top"
             />
-            <Edit2 color="rgba(255,255,255,0.13)" size={13} style={styles.noteEditIcon} />
+            <Edit2 color={theme.colors.dark.textHint} size={13} style={styles.noteEditIcon} />
           </View>
         )}
       </View>
@@ -206,7 +207,7 @@ export const TaskOptionsModal = ({
           onPress={() => { onEdit(task); onClose(); }}
         >
           <View style={styles.optionIconWrap}>
-            <Edit2 color="rgba(255,255,255,0.55)" size={16} />
+            <Edit2 color={theme.colors.dark.textSecondary} size={16} />
           </View>
           <Text style={styles.optionLabel}>Edit Task</Text>
         </TouchableOpacity>
@@ -215,7 +216,7 @@ export const TaskOptionsModal = ({
 
         <TouchableOpacity style={styles.optionRow} onPress={onClose}>
           <View style={styles.optionIconWrap}>
-            <Timer color="rgba(255,255,255,0.55)" size={16} />
+            <Timer color={theme.colors.dark.textSecondary} size={16} />
           </View>
           <Text style={styles.optionLabel}>Start Timer</Text>
         </TouchableOpacity>
@@ -227,7 +228,7 @@ export const TaskOptionsModal = ({
           onPress={() => { onDelete(task?.id); onClose(); }}
         >
           <View style={styles.optionIconWrap}>
-            <Trash2 color="rgba(255,255,255,0.35)" size={16} />
+            <Trash2 color={theme.colors.dark.textHint} size={16} />
           </View>
           <Text style={[styles.optionLabel, styles.optionLabelDanger]}>Delete Task</Text>
         </TouchableOpacity>
@@ -247,34 +248,34 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   editAction: {
-    backgroundColor: "rgba(255,255,255,0.09)",
+    backgroundColor: theme.colors.dark.surface,
     justifyContent: "center",
     alignItems: "center",
     width: 64,
     gap: 4,
   },
   deleteAction: {
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     justifyContent: "center",
     alignItems: "center",
     width: 64,
     gap: 4,
   },
   actionLabel: {
-    color: "white",
+    color: theme.colors.dark.textPrimary,
     fontSize: 11,
     fontWeight: "700",
   },
 
   /* ---- Widget Card ---- */
   card: {
-    backgroundColor: "rgba(255,255,255,0.03)",
+    backgroundColor: theme.colors.surface,
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
+    borderColor: theme.colors.dark.border,
   },
   cardHeader: {
     flexDirection: "row",
@@ -291,14 +292,14 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 9,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
+    borderColor: theme.colors.dark.borderLight,
     justifyContent: "center",
     alignItems: "center",
   },
   cardTitle: {
-    color: "rgba(255,255,255,0.8)",
+    color: theme.colors.dark.textBright,
     fontSize: 14,
     fontWeight: "600",
     flexShrink: 1,
@@ -307,9 +308,9 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
+    borderColor: theme.colors.dark.borderLight,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
   /* ---- List Widget ---- */
   listDivider: {
     height: 1,
-    backgroundColor: "rgba(255,255,255,0.07)",
+    backgroundColor: theme.colors.dark.divider,
     marginTop: 12,
     marginBottom: 4,
   },
@@ -329,33 +330,33 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   taskRowTitle: {
-    color: "rgba(255,255,255,0.85)",
+    color: theme.colors.dark.textBright,
     fontSize: 15,
     fontWeight: "500",
     flex: 1,
   },
   taskRowCompleted: {
-    color: "rgba(255,255,255,0.3)",
+    color: theme.colors.dark.textHint,
     textDecorationLine: "line-through",
   },
   taskDivider: {
     height: 1,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: theme.colors.dark.borderLight,
     marginLeft: 34,
   },
 
   /* ---- Note Widget ---- */
   noteBody: {
     marginTop: 10,
-    backgroundColor: "rgba(255,255,255,0.025)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderRadius: 10,
     padding: 12,
     minHeight: 78,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
+    borderColor: theme.colors.dark.borderLight,
   },
   noteInput: {
-    color: "rgba(255,255,255,0.6)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 13,
     lineHeight: 20,
     flex: 1,
@@ -370,29 +371,29 @@ const styles = StyleSheet.create({
   /* ---- Task Options Modal ---- */
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: theme.colors.dark.overlay,
     justifyContent: "flex-end",
   },
   optionsCard: {
-    backgroundColor: "#111111",
+    backgroundColor: theme.colors.dark.background,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingBottom: 36,
     borderTopWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
+    borderColor: theme.colors.dark.divider,
     overflow: "hidden",
   },
   dragHandle: {
     width: 40,
     height: 4,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: theme.colors.dark.textHint,
     borderRadius: 2,
     alignSelf: "center",
     marginTop: 12,
     marginBottom: 8,
   },
   optionTaskTitle: {
-    color: "rgba(255,255,255,0.5)",
+    color: theme.colors.dark.textSecondary,
     fontSize: 14,
     fontWeight: "500",
     paddingHorizontal: 20,
@@ -401,7 +402,7 @@ const styles = StyleSheet.create({
   },
   optionsDivider: {
     height: 1,
-    backgroundColor: "rgba(255,255,255,0.07)",
+    backgroundColor: theme.colors.dark.divider,
   },
   optionRow: {
     flexDirection: "row",
@@ -414,18 +415,18 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 9,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: theme.colors.dark.surfaceElevated,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
+    borderColor: theme.colors.dark.borderLight,
     justifyContent: "center",
     alignItems: "center",
   },
   optionLabel: {
-    color: "rgba(255,255,255,0.75)",
+    color: theme.colors.dark.textBright,
     fontSize: 15,
     fontWeight: "600",
   },
   optionLabelDanger: {
-    color: "rgba(255,255,255,0.3)",
+    color: theme.colors.dark.textHint,
   },
 });

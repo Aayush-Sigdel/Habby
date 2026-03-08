@@ -21,7 +21,6 @@ import {
   TEXT_COLORS,
   SUB_COLORS,
   DEFAULT_CATEGORIES,
-  INITIAL_DATA,
 } from "../../constants/journalData";
 import {
   SearchBar,
@@ -29,8 +28,10 @@ import {
   FolderCard,
   FolderFormModal,
   UnlockModal,
-  FolderDetailPage,
 } from "../../components/Journal";
+import JournalPageViewer from "../(journal)/journalPageViewer";
+import JournalPage from "../(journal)/JournalPage";
+import { useAppContext } from "../../contexts/AppContext";
 
 // ==========================================
 // JOURNAL SCREEN
@@ -44,15 +45,21 @@ export default function JournalScreen() {
   const bottomPadding = (carouselHeight > FULL_ITEM_SIZE ? carouselHeight - FULL_ITEM_SIZE : 80) + 110;
 
 
-  // --- Core State ---
-  const [data, setData] = useState(INITIAL_DATA);
+  // --- Core State (persisted via AppContext + SQLite) ---
+  const {
+    journalFolders: data,
+    setJournalFolders: setData,
+    journalCategories: customCategories,
+    setJournalCategories: setCustomCategories,
+  } = useAppContext();
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
   const [openedFolder, setOpenedFolder] = useState(null);
+  const [openedEntry, setOpenedEntry] = useState(null);
 
-  // --- Custom categories ---
-  const [customCategories, setCustomCategories] = useState([]);
+  // --- Derived categories ---
   const allCategories = useMemo(
     () => [...DEFAULT_CATEGORIES, ...customCategories],
     [customCategories]
@@ -251,14 +258,93 @@ export default function JournalScreen() {
   const resultCount = filteredData.length;
   const isFiltering = searchQuery.trim() || activeCategory !== "all";
 
+  // ── Entry Save / Delete handlers ────────────────────────────────────────
+  const handleSaveEntry = useCallback(
+    (updatedEntry) => {
+      if (!openedFolder) return;
+      setData((prev) =>
+        prev.map((folder) => {
+          if (folder.id !== openedFolder.id) return folder;
+          const existing = folder.pages.findIndex((p) => p.id === updatedEntry.id);
+          const newPages =
+            existing >= 0
+              ? folder.pages.map((p) => (p.id === updatedEntry.id ? updatedEntry : p))
+              : [updatedEntry, ...folder.pages];
+          const updated = { ...folder, pages: newPages };
+          setOpenedFolder(updated);
+          return updated;
+        })
+      );
+    },
+    [openedFolder, setData]
+  );
+
+  const handleDeleteEntry = useCallback(
+    (entryToDelete) => {
+      if (!openedFolder) return;
+      setData((prev) =>
+        prev.map((folder) => {
+          if (folder.id !== openedFolder.id) return folder;
+          const updated = { ...folder, pages: folder.pages.filter((p) => p.id !== entryToDelete.id) };
+          setOpenedFolder(updated);
+          return updated;
+        })
+      );
+      setOpenedEntry(null);
+    },
+    [openedFolder, setData]
+  );
+
+  const handleNewEntry = useCallback(() => {
+    const now = new Date();
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const newEntry = {
+      id: `e_${Date.now()}`,
+      dayName: dayNames[now.getDay()],
+      dayNum: String(now.getDate()),
+      date: `${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`,
+      time: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      title: "",
+      preview: "",
+      imageUrl: null,
+      tags: [],
+      cardBg: theme.colors.surface,
+      textColor: theme.colors.textPrimary,
+      subTextColor: theme.colors.textSecondary,
+      bodyText: "",
+      bullets: [],
+      audioDuration: null,
+      images: [],
+      voiceNotes: [],
+    };
+    setOpenedEntry(newEntry);
+  }, []);
+
   // ==========================================
-  // RENDER: Folder Detail Page
+  // RENDER: Single Journal Entry
+  // ==========================================
+  if (openedEntry) {
+    return (
+      <JournalPage
+        entry={openedEntry}
+        onBack={() => setOpenedEntry(null)}
+        onSave={handleSaveEntry}
+        onDelete={handleDeleteEntry}
+      />
+    );
+  }
+
+  // ==========================================
+  // RENDER: Folder Entry Viewer (timeline)
   // ==========================================
   if (openedFolder) {
     return (
-      <FolderDetailPage
+      <JournalPageViewer
         folder={openedFolder}
         onBack={() => setOpenedFolder(null)}
+        onOpenEntry={(entry) => setOpenedEntry(entry)}
+        onNewEntry={handleNewEntry}
       />
     );
   }
@@ -435,7 +521,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#F7C948",
+    shadowColor: theme.colors.warning,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
     shadowRadius: 10,

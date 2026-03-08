@@ -15,21 +15,12 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, House, Timer, ListChecks } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
+import theme from "../../constants/theme";
 
 // Export so screens can use for bottom padding
 export const NAVBAR_HEIGHT = 64;
 export const NAVBAR_BOTTOM_OFFSET = 20; // min gap from screen edge
 export const NAVBAR_TOTAL_SPACE = NAVBAR_HEIGHT + NAVBAR_BOTTOM_OFFSET + 20; // approx safe padding
-
-const theme = {
-  colors: {
-    primary: "#16161F",
-    white: "#FFFFFF",
-    black: "#000000",
-    inactive: "rgba(255,255,255,0.6)",
-  },
-  borderRadius: { large: 26 },
-};
 
 const PILL_INSET = 5;
 const SPRING_CONFIG = { damping: 16, stiffness: 160, mass: 0.8 };
@@ -153,14 +144,14 @@ const TabButton = ({
           <Animated.View style={[styles.iconLayer, activeIconStyle]}>
             <IconComponent
               size={21}
-              color={theme.colors.black}
+              color={theme.colors.white}
               strokeWidth={2.4}
             />
           </Animated.View>
           <Animated.View style={[styles.iconLayer, inactiveIconStyle]}>
             <IconComponent
               size={21}
-              color={theme.colors.inactive}
+              color={theme.colors.dark.iconMuted}
               strokeWidth={1.8}
             />
           </Animated.View>
@@ -300,7 +291,7 @@ const styles = StyleSheet.create({
     left: 12,
     right: 12,
     // shadow for iOS
-    shadowColor: "#000",
+    shadowColor: theme.colors.black,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.40,
     shadowRadius: 24,
@@ -311,11 +302,11 @@ const styles = StyleSheet.create({
     height: NAVBAR_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.surface,
     borderRadius: theme.borderRadius.large,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
+    borderColor: theme.colors.borderLight,
   },
   tabItem: {
     flex: 1,
@@ -337,14 +328,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   label: {
-    color: theme.colors.primary,
+    color: theme.colors.white,
     fontWeight: "700",
     fontSize: 12.5,
     letterSpacing: 0.2,
   },
   slidingPill: {
     position: "absolute",
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.accent,
     top: PILL_INSET,
     bottom: PILL_INSET,
     borderRadius: theme.borderRadius.large - PILL_INSET,
