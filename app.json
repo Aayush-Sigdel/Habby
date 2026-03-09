@@ -1,7 +1,7 @@
 {
-  "name": "Habby",
-  "slug": "Habby",
-  "scheme": "habby",
+  "name": "Forge",
+  "slug": "forge",
+  "scheme": "forge",
   "orientation": "portrait",
   "plugins": [
     "expo-router",

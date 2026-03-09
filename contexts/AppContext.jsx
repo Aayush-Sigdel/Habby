@@ -38,9 +38,74 @@ export const getWeekKey = (date) => {
 // INITIAL DATA (used on first launch only)
 // ==========================================
 
-const INITIAL_HABITS = [];
+const INITIAL_HABITS = [
+  {
+    id: "h1",
+    title: "Morning Meditation",
+    subtitle: "Everyday",
+    icon: Flower2,
+    color: "#9B59B6",
+    habitType: "timer",
+    timerHours: 0,
+    timerMinutes: 10,
+    timerElapsed: {},
+    checkedDays: {},
+  },
+  {
+    id: "h2",
+    title: "Drink Water",
+    subtitle: "Everyday",
+    icon: Droplets,
+    color: "#3498DB",
+    habitType: "counter",
+    counterTarget: 8,
+    counterUnit: "glasses",
+    counters: {},
+    checkedDays: {},
+  },
+  {
+    id: "h3",
+    title: "Evening Workout",
+    subtitle: "Weekdays",
+    icon: Dumbbell,
+    color: "#E74C3C",
+    habitType: "check",
+    checkedDays: {},
+  },
+];
 
-const INITIAL_WIDGETS = [];
+const INITIAL_WIDGETS = [
+  {
+    id: "w1",
+    iconName: "tasks",
+    title: "Today's Tasks",
+    type: "list",
+    items: [
+      { id: "t1", title: "Plan the day", completed: false },
+      { id: "t2", title: "Read for 20 minutes", completed: false },
+      { id: "t3", title: "Review weekly goals", completed: false },
+    ],
+  },
+  {
+    id: "w2",
+    iconName: "star",
+    title: "Work",
+    type: "list",
+    items: [
+      { id: "t4", title: "Check emails & messages", completed: false },
+      { id: "t5", title: "Deep work session", completed: false },
+      { id: "t6", title: "Team standup", completed: false },
+    ],
+  },
+  {
+    id: "w3",
+    iconName: "note",
+    title: "Quick Notes",
+    type: "note",
+    content: "",
+    placeholder: "Jot down your thoughts...",
+  },
+];
 
 const INITIAL_FOCUS_TASKS = [
   { id: "1", name: "Study",    focus: 25, break: 5  },
@@ -213,11 +278,26 @@ export const AppProvider = ({ children }) => {
     setActiveTimer(null);
   }, []);
 
-  // ── Clear all data (factory reset) ─────────────────────────────────────────
+  // ── Mark a specific habit's today as done (called from Focus page) ──────────
+  const markHabitDayDone = useCallback((habitId) => {
+    const wk = getWeekKey();
+    const d = new Date().getDay();
+    const dayIndex = d === 0 ? 6 : d - 1;
+    setHabits((prev) =>
+      prev.map((h) => {
+        if (h.id !== habitId) return h;
+        const days = h.checkedDays?.[wk] || [];
+        if (days.includes(dayIndex)) return h;
+        return { ...h, checkedDays: { ...h.checkedDays, [wk]: [...days, dayIndex] } };
+      }),
+    );
+  }, []);
+
+  // ── Clear all data (factory reset → initial defaults) ──────────────────────
   const clearAllData = useCallback(() => {
     clearAll();
-    setHabits([]);
-    setWidgets([]);
+    setHabits(INITIAL_HABITS);
+    setWidgets(INITIAL_WIDGETS);
     setFocusTasks(INITIAL_FOCUS_TASKS);
     setFocusPreferences(INITIAL_FOCUS_PREFERENCES);
     setSelectedBackground(null);
@@ -249,6 +329,7 @@ export const AppProvider = ({ children }) => {
         updateTimerRunning,
         clearTimer,
         clearAllData,
+        markHabitDayDone,
       }}
     >
       {children}

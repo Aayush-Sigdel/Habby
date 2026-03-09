@@ -15,7 +15,7 @@ import * as ScreenOrientation from "expo-screen-orientation";
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import AnimatedButton from "../../components/Button/Button";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { SelectionBackgroundIcon } from "phosphor-react-native";
 import { useAppContext } from "../../contexts/AppContext";
 import theme from "../../constants/theme";
@@ -111,6 +111,8 @@ const AnimatedTaskItem = ({ item, index, scrollY, onPress, textColor }) => {
 
 const FocusTimerLayout = () => {
   const router = useRouter();
+  const { habitId, targetMinutes, habitTitle, routineName } = useLocalSearchParams();
+  const habitIdRef = useRef(habitId || null);
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
 
@@ -123,6 +125,7 @@ const FocusTimerLayout = () => {
     updateTimerRemaining,
     updateTimerRunning,
     clearTimer,
+    markHabitDayDone,
   } = useAppContext();
 
   // Dynamic colors: white on dark wallpaper overlay, brand colors on plain light bg
@@ -137,11 +140,12 @@ const FocusTimerLayout = () => {
     () => Array(LOOP_COUNT).fill(focusTasks).flat(),
     [focusTasks],
   );
-  const initialScrollIndex = Math.floor(infiniteTasks.length / 2);
 
-  const [currentIndex, setCurrentIndex] = useState(initialScrollIndex);
-  const [activeTask, setActiveTask] = useState(infiniteTasks[initialScrollIndex]);
-  const [timer, setTimer] = useState(activeTask.focus * 60);
+  const defaultIndex = Math.floor(LOOP_COUNT * focusTasks.length / 2);
+
+  const [currentIndex, setCurrentIndex] = useState(defaultIndex);
+  const [activeTask, setActiveTask] = useState(infiniteTasks[defaultIndex]);
+  const [timer, setTimer] = useState(infiniteTasks[defaultIndex].focus * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [isBreak, setIsBreak] = useState(false);
   const [sessionResetKey, setSessionResetKey] = useState(0);
@@ -149,12 +153,42 @@ const FocusTimerLayout = () => {
   const isBreakRef = useRef(false);
   const activeTaskRef = useRef(activeTask);
   const focusPrefsRef = useRef(focusPreferences);
+  const hasMountedTasksEffect = useRef(false); // guard: skip first run of focusTasks.length effect
 
   useEffect(() => { isBreakRef.current = isBreak; }, [isBreak]);
   useEffect(() => { activeTaskRef.current = activeTask; }, [activeTask]);
   useEffect(() => { focusPrefsRef.current = focusPreferences; }, [focusPreferences]);
 
-  // ── Unlock landscape only on Focus page ───────────────────────────
+  // React to habit navigation params — focus is a persistent tab so we must use an effect
+  useEffect(() => {
+    if (!routineName && !targetMinutes) return;
+
+    let idx = defaultIndex;
+    if (routineName) {
+      const decodedName = decodeURIComponent(routineName);
+      const baseIdx = focusTasks.findIndex((t) => t.name === decodedName);
+      if (baseIdx !== -1) {
+        idx = Math.floor(LOOP_COUNT / 2) * focusTasks.length + baseIdx;
+      }
+    }
+
+    const task = infiniteTasks[idx];
+    setCurrentIndex(idx);
+    setActiveTask(task);
+    activeTaskRef.current = task;
+    setIsRunning(false);
+    setIsBreak(false);
+    isBreakRef.current = false;
+    clearTimer();
+    setTimer(targetMinutes ? parseInt(targetMinutes, 10) * 60 : task.focus * 60);
+    scrollY.value = idx * ITEM_HEIGHT;
+    activeScrollIndex.value = idx;
+    setTimeout(() => {
+      flatListRef.current?.scrollToIndex({ index: idx, animated: false });
+    }, 100);
+  }, [routineName, targetMinutes]);
+
+  // Unlock landscape only on Focus page──────────
   useEffect(() => {
     ScreenOrientation.unlockAsync();
     return () => {
@@ -164,6 +198,11 @@ const FocusTimerLayout = () => {
 
   // ── Reset task list when routines are added/removed in Options ───────────────
   useEffect(() => {
+    // Skip on first mount — the routineName effect already positioned the list
+    if (!hasMountedTasksEffect.current) {
+      hasMountedTasksEffect.current = true;
+      return;
+    }
     const newInfinite = Array(LOOP_COUNT).fill(focusTasks).flat();
     const newInitialIndex = Math.floor(newInfinite.length / 2);
     const newTask = newInfinite[newInitialIndex];
@@ -193,7 +232,7 @@ const FocusTimerLayout = () => {
     } catch {}
   };
   const flatListRef = useRef(null);
-  const scrollY = useSharedValue(initialScrollIndex * ITEM_HEIGHT);
+  const scrollY = useSharedValue(defaultIndex * ITEM_HEIGHT);
 
   // ── Timer countdown ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -212,6 +251,10 @@ const FocusTimerLayout = () => {
               if (prefs.soundEnabled) playBeep();
               if (prefs.vibrationEnabled)
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              // ── Mark habit day done if launched from a habit ──
+              if (habitIdRef.current) {
+                runOnJS(markHabitDayDone)(habitIdRef.current);
+              }
               clearTimer();
               isBreakRef.current = true;
               setIsBreak(true);
@@ -302,7 +345,7 @@ const FocusTimerLayout = () => {
     });
   };
 
-  const activeScrollIndex = useSharedValue(initialScrollIndex);
+  const activeScrollIndex = useSharedValue(defaultIndex);
   const triggerHapticTick = () => Haptics.selectionAsync();
 
   const scrollHandler = useAnimatedScrollHandler({
@@ -398,7 +441,7 @@ const FocusTimerLayout = () => {
         snapToInterval={ITEM_HEIGHT}
         decelerationRate="fast"
         onMomentumScrollEnd={onMomentumScrollEnd}
-        initialScrollIndex={initialScrollIndex}
+        initialScrollIndex={defaultIndex}
         getItemLayout={(data, index) => ({
           length: ITEM_HEIGHT,
           offset: ITEM_HEIGHT * index,
@@ -499,6 +542,16 @@ const FocusTimerLayout = () => {
       <View style={styles.content}>
         {headerIcons}
 
+        {/* Habit session indicator (shown when launched from a habit card) */}
+        {habitId && habitTitle ? (
+          <View style={styles.habitPill}>
+            <View style={styles.habitPillDot} />
+            <Text style={styles.habitPillText}>
+              Habit · {decodeURIComponent(habitTitle)}
+            </Text>
+          </View>
+        ) : null}
+
         {/* Title */}
         <View style={styles.titleContainer}>
           <Text style={[styles.titleText, { color: textColor }, isBreak && styles.breakTitleText]}>
@@ -575,6 +628,21 @@ const styles = StyleSheet.create({
 
   // ── Portrait ─────────────────────────────────────────────────────────────────
   content: { flex: 1, paddingHorizontal: 24, gap: 32, paddingBottom: 100 },
+  habitPill: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(63,193,201,0.12)",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: "rgba(63,193,201,0.28)",
+    marginTop: -20,
+  },
+  habitPillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#3FC1C9" },
+  habitPillText: { fontSize: 11, fontWeight: "700", color: "#3FC1C9", letterSpacing: 0.3 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",

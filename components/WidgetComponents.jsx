@@ -1,14 +1,19 @@
-import React, { useRef } from "react";
+import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import {
   StyleSheet,
   Text,
   View,
   Pressable,
   TextInput,
-  Modal,
   TouchableOpacity,
+  Switch,
 } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
+import {
+  BottomSheetModal,
+  BottomSheetView,
+  BottomSheetBackdrop,
+} from "@gorhom/bottom-sheet";
 
 import {
   CheckCircle2,
@@ -27,6 +32,9 @@ import {
   Inbox,
   AlertTriangle,
   ClipboardList,
+  Bell,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react-native";
 import theme from "../constants/theme";
 
@@ -174,68 +182,183 @@ export const WidgetCard = ({
 };
 
 // ==========================================
-// --- TASK OPTIONS MODAL (Bottom Sheet) ---
+// --- TASK OPTIONS MODAL (BottomSheetModal) ---
 // ==========================================
 
-export const TaskOptionsModal = ({
-  visible,
-  task,
-  onClose,
-  onDelete,
-  onEdit,
-}) => (
-  <Modal
-    transparent
-    visible={visible}
-    animationType="slide"
-    onRequestClose={onClose}
-  >
-    <Pressable style={styles.modalOverlay} onPress={onClose}>
-      <Pressable style={styles.optionsCard} onPress={() => {}}>
-        {/* Drag Handle */}
-        <View style={styles.dragHandle} />
+export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
+  { task, onSave, onDelete },
+  ref
+) {
+  const [title, setTitle] = useState(task?.title || "");
+  const [reminderEnabled, setReminderEnabled] = useState(
+    task?.reminder?.enabled || false
+  );
+  const [hour, setHour] = useState(task?.reminder?.hour ?? 9);
+  const [minute, setMinute] = useState(task?.reminder?.minute ?? 0);
+  const [ampm, setAmPm] = useState(task?.reminder?.ampm || "AM");
 
-        {/* Task Title */}
-        <Text style={styles.optionTaskTitle} numberOfLines={2}>
-          {task?.title}
-        </Text>
+  // Sync form whenever a different task is opened
+  useEffect(() => {
+    setTitle(task?.title || "");
+    setReminderEnabled(task?.reminder?.enabled || false);
+    setHour(task?.reminder?.hour ?? 9);
+    setMinute(task?.reminder?.minute ?? 0);
+    setAmPm(task?.reminder?.ampm || "AM");
+  }, [task?.id]);
 
-        <View style={styles.optionsDivider} />
+  const snapPoints = useMemo(() => ["72%"], []);
 
-        <TouchableOpacity
-          style={styles.optionRow}
-          onPress={() => { onEdit(task); onClose(); }}
-        >
-          <View style={styles.optionIconWrap}>
-            <Edit2 color={theme.colors.dark.textSecondary} size={16} />
+  const renderBackdrop = useCallback(
+    (props) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        opacity={0.5}
+      />
+    ),
+    []
+  );
+
+  const handleSave = () => {
+    if (!title.trim()) return;
+    onSave({
+      ...task,
+      title: title.trim(),
+      reminder: reminderEnabled
+        ? { enabled: true, hour, minute, ampm }
+        : { enabled: false },
+    });
+    ref.current?.dismiss();
+  };
+
+  const handleDelete = () => {
+    onDelete(task?.id);
+    ref.current?.dismiss();
+  };
+
+  return (
+    <BottomSheetModal
+      ref={ref}
+      index={0}
+      snapPoints={snapPoints}
+      backdropComponent={renderBackdrop}
+      backgroundStyle={styles.sheetBg}
+      handleIndicatorStyle={styles.sheetHandle}
+      enableDynamicSizing={false}
+    >
+      <BottomSheetView style={styles.sheetContent}>
+        {/* Header */}
+        <Text style={styles.sheetTitle}>Task Details</Text>
+
+        {/* Title Input */}
+        <Text style={styles.sheetFieldLabel}>Title</Text>
+        <TextInput
+          style={styles.sheetInput}
+          value={title}
+          onChangeText={setTitle}
+          placeholder="Task name"
+          placeholderTextColor={theme.colors.dark.textHint}
+          autoCapitalize="sentences"
+        />
+
+        {/* Reminder Toggle */}
+        <View style={styles.reminderToggleRow}>
+          <View style={styles.reminderToggleLeft}>
+            <View
+              style={[
+                styles.reminderIconBox,
+                reminderEnabled && styles.reminderIconBoxActive,
+              ]}
+            >
+              <Bell
+                size={14}
+                color={
+                  reminderEnabled
+                    ? theme.colors.white
+                    : theme.colors.dark.textSecondary
+                }
+                strokeWidth={2}
+              />
+            </View>
+            <Text style={styles.reminderToggleLabel}>Reminder</Text>
           </View>
-          <Text style={styles.optionLabel}>Edit Task</Text>
+          <Switch
+            value={reminderEnabled}
+            onValueChange={setReminderEnabled}
+            trackColor={{
+              false: theme.colors.dark.trackInactive,
+              true: theme.colors.dark.trackActive,
+            }}
+            thumbColor={theme.colors.white}
+          />
+        </View>
+
+        {/* Time Picker */}
+        {reminderEnabled && (
+          <View style={styles.timePickerBox}>
+            {/* Hour */}
+            <View style={styles.timeCol}>
+              <Pressable
+                style={styles.timeArrow}
+                onPress={() => setHour((h) => (h % 12) + 1)}
+              >
+                <ChevronUp size={20} color={theme.colors.dark.textSecondary} />
+              </Pressable>
+              <Text style={styles.timeVal}>{String(hour).padStart(2, "0")}</Text>
+              <Pressable
+                style={styles.timeArrow}
+                onPress={() => setHour((h) => (h === 1 ? 12 : h - 1))}
+              >
+                <ChevronDown size={20} color={theme.colors.dark.textSecondary} />
+              </Pressable>
+            </View>
+
+            <Text style={styles.timeSep}>:</Text>
+
+            {/* Minute */}
+            <View style={styles.timeCol}>
+              <Pressable
+                style={styles.timeArrow}
+                onPress={() => setMinute((m) => (m + 5) % 60)}
+              >
+                <ChevronUp size={20} color={theme.colors.dark.textSecondary} />
+              </Pressable>
+              <Text style={styles.timeVal}>
+                {String(minute).padStart(2, "0")}
+              </Text>
+              <Pressable
+                style={styles.timeArrow}
+                onPress={() => setMinute((m) => (m - 5 + 60) % 60)}
+              >
+                <ChevronDown size={20} color={theme.colors.dark.textSecondary} />
+              </Pressable>
+            </View>
+
+            {/* AM / PM */}
+            <Pressable
+              style={styles.ampmBtn}
+              onPress={() => setAmPm((v) => (v === "AM" ? "PM" : "AM"))}
+            >
+              <Text style={styles.ampmText}>{ampm}</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* Save */}
+        <TouchableOpacity style={styles.sheetSaveBtn} onPress={handleSave}>
+          <Text style={styles.sheetSaveBtnText}>Save Changes</Text>
         </TouchableOpacity>
 
-        <View style={styles.optionsDivider} />
-
-        <TouchableOpacity style={styles.optionRow} onPress={onClose}>
-          <View style={styles.optionIconWrap}>
-            <Timer color={theme.colors.dark.textSecondary} size={16} />
-          </View>
-          <Text style={styles.optionLabel}>Start Timer</Text>
+        {/* Delete */}
+        <TouchableOpacity style={styles.sheetDeleteBtn} onPress={handleDelete}>
+          <Trash2 size={15} color={theme.colors.danger} />
+          <Text style={styles.sheetDeleteBtnText}>Delete Task</Text>
         </TouchableOpacity>
-
-        <View style={styles.optionsDivider} />
-
-        <TouchableOpacity
-          style={styles.optionRow}
-          onPress={() => { onDelete(task?.id); onClose(); }}
-        >
-          <View style={styles.optionIconWrap}>
-            <Trash2 color={theme.colors.dark.textHint} size={16} />
-          </View>
-          <Text style={[styles.optionLabel, styles.optionLabelDanger]}>Delete Task</Text>
-        </TouchableOpacity>
-      </Pressable>
-    </Pressable>
-  </Modal>
-);
+      </BottomSheetView>
+    </BottomSheetModal>
+  );
+});
 
 const styles = StyleSheet.create({
   /* ---- Swipe Actions ---- */
@@ -368,65 +491,149 @@ const styles = StyleSheet.create({
     right: 12,
   },
 
-  /* ---- Task Options Modal ---- */
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: theme.colors.dark.overlay,
-    justifyContent: "flex-end",
-  },
-  optionsCard: {
+  /* ---- Task Bottom Sheet ---- */
+  sheetBg: {
     backgroundColor: theme.colors.dark.background,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingBottom: 36,
-    borderTopWidth: 1,
-    borderColor: theme.colors.dark.divider,
-    overflow: "hidden",
   },
-  dragHandle: {
-    width: 40,
-    height: 4,
+  sheetHandle: {
     backgroundColor: theme.colors.dark.textHint,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginTop: 12,
-    marginBottom: 8,
+    width: 40,
   },
-  optionTaskTitle: {
-    color: theme.colors.dark.textSecondary,
-    fontSize: 14,
-    fontWeight: "500",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+  sheetContent: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingTop: 4,
+    paddingBottom: 36,
+  },
+  sheetTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: theme.colors.dark.textBright,
     textAlign: "center",
+    marginBottom: 20,
   },
-  optionsDivider: {
-    height: 1,
-    backgroundColor: theme.colors.dark.divider,
+  sheetFieldLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: theme.colors.dark.textSecondary,
+    letterSpacing: 0.8,
+    marginBottom: 8,
+    textTransform: "uppercase",
   },
-  optionRow: {
+  sheetInput: {
+    backgroundColor: theme.colors.dark.surfaceElevated,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.dark.borderLight,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    color: theme.colors.dark.textBright,
+    fontSize: 15,
+    fontWeight: "500",
+    marginBottom: 20,
+  },
+  reminderToggleRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    justifyContent: "space-between",
+    marginBottom: 14,
   },
-  optionIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
+  reminderToggleLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  reminderIconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
     backgroundColor: theme.colors.dark.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.colors.dark.borderLight,
     justifyContent: "center",
     alignItems: "center",
   },
-  optionLabel: {
+  reminderIconBoxActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  reminderToggleLabel: {
     color: theme.colors.dark.textBright,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
-  optionLabelDanger: {
-    color: theme.colors.dark.textHint,
+  timePickerBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.dark.surfaceElevated,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.dark.borderLight,
+    padding: 16,
+    gap: 8,
+    marginBottom: 20,
+  },
+  timeCol: {
+    alignItems: "center",
+    gap: 6,
+  },
+  timeArrow: {
+    padding: 4,
+  },
+  timeVal: {
+    fontSize: 30,
+    fontWeight: "700",
+    color: theme.colors.dark.textBright,
+    minWidth: 48,
+    textAlign: "center",
+  },
+  timeSep: {
+    fontSize: 30,
+    fontWeight: "700",
+    color: theme.colors.dark.textSecondary,
+    marginBottom: 4,
+  },
+  ampmBtn: {
+    backgroundColor: theme.colors.dark.background,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.colors.dark.borderLight,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginLeft: 4,
+  },
+  ampmText: {
+    color: theme.colors.dark.textBright,
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  sheetSaveBtn: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 14,
+    paddingVertical: 15,
+    alignItems: "center",
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  sheetSaveBtnText: {
+    color: theme.colors.white,
+    fontWeight: "700",
+    fontSize: 15,
+  },
+  sheetDeleteBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.dark.borderLight,
+    borderRadius: 14,
+  },
+  sheetDeleteBtnText: {
+    color: theme.colors.danger,
+    fontWeight: "600",
+    fontSize: 15,
   },
 });
