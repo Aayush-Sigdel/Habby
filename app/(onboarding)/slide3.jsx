@@ -1,6 +1,7 @@
 import React from "react";
 import { useRouter } from "expo-router";
 import OnboardingSlide from "../../components/Onboarding/OnboardingSlide";
+import theme from "../../constants/theme";
 
 export default function Slide3() {
   const router = useRouter();
@@ -8,11 +9,11 @@ export default function Slide3() {
   return (
     <OnboardingSlide
       currentIndex={2}
-      cardBg="#FFE0EF"
+      cardTint={theme.colors.accentBg}
       lottieSource={require("../../assets/animations/trophy.json")}
-      title="Challenge Yourself!"
-      description="Join 30-day challenges to set new goals for yourself. Push your limits with challenges."
-      buttonLabel="GET STARTED"
+      title="See your progress"
+      description="Journal wins and review what works."
+      buttonLabel="Personalize"
       onPress={() => router.push("/(onboarding)/q1")}
     />
   );

@@ -43,6 +43,24 @@ const AnimatedDot = ({ index, filledColor, animatedFilledCount }) => {
 const LIST_HEIGHT = 144;
 const HALF_LIST = (LIST_HEIGHT - ITEM_HEIGHT) / 2;
 const LOOP_COUNT = 200; // Multiplies the array 200 times for infinite scroll
+const FALLBACK_TASK = { id: "focus-fallback-custom", name: "Custom", focus: 25, break: 5 };
+
+const normaliseTask = (task) => {
+  const focus = Number(task?.focus);
+  const breakMinutes = Number(task?.break);
+
+  return {
+    id: String(task?.id ?? FALLBACK_TASK.id),
+    name:
+      typeof task?.name === "string" && task.name.trim().length > 0
+        ? task.name
+        : FALLBACK_TASK.name,
+    focus: Number.isFinite(focus) ? Math.max(1, Math.round(focus)) : FALLBACK_TASK.focus,
+    break: Number.isFinite(breakMinutes)
+      ? Math.max(1, Math.round(breakMinutes))
+      : FALLBACK_TASK.break,
+  };
+};
 
 const AnimatedTaskItem = ({ item, index, scrollY, onPress, textColor }) => {
   const inputRange = [
@@ -135,20 +153,29 @@ const FocusTimerLayout = () => {
   const textMutedColor = hasBackground ? "rgba(255,255,255,0.5)" : theme.colors.dark.textMuted;
   const iconColor = hasBackground ? theme.colors.white : theme.colors.dark.textPrimary;
 
+  const safeFocusTasks = useMemo(() => {
+    if (!Array.isArray(focusTasks) || focusTasks.length === 0) {
+      return [{ ...FALLBACK_TASK }];
+    }
+    return focusTasks.map((task) => normaliseTask(task));
+  }, [focusTasks]);
+
   // Build infinite scroll list from shared context tasks
   const infiniteTasks = useMemo(
-    () => Array(LOOP_COUNT).fill(focusTasks).flat(),
-    [focusTasks],
+    () => Array(LOOP_COUNT).fill(safeFocusTasks).flat(),
+    [safeFocusTasks],
   );
 
-  const defaultIndex = Math.floor(LOOP_COUNT * focusTasks.length / 2);
+  const defaultIndex = Math.floor(LOOP_COUNT * safeFocusTasks.length / 2);
+  const initialTask = infiniteTasks[defaultIndex] ?? safeFocusTasks[0] ?? FALLBACK_TASK;
 
   const [currentIndex, setCurrentIndex] = useState(defaultIndex);
-  const [activeTask, setActiveTask] = useState(infiniteTasks[defaultIndex]);
-  const [timer, setTimer] = useState(infiniteTasks[defaultIndex].focus * 60);
+  const [activeTask, setActiveTask] = useState(initialTask);
+  const [timer, setTimer] = useState(initialTask.focus * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [isBreak, setIsBreak] = useState(false);
   const [sessionResetKey, setSessionResetKey] = useState(0);
+  const timerRef = useRef(initialTask.focus * 60);
 
   const isBreakRef = useRef(false);
   const activeTaskRef = useRef(activeTask);
@@ -158,6 +185,8 @@ const FocusTimerLayout = () => {
   useEffect(() => { isBreakRef.current = isBreak; }, [isBreak]);
   useEffect(() => { activeTaskRef.current = activeTask; }, [activeTask]);
   useEffect(() => { focusPrefsRef.current = focusPreferences; }, [focusPreferences]);
+  useEffect(() => { habitIdRef.current = habitId || null; }, [habitId]);
+  useEffect(() => { timerRef.current = timer; }, [timer]);
 
   // React to habit navigation params — focus is a persistent tab so we must use an effect
   useEffect(() => {
@@ -166,13 +195,19 @@ const FocusTimerLayout = () => {
     let idx = defaultIndex;
     if (routineName) {
       const decodedName = decodeURIComponent(routineName);
-      const baseIdx = focusTasks.findIndex((t) => t.name === decodedName);
+      const baseIdx = safeFocusTasks.findIndex((t) => t.name === decodedName);
       if (baseIdx !== -1) {
-        idx = Math.floor(LOOP_COUNT / 2) * focusTasks.length + baseIdx;
+        idx = Math.floor(LOOP_COUNT / 2) * safeFocusTasks.length + baseIdx;
       }
     }
 
-    const task = infiniteTasks[idx];
+    const task = infiniteTasks[idx] ?? safeFocusTasks[0] ?? FALLBACK_TASK;
+    const parsedTargetMinutes = targetMinutes ? parseInt(targetMinutes, 10) : Number.NaN;
+    const targetSeconds =
+      Number.isFinite(parsedTargetMinutes) && parsedTargetMinutes > 0
+        ? parsedTargetMinutes * 60
+        : task.focus * 60;
+
     setCurrentIndex(idx);
     setActiveTask(task);
     activeTaskRef.current = task;
@@ -180,7 +215,7 @@ const FocusTimerLayout = () => {
     setIsBreak(false);
     isBreakRef.current = false;
     clearTimer();
-    setTimer(targetMinutes ? parseInt(targetMinutes, 10) * 60 : task.focus * 60);
+    setTimer(targetSeconds);
     scrollY.value = idx * ITEM_HEIGHT;
     activeScrollIndex.value = idx;
     setTimeout(() => {
@@ -203,9 +238,9 @@ const FocusTimerLayout = () => {
       hasMountedTasksEffect.current = true;
       return;
     }
-    const newInfinite = Array(LOOP_COUNT).fill(focusTasks).flat();
+    const newInfinite = Array(LOOP_COUNT).fill(safeFocusTasks).flat();
     const newInitialIndex = Math.floor(newInfinite.length / 2);
-    const newTask = newInfinite[newInitialIndex];
+    const newTask = newInfinite[newInitialIndex] ?? safeFocusTasks[0] ?? FALLBACK_TASK;
     setCurrentIndex(newInitialIndex);
     setActiveTask(newTask);
     activeTaskRef.current = newTask;
@@ -218,7 +253,7 @@ const FocusTimerLayout = () => {
     setTimeout(() => {
       flatListRef.current?.scrollToIndex({ index: newInitialIndex, animated: false });
     }, 50);
-  }, [focusTasks.length]);
+  }, [safeFocusTasks.length]);
 
   // Load beep sound player
   const beepPlayer = useAudioPlayer(require("../../assets/sounds/beep.wav"));
@@ -239,44 +274,51 @@ const FocusTimerLayout = () => {
     let interval;
     if (isRunning) {
       interval = setInterval(() => {
-        setTimer((prev) => {
-          if (prev <= 1) {
-            clearInterval(interval);
-            const task = activeTaskRef.current;
-            const prefs = focusPrefsRef.current;
-            const inBreak = isBreakRef.current;
+        const current = timerRef.current;
 
-            if (!inBreak) {
-              // Focus session finished → transition to break
-              if (prefs.soundEnabled) playBeep();
-              if (prefs.vibrationEnabled)
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              // ── Mark habit day done if launched from a habit ──
-              if (habitIdRef.current) {
-                runOnJS(markHabitDayDone)(habitIdRef.current);
-              }
-              clearTimer();
-              isBreakRef.current = true;
-              setIsBreak(true);
-              setIsRunning(prefs.autoStartBreaks);
-              return task.break * 60;
-            } else {
-              // Break finished → reset to focus
-              if (prefs.soundEnabled) playBeep();
-              clearTimer();
-              isBreakRef.current = false;
-              setIsBreak(false);
-              setIsRunning(false);
-              return task.focus * 60;
+        if (current <= 1) {
+          const task = activeTaskRef.current;
+          const prefs = focusPrefsRef.current;
+          const inBreak = isBreakRef.current;
+
+          if (!inBreak) {
+            // Focus session finished → transition to break
+            if (prefs.soundEnabled) playBeep();
+            if (prefs.vibrationEnabled)
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            // ── Mark habit day done if launched from a habit ──
+            if (habitIdRef.current) {
+              runOnJS(markHabitDayDone)(habitIdRef.current);
             }
+            clearTimer();
+            isBreakRef.current = true;
+            setIsBreak(true);
+            setIsRunning(prefs.autoStartBreaks);
+            const breakSeconds = task.break * 60;
+            timerRef.current = breakSeconds;
+            setTimer(breakSeconds);
+          } else {
+            // Break finished → reset to focus
+            if (prefs.soundEnabled) playBeep();
+            clearTimer();
+            isBreakRef.current = false;
+            setIsBreak(false);
+            setIsRunning(false);
+            const focusSeconds = task.focus * 60;
+            timerRef.current = focusSeconds;
+            setTimer(focusSeconds);
           }
-          if (!isBreakRef.current) updateTimerRemaining(prev - 1);
-          return prev - 1;
-        });
+          return;
+        }
+
+        const next = current - 1;
+        timerRef.current = next;
+        setTimer(next);
+        if (!isBreakRef.current) updateTimerRemaining(next);
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [isRunning]);
+  }, [isRunning, clearTimer, markHabitDayDone, updateTimerRemaining]);
 
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
@@ -305,6 +347,8 @@ const FocusTimerLayout = () => {
 
   const changeTask = (index) => {
     const newTask = infiniteTasks[index];
+    if (!newTask) return;
+
     setCurrentIndex(index);
     setActiveTask(newTask);
     activeTaskRef.current = newTask;
@@ -317,32 +361,55 @@ const FocusTimerLayout = () => {
 
   const adjustTimer = (amountInSeconds) => {
     if (isRunning || isBreak) return;
-    setTimer((prev) => {
-      const newTime = Math.max(60, prev + amountInSeconds);
+    const current = timerRef.current;
+    const newTime = Math.max(60, current + amountInSeconds);
+    if (newTime === current) return;
 
-      if (activeTask.name !== "Custom") {
-        const customIndexInBase = focusTasks.findIndex((t) => t.name === "Custom");
-        if (customIndexInBase !== -1) {
-          const currentLoopStart =
-            Math.floor(currentIndex / focusTasks.length) * focusTasks.length;
-          const targetIndex = currentLoopStart + customIndexInBase;
-          flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true });
-          setCurrentIndex(targetIndex);
-          const customTask = infiniteTasks[targetIndex];
+    if (activeTask.name !== "Custom") {
+      const totalTasks = safeFocusTasks.length;
+      const customIndexInBase = safeFocusTasks.findIndex((t) => t.name === "Custom");
+      if (customIndexInBase !== -1) {
+        const currentLoopStart =
+          Math.floor(currentIndex / totalTasks) * totalTasks;
+        const targetIndex = currentLoopStart + customIndexInBase;
+        flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true });
+        setCurrentIndex(targetIndex);
+        const customTask = infiniteTasks[targetIndex] ?? safeFocusTasks[customIndexInBase];
+        if (customTask) {
           setActiveTask(customTask);
           activeTaskRef.current = customTask;
         }
       }
+    }
 
-      // Persist new focus minutes to the Custom task in context
-      setFocusTasks((prev) =>
-        prev.map((t) =>
-          t.name === "Custom" ? { ...t, focus: Math.max(1, Math.round(newTime / 60)) } : t,
-        ),
-      );
+    // Persist new focus minutes to the Custom task in context
+    setFocusTasks((prev) => {
+      const nextFocusMinutes = Math.max(1, Math.round(newTime / 60));
 
-      return newTime;
+      if (!Array.isArray(prev) || prev.length === 0) {
+        return [{ ...FALLBACK_TASK, id: "focus-custom", focus: nextFocusMinutes }];
+      }
+
+      let hasCustom = false;
+      const updated = prev.map((t) => {
+        if (t.name !== "Custom") return t;
+        hasCustom = true;
+        return { ...t, focus: nextFocusMinutes };
+      });
+
+      if (!hasCustom) {
+        updated.push({
+          ...FALLBACK_TASK,
+          id: "focus-custom",
+          focus: nextFocusMinutes,
+        });
+      }
+
+      return updated;
     });
+
+    timerRef.current = newTime;
+    setTimer(newTime);
   };
 
   const activeScrollIndex = useSharedValue(defaultIndex);

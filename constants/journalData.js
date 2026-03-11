@@ -47,7 +47,10 @@ export const DEFAULT_CATEGORIES = [
   { key: "work", label: "Work" },
 ];
 
-export const INITIAL_DATA = [
+export const INITIAL_DATA = [];
+
+// All initial data has been cleared. Users start with an empty app.
+/* OLD DATA REMOVED:
   {
     id: "1",
     title: "Daily\nThoughts",
@@ -307,3 +310,4 @@ export const INITIAL_DATA = [
     ],
   },
 ];
+*/

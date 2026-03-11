@@ -8,121 +8,96 @@ import {
   ScrollView,
   Image,
 } from "react-native";
-import Animated, {
-  FadeInDown,
-  FadeInUp,
-  FadeIn,
-} from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeInUp } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronLeft } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import LottieView from "lottie-react-native";
+import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
 
 const { width } = Dimensions.get("window");
-
 const TOTAL_STEPS = 3;
 
-/**
- * Shared layout for onboarding question pages.
- *
- * Props
- * ─────
- * step          1-based step number
- * question      heading string
- * hint          optional subtext
- * lottieSource  require('./anim.json') shown above the question
- * lottieBg      background colour of the lottie banner
- * children      option UI
- * onNext        CTA handler
- * nextDisabled  disables CTA until selection
- * nextLabel     defaults to "CONTINUE"
- */
 export default function QuestionLayout({
   step,
+  totalSteps = TOTAL_STEPS,
   question,
   hint,
   lottieSource,
-  lottieBg = "#F0F7FF",
+  lottieBg = theme.colors.primaryBg,
   children,
   onNext,
   nextDisabled = false,
-  nextLabel = "CONTINUE",
+  nextLabel = "Continue",
 }) {
   const router = useRouter();
-  const progress = step / TOTAL_STEPS;
+  const progress = (step || 1) / totalSteps;
 
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
-
-      {/* ── Header ── */}
-      <Animated.View entering={FadeIn.duration(400)} style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-          <ChevronLeft size={22} color="#364F6B" strokeWidth={2.5} />
+      <Animated.View entering={FadeIn.duration(360)} style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => {
+            haptics.soft();
+            router.back();
+          }}
+          activeOpacity={0.75}
+        >
+          <ChevronLeft size={20} color={theme.colors.secondary} strokeWidth={2.6} />
         </TouchableOpacity>
 
-        <View style={styles.progressTrack}>
-          <Animated.View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+        <View style={styles.headerCenter}>
+          <Text style={styles.stepLabel}>Step {step} of {totalSteps}</Text>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+          </View>
         </View>
 
         <Image
-          source={require("../../assets/logo.png")}
-          style={styles.miniLogo}
-          resizeMode="contain"
+          source={require("../../assets/appLogo.png")}
+          style={styles.headerLogo}
+          resizeMode="cover"
         />
       </Animated.View>
 
-      {/* ── Lottie banner ── */}
-      {lottieSource && (
-        <Animated.View
-          entering={FadeIn.delay(80).duration(600)}
-          style={[styles.lottieBanner, { backgroundColor: lottieBg }]}
-        >
-          <LottieView
-            source={lottieSource}
-            autoPlay
-            loop
-            style={styles.lottie}
-          />
+      {lottieSource ? (
+        <Animated.View entering={FadeInDown.delay(40).duration(420)} style={[styles.heroCard, { backgroundColor: lottieBg }]}> 
+          <LottieView source={lottieSource} autoPlay loop style={styles.heroLottie} />
         </Animated.View>
-      )}
+      ) : null}
 
-      {/* ── Question ── */}
-      <Animated.View
-        entering={FadeInDown.delay(150).duration(500).springify()}
-        style={styles.questionBlock}
-      >
+      <Animated.View entering={FadeInDown.delay(120).duration(420)} style={styles.questionBlock}>
         <Text style={styles.question}>{question}</Text>
         {hint ? <Text style={styles.hint}>{hint}</Text> : null}
       </Animated.View>
 
-      {/* ── Options ── */}
       <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
       >
-        <Animated.View entering={FadeInDown.delay(250).duration(500).springify()}>
+        <Animated.View entering={FadeInDown.delay(180).duration(420)} style={styles.optionsCard}>
           {children}
         </Animated.View>
       </ScrollView>
 
-      {/* ── Next button ── */}
-      <Animated.View
-        entering={FadeInUp.delay(300).duration(500).springify()}
-        style={styles.bottomArea}
-      >
+      <Animated.View entering={FadeInUp.delay(230).duration(420)} style={styles.footer}>
         <TouchableOpacity
-          style={[styles.nextBtn, nextDisabled && styles.nextBtnDisabled]}
-          onPress={onNext}
+          style={[styles.nextButton, nextDisabled && styles.nextButtonDisabled]}
+          onPress={() => {
+            if (nextDisabled) return;
+            haptics.medium();
+            onNext?.();
+          }}
           disabled={nextDisabled}
           activeOpacity={0.85}
         >
-          <Text style={[styles.nextBtnText, nextDisabled && styles.nextBtnTextDisabled]}>
+          <Text style={[styles.nextButtonText, nextDisabled && styles.nextButtonTextDisabled]}>
             {nextLabel}
           </Text>
         </TouchableOpacity>
       </Animated.View>
-
     </SafeAreaView>
   );
 }
@@ -130,119 +105,124 @@ export default function QuestionLayout({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.background,
   },
-
-  /* header */
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: 18,
+    paddingTop: 10,
     gap: 12,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#F2F5F9",
-    justifyContent: "center",
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+  },
+  headerCenter: {
+    flex: 1,
+    gap: 6,
+  },
+  stepLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: theme.colors.textSecondary,
   },
   progressTrack: {
-    flex: 1,
     height: 6,
-    backgroundColor: "#EBEBEB",
-    borderRadius: 3,
+    borderRadius: 999,
+    backgroundColor: theme.colors.surfaceMuted,
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
-    backgroundColor: "#364F6B",
-    borderRadius: 3,
+    borderRadius: 999,
+    backgroundColor: theme.colors.secondary,
   },
-  miniLogo: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  headerLogo: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
   },
-
-  /* lottie banner */
-  lottieBanner: {
-    marginHorizontal: 20,
+  heroCard: {
+    marginHorizontal: 18,
+    marginTop: 14,
     borderRadius: 24,
+    height: 200,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    height: 160,
-    marginBottom: 4,
   },
-  lottie: {
-    width: 200,
-    height: 200,
+  heroLottie: {
+    width: width * 0.8,
+    height: width * 0.8,
   },
-
-  /* question */
   questionBlock: {
-    paddingHorizontal: 28,
-    paddingTop: 20,
-    paddingBottom: 16,
+    paddingHorizontal: 24,
+    paddingTop: 18,
+    paddingBottom: 12,
   },
   question: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#111",
+    fontSize: 28,
     lineHeight: 34,
-    letterSpacing: -0.4,
-    marginBottom: 8,
+    fontWeight: "800",
+    color: theme.colors.textPrimary,
+    letterSpacing: -0.8,
   },
   hint: {
-    fontSize: 13.5,
-    color: "#888",
+    marginTop: 8,
+    fontSize: 13,
     lineHeight: 20,
-  },
-
-  /* scroll */
-  scroll: {
-    flex: 1,
+    color: theme.colors.textSecondary,
   },
   scrollContent: {
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+  },
+  optionsCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 24,
+    padding: 14,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 3,
+  },
+  footer: {
     paddingHorizontal: 24,
-    paddingBottom: 20,
-  },
-
-  /* button */
-  bottomArea: {
-    paddingHorizontal: 28,
-    paddingBottom: 20,
     paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
+    paddingBottom: 20,
   },
-  nextBtn: {
-    backgroundColor: "#F7C8E0",
-    paddingVertical: 17,
-    borderRadius: 50,
+  nextButton: {
+    borderRadius: 999,
+    backgroundColor: theme.colors.secondary,
+    paddingVertical: 16,
     alignItems: "center",
-    shadowColor: "#e87cad",
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 4,
+    shadowColor: theme.colors.shadow,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 5,
   },
-  nextBtnDisabled: {
-    backgroundColor: "#F0F0F0",
+  nextButtonDisabled: {
+    backgroundColor: theme.colors.surfaceMuted,
     shadowOpacity: 0,
     elevation: 0,
   },
-  nextBtnText: {
-    color: "#2C2C2C",
-    fontWeight: "800",
+  nextButtonText: {
+    color: theme.colors.textInverse,
     fontSize: 13,
-    letterSpacing: 1.5,
+    fontWeight: "800",
+    letterSpacing: 1,
+    textTransform: "uppercase",
   },
-  nextBtnTextDisabled: {
-    color: "#AAAAAA",
+  nextButtonTextDisabled: {
+    color: theme.colors.textSecondary,
   },
 });

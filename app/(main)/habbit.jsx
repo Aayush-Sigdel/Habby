@@ -1,9 +1,10 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   StyleSheet,
   Text,
   View,
   Pressable,
+  Alert,
   ScrollView,
   Platform,
   UIManager,
@@ -11,13 +12,18 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Switch,
+  useWindowDimensions,
 } from "react-native";
 
 import Animated, {
   FadeIn,
   FadeOut,
-  LinearTransition,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
 } from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import AnimatedButton from "../../components/Button/Button";
@@ -29,6 +35,27 @@ import { ArrowArcLeftIcon } from "phosphor-react-native";
 import { Flower2, Droplets, Dumbbell, Plus, Bell, ChevronUp, ChevronDown, Timer, Hash, Check } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
+import {
+  cancelScheduledNotifications,
+  defaultReminder,
+  normaliseReminder,
+  scheduleReminderNotifications,
+} from "../../utils/notifications";
+
+const TAB_KEYS = ["habits", "tasks"];
+const REMINDER_WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+const buildScheduleFromTimesPerWeek = (count) => {
+  const safeCount = Math.max(1, Math.min(7, count || 7));
+  return safeCount === 7 ? ["Daily"] : REMINDER_WEEKDAYS.slice(0, safeCount);
+};
+
+const to12HourReminder = (hour24, minute) => ({
+  hour: hour24 % 12 === 0 ? 12 : hour24 % 12,
+  minute,
+  ampm: hour24 >= 12 ? "PM" : "AM",
+});
 
 // Enable LayoutAnimation for Android
 if (
@@ -44,12 +71,130 @@ if (
 
 const HabitsPage = () => {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const { habits, setHabits, widgets, setWidgets, focusTasks, setFocusTasks } = useAppContext();
 
   const [activeTab, setActiveTab] = useState("habits"); // 'habits' or 'tasks';
+  const [tabWidth, setTabWidth] = useState(0);
+  const tabPillX = useSharedValue(0);
+  const tabDragStartX = useRef(0);
   const [selectedTask, setSelectedTask] = useState(null);
   const [activeWidgetId, setActiveWidgetId] = useState(null);
   const taskSheetRef = useRef(null);
+  const reminderNotificationIdsRef = useRef({});
+  const reminderSyncVersionRef = useRef({});
+
+  const switchTab = (nextTab, withFeedback = true) => {
+    if (nextTab === activeTab) return;
+    if (withFeedback) haptics.soft();
+    setActiveTab(nextTab);
+  };
+
+  useEffect(() => {
+    if (!tabWidth) return;
+    const index = activeTab === "tasks" ? 1 : 0;
+    tabPillX.value = withTiming(index * tabWidth, {
+      duration: 170,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [activeTab, tabWidth]);
+
+  useEffect(() => {
+    const nextIds = {};
+
+    habits.forEach((habit) => {
+      const ids = habit.reminder?.notificationIds || [];
+      if (ids.length > 0) nextIds[`habit:${habit.id}`] = ids;
+    });
+
+    widgets.forEach((widget) => {
+      widget.items?.forEach((task) => {
+        const ids = task.reminder?.notificationIds || [];
+        if (ids.length > 0) nextIds[`task:${task.id}`] = ids;
+      });
+    });
+
+    reminderNotificationIdsRef.current = nextIds;
+  }, [habits, widgets]);
+
+  const showNotificationPermissionAlert = () => {
+    Alert.alert(
+      "Notifications are off",
+      "Enable notification permission in system settings to receive reminders.",
+    );
+  };
+
+  const syncReminderForItem = async ({ entityKey, title, body, reminder, previousIds = [] }) => {
+    const nextVersion = (reminderSyncVersionRef.current[entityKey] || 0) + 1;
+    reminderSyncVersionRef.current[entityKey] = nextVersion;
+
+    const nextReminder = normaliseReminder(reminder);
+    const idsToCancel = reminderNotificationIdsRef.current[entityKey] || previousIds;
+
+    await cancelScheduledNotifications(idsToCancel);
+
+    if (reminderSyncVersionRef.current[entityKey] !== nextVersion) {
+      return null;
+    }
+
+    delete reminderNotificationIdsRef.current[entityKey];
+
+    if (!nextReminder.enabled) {
+      return { ...nextReminder, notificationIds: [] };
+    }
+
+    const result = await scheduleReminderNotifications({
+      title,
+      body,
+      reminder: nextReminder,
+    });
+
+    if (reminderSyncVersionRef.current[entityKey] !== nextVersion) {
+      await cancelScheduledNotifications(result.notificationIds || []);
+      return null;
+    }
+
+    if (!result.granted) {
+      showNotificationPermissionAlert();
+      return { ...nextReminder, enabled: false, notificationIds: [] };
+    }
+
+    reminderNotificationIdsRef.current[entityKey] = result.notificationIds;
+    return { ...nextReminder, notificationIds: result.notificationIds };
+  };
+
+  const tabPillStyle = useAnimatedStyle(() => ({
+    width: Math.max(tabWidth - 6, 0),
+    transform: [{ translateX: tabPillX.value }],
+  }));
+
+  const tabSwipeGesture = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-8, 8])
+    .onStart(() => {
+      tabDragStartX.current = tabPillX.value;
+    })
+    .onUpdate((event) => {
+      if (!tabWidth) return;
+      const maxX = tabWidth;
+      tabPillX.value = Math.max(0, Math.min(tabDragStartX.current + event.translationX, maxX));
+    })
+    .onEnd(() => {
+      if (!tabWidth) return;
+      const index = tabPillX.value > tabWidth / 2 ? 1 : 0;
+      switchTab(TAB_KEYS[index]);
+    });
+
+  const contentSwipeGesture = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-18, 18])
+    .failOffsetY([-10, 10])
+    .onEnd((event) => {
+      const threshold = Math.max(40, width * 0.12);
+      if (Math.abs(event.translationX) < threshold) return;
+      if (event.translationX < 0) switchTab("tasks");
+      else switchTab("habits");
+    });
 
   // Modal: add task to list widget
   const [isAddTaskModalOpen, setIsAddTaskModalOpen] = useState(false);
@@ -99,7 +244,10 @@ const HabitsPage = () => {
   const [itemTitle, setItemTitle] = useState("");
 
   // ---- Habit Handlers ----
-  const deleteHabit = (id) => {
+  const deleteHabit = async (id) => {
+    const habitToDelete = habits.find((habit) => habit.id === id);
+    await cancelScheduledNotifications(habitToDelete?.reminder?.notificationIds || []);
+    delete reminderNotificationIdsRef.current[`habit:${id}`];
     setHabits((prev) => prev.filter((h) => h.id !== id));
   };
 
@@ -158,8 +306,10 @@ const HabitsPage = () => {
     );
   };
 
-  const handleSaveHabit = () => {
-    if (!itemTitle.trim()) return;
+  const handleSaveHabit = async () => {
+    const title = itemTitle.trim();
+    if (!title) return;
+
     if (modalConfig.mode === "add") {
       // Resolve timer routine — find existing or create new
       let linkedRoutineId = undefined;
@@ -179,7 +329,7 @@ const HabitsPage = () => {
           // Create a new focusTasks routine with the habit title and user-set times
           const newRoutine = {
             id: Date.now().toString(),
-            name: itemTitle.trim(),
+            name: title,
             focus: newRoutineFocusMin,
             break: newRoutineBreakMin,
           };
@@ -190,11 +340,30 @@ const HabitsPage = () => {
         }
       }
 
+      const habitId = Date.now().toString();
+      const reminder = habitReminderEnabled
+        ? {
+            enabled: true,
+            hour: habitReminderHour,
+            minute: habitReminderMinute,
+            ampm: habitReminderAmPm,
+            schedule: buildScheduleFromTimesPerWeek(habitReminderDays),
+            notificationIds: [],
+          }
+        : defaultReminder;
+      const syncedReminder = await syncReminderForItem({
+        entityKey: `habit:${habitId}`,
+        title,
+        body: "Time for your habit reminder.",
+        reminder,
+      });
+      if (!syncedReminder) return;
+
       setHabits((prev) => [
         ...prev,
         {
-          id: Date.now().toString(),
-          title: itemTitle,
+          id: habitId,
+          title,
           subtitle: "Everyday",
           icon: Flower2,
           color: theme.colors.dark.textMuted,
@@ -208,12 +377,25 @@ const HabitsPage = () => {
           counterTarget: habitType === "counter" ? counterTarget : undefined,
           counterUnit: habitType === "counter" ? counterUnit : undefined,
           counters: {},
+          reminder: syncedReminder,
         },
       ]);
     } else {
+      const currentHabit = habits.find((habit) => habit.id === modalConfig.id);
+      const syncedReminder = await syncReminderForItem({
+        entityKey: `habit:${modalConfig.id}`,
+        title,
+        body: "Time for your habit reminder.",
+        reminder: currentHabit?.reminder,
+        previousIds: currentHabit?.reminder?.notificationIds || [],
+      });
+      if (!syncedReminder) return;
+
       setHabits((prev) =>
         prev.map((h) =>
-          h.id === modalConfig.id ? { ...h, title: itemTitle, habitType } : h,
+          h.id === modalConfig.id
+            ? { ...h, title, habitType, reminder: syncedReminder }
+            : h,
         ),
       );
     }
@@ -243,7 +425,10 @@ const HabitsPage = () => {
     setTimeout(() => taskSheetRef.current?.present(), 80);
   };
 
-  const handleDeleteWidgetTask = (taskId) => {
+  const handleDeleteWidgetTask = async (taskId) => {
+    const currentTask = widgets.flatMap((widget) => widget.items || []).find((task) => task.id === taskId);
+    await cancelScheduledNotifications(currentTask?.reminder?.notificationIds || []);
+    delete reminderNotificationIdsRef.current[`task:${taskId}`];
     setWidgets((prev) =>
       prev.map((w) => {
         if (w.id !== activeWidgetId) return w;
@@ -253,14 +438,29 @@ const HabitsPage = () => {
     setSelectedTask(null);
   };
 
-  const handleSaveTask = (updatedTask) => {
+  const handleSaveTask = async (updatedTask) => {
+    const title = updatedTask.title.trim();
+    if (!title) return;
+
+    const currentTask = widgets.flatMap((widget) => widget.items || []).find((task) => task.id === updatedTask.id);
+    const syncedReminder = await syncReminderForItem({
+      entityKey: `task:${updatedTask.id}`,
+      title,
+      body: "Task reminder.",
+      reminder: updatedTask.reminder,
+      previousIds: currentTask?.reminder?.notificationIds || [],
+    });
+    if (!syncedReminder) return;
+
     setWidgets((prev) =>
       prev.map((w) => {
         if (w.id !== activeWidgetId) return w;
         return {
           ...w,
           items: w.items.map((t) =>
-            t.id === updatedTask.id ? { ...t, ...updatedTask } : t
+            t.id === updatedTask.id
+              ? { ...t, ...updatedTask, title, reminder: syncedReminder }
+              : t
           ),
         };
       })
@@ -277,11 +477,37 @@ const HabitsPage = () => {
   const openAddTaskModal = (widgetId) => {
     setActiveWidgetId(widgetId);
     setNewTaskTitle("");
+    setReminderEnabled(false);
+    setReminderHour(9);
+    setReminderMinute(0);
+    setReminderAmPm("AM");
     setIsAddTaskModalOpen(true);
   };
 
-  const handleSaveNewTask = () => {
-    if (!newTaskTitle.trim()) return;
+  const handleSaveNewTask = async () => {
+    const title = newTaskTitle.trim();
+    if (!title) return;
+
+    const taskId = Date.now().toString();
+    const time12h = to12HourReminder(reminderHour, reminderMinute);
+    const reminder = reminderEnabled
+      ? {
+          enabled: true,
+          hour: time12h.hour,
+          minute: time12h.minute,
+          ampm: time12h.ampm,
+          schedule: ["Daily"],
+          notificationIds: [],
+        }
+      : defaultReminder;
+    const syncedReminder = await syncReminderForItem({
+      entityKey: `task:${taskId}`,
+      title,
+      body: "Task reminder.",
+      reminder,
+    });
+    if (!syncedReminder) return;
+
     setWidgets((prev) =>
       prev.map((w) => {
         if (w.id !== activeWidgetId) return w;
@@ -289,11 +515,20 @@ const HabitsPage = () => {
           ...w,
           items: [
             ...w.items,
-            { id: Date.now().toString(), title: newTaskTitle, completed: false },
+            {
+              id: taskId,
+              title,
+              completed: false,
+              reminder: syncedReminder,
+            },
           ],
         };
       }),
     );
+    setReminderEnabled(false);
+    setReminderHour(9);
+    setReminderMinute(0);
+    setReminderAmPm("AM");
     setIsAddTaskModalOpen(false);
   };
 
@@ -318,8 +553,34 @@ const HabitsPage = () => {
   };
 
   // ---- Widget Delete / Edit Handlers ----
-  const handleDeleteWidget = (widgetId) => {
+  const handleDeleteWidget = async (widgetId) => {
+    const widgetToDelete = widgets.find((widget) => widget.id === widgetId);
+    const ids = widgetToDelete?.items?.flatMap((task) => task.reminder?.notificationIds || []) || [];
+    await cancelScheduledNotifications(ids);
+    widgetToDelete?.items?.forEach((task) => {
+      delete reminderNotificationIdsRef.current[`task:${task.id}`];
+    });
     setWidgets((prev) => prev.filter((w) => w.id !== widgetId));
+  };
+
+  const handleHabitReminderChange = async (habitId, reminder) => {
+    const currentHabit = habits.find((habit) => habit.id === habitId);
+    if (!currentHabit) return;
+
+    const syncedReminder = await syncReminderForItem({
+      entityKey: `habit:${habitId}`,
+      title: currentHabit.title,
+      body: "Time for your habit reminder.",
+      reminder,
+      previousIds: currentHabit.reminder?.notificationIds || [],
+    });
+    if (!syncedReminder) return;
+
+    setHabits((prev) =>
+      prev.map((habit) =>
+        habit.id === habitId ? { ...habit, reminder: syncedReminder } : habit,
+      ),
+    );
   };
 
   const handleOpenEditWidget = (widget) => {
@@ -356,51 +617,46 @@ const HabitsPage = () => {
         </View> */}
 
         {/* Custom Tab Switcher */}
-        <View style={styles.tabContainer}>
-          {/* Habits Tab */}
-          <Pressable
-            style={[
-              styles.tabButton,
-              activeTab === "habits" && styles.tabButtonActive,
-            ]}
-            onPress={() => setActiveTab("habits")}
+        <GestureDetector gesture={tabSwipeGesture}>
+          <View
+            style={styles.tabContainer}
+            onLayout={(event) => setTabWidth(event.nativeEvent.layout.width / 2)}
           >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === "habits" && styles.tabTextActive,
-              ]}
-            >
-              Habits
-            </Text>
-          </Pressable>
-          {/* Tasks Tab */}
-          <Pressable
-            style={[
-              styles.tabButton,
-              activeTab === "tasks" && styles.tabButtonActive,
-            ]}
-            onPress={() => setActiveTab("tasks")}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === "tasks" && styles.tabTextActive,
-              ]}
-            >
-              Tasks
-            </Text>
-          </Pressable>
-        </View>
+            {tabWidth > 0 && <Animated.View style={[styles.tabPill, tabPillStyle]} />}
 
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-        >
+            <Pressable style={styles.tabButton} onPress={() => switchTab("habits")}>
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === "habits" && styles.tabTextActive,
+                ]}
+              >
+                Habits
+              </Text>
+            </Pressable>
+
+            <Pressable style={styles.tabButton} onPress={() => switchTab("tasks")}>
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === "tasks" && styles.tabTextActive,
+                ]}
+              >
+                Tasks
+              </Text>
+            </Pressable>
+          </View>
+        </GestureDetector>
+
+        <GestureDetector gesture={contentSwipeGesture}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+          >
           {activeTab === "habits" ? (
             <Animated.View
-              entering={FadeIn.duration(300)}
-              exiting={FadeOut.duration(200)}
+              entering={FadeIn.duration(170)}
+              exiting={FadeOut.duration(130)}
             >
               {/* Add Habit Button — compact, centered */}
               <Pressable
@@ -430,14 +686,15 @@ const HabitsPage = () => {
                       );
                     }}
                     onCountUpdate={handleCountUpdate}
+                    onReminderChange={handleHabitReminderChange}
                   />
                 ))
               )}
             </Animated.View>
           ) : (
             <Animated.View
-              entering={FadeIn.duration(300)}
-              exiting={FadeOut.duration(200)}
+              entering={FadeIn.duration(170)}
+              exiting={FadeOut.duration(130)}
             >
               {/* Add Widget Button — compact, centered */}
               <Pressable
@@ -462,7 +719,8 @@ const HabitsPage = () => {
               ))}
             </Animated.View>
           )}
-        </ScrollView>
+          </ScrollView>
+        </GestureDetector>
       </View>
 
       {/* Habit Add / Edit Modal */}
@@ -956,7 +1214,7 @@ export default HabitsPage;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
     backgroundColor: theme.colors.dark.background,
   },
@@ -984,20 +1242,28 @@ const styles = StyleSheet.create({
 
   /* Tab Navigation */
   tabContainer: {
+    position: "relative",
+    overflow: "hidden",
     flexDirection: "row",
     backgroundColor: theme.colors.dark.surfaceElevated,
     borderRadius: 20,
     padding: 6,
-    marginBottom: 24,
+    marginBottom: 16,
+  },
+  tabPill: {
+    position: "absolute",
+    left: 3,
+    top: 3,
+    bottom: 3,
+    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
   },
   tabButton: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 16,
     alignItems: "center",
-  },
-  tabButtonActive: {
-    backgroundColor: theme.colors.surface,
+    zIndex: 2,
   },
   tabText: {
     color: theme.colors.dark.textMuted,
@@ -1010,7 +1276,7 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
-    paddingBottom: 120,
+    paddingBottom: 100,
   },
 
   emptyText: {
@@ -1047,10 +1313,10 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     gap: 6,
     backgroundColor: theme.colors.dark.surface,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 7,
+    paddingHorizontal: 13,
     borderRadius: 20,
-    marginBottom: 16,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: theme.colors.dark.borderLight,
   },

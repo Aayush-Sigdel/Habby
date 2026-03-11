@@ -11,30 +11,14 @@ import {
   Text,
   Pressable,
   StyleSheet,
-  Switch,
-  Vibration,
 } from "react-native";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSequence,
-  withSpring,
-  FadeIn,
-} from "react-native-reanimated";
-import { Plus, Minus, Check, Bell, Clock } from "lucide-react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { Plus, Minus, Check } from "lucide-react-native";
 import { getWeekKey } from "../../contexts/AppContext";
 import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
 
 const COUNTER_COLOR = "#9B59B6";
-
-const INTERVAL_OPTIONS = [
-  { label: "Off", value: 0 },
-  { label: "30 min", value: 30 },
-  { label: "1 hr", value: 60 },
-  { label: "2 hr", value: 120 },
-  { label: "3 hr", value: 180 },
-  { label: "4 hr", value: 240 },
-];
 
 const ProgressBar = ({ pct }) => (
   <View style={styles.progressTrack}>
@@ -57,35 +41,32 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
   const [count, setCount] = useState(
     habit.counters?.[weekKey]?.[todayIndex] || 0,
   );
-  const [reminderOn, setReminderOn] = useState(false);
-  const [intervalMinutes, setIntervalMinutes] = useState(60);
+  const countRef = useRef(habit.counters?.[weekKey]?.[todayIndex] || 0);
 
   const isComplete = count >= target;
   const pct = (count / target) * 100;
 
-  // Spring scale animation on button press
-  const scaleVal = useSharedValue(1);
-  const scaleStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scaleVal.value }],
-  }));
+  useEffect(() => {
+    const nextCount = habit.counters?.[weekKey]?.[todayIndex] || 0;
+    setCount(nextCount);
+    countRef.current = nextCount;
+  }, [habit.counters, weekKey, todayIndex]);
 
-  const pop = () => {
-    scaleVal.value = withSequence(
-      withSpring(1.18, { damping: 10 }),
-      withSpring(1, { damping: 12 }),
-    );
-  };
+  useEffect(() => {
+    countRef.current = count;
+  }, [count]);
 
   const adjust = useCallback(
     (delta) => {
-      setCount((prev) => {
-        const next = Math.max(0, Math.min(prev + delta, target));
-        onCountUpdate?.(weekKey, todayIndex, next);
-        return next;
-      });
-      pop();
+      const prev = countRef.current;
+      const next = Math.max(0, Math.min(prev + delta, target));
+      if (next === prev) return;
+
+      haptics.selection();
+      setCount(next);
+      onCountUpdate?.(weekKey, todayIndex, next);
     },
-    [target, weekKey, todayIndex],
+    [target, weekKey, todayIndex, onCountUpdate],
   );
 
   // Track previous isComplete so we only react to transitions, not initial state
@@ -97,7 +78,6 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
 
     if (isComplete && !wasComplete) {
       // Just crossed the threshold → celebrate + mark done
-      Vibration.vibrate([0, 80, 60, 80]);
       onComplete?.();
     } else if (!isComplete && wasComplete) {
       // Dropped back below target → un-mark today
@@ -106,10 +86,8 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
   }, [isComplete]);
 
   return (
-    <Animated.View entering={FadeIn.duration(250)} style={styles.wrapper}>
-      {/* ── Counter row ── */}
+    <Animated.View entering={FadeIn.duration(180)} style={styles.wrapper}>
       <View style={styles.counterRow}>
-        {/* Decrement */}
         <Pressable
           style={[styles.btn, count === 0 && styles.btnDisabled]}
           onPress={() => adjust(-1)}
@@ -126,23 +104,23 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
           />
         </Pressable>
 
-        {/* Count display */}
-        <Animated.View style={[styles.display, scaleStyle]}>
-          <Text
-            style={[
-              styles.count,
-              { color: isComplete ? COUNTER_COLOR : theme.colors.dark.textBright },
-            ]}
-          >
-            {count}
-            <Text style={styles.target}>
-              /{target}
+        <View style={styles.display}>
+          <View style={styles.countRow}>
+            <Text
+              style={[
+                styles.countValue,
+                { color: isComplete ? COUNTER_COLOR : theme.colors.dark.textBright },
+              ]}
+            >
+              {count}
             </Text>
-          </Text>
-          <Text style={styles.unitText}>{unit}</Text>
-        </Animated.View>
+            <Text style={styles.countSlash}>/</Text>
+            <Text style={styles.targetValue}>{target}</Text>
+          </View>
+          <Text style={styles.unitLabel}>{unit}</Text>
+          <ProgressBar pct={pct} />
+        </View>
 
-        {/* Increment */}
         <Pressable
           style={[
             styles.btn,
@@ -160,71 +138,16 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
         </Pressable>
       </View>
 
-      {/* ── Progress bar ── */}
-      <ProgressBar pct={pct} />
-
-      {/* ── Complete chip ── */}
-      {isComplete && (
-        <Animated.View entering={FadeIn.duration(300)} style={styles.chip}>
-          <Check size={10} color={COUNTER_COLOR} strokeWidth={3} />
-          <Text style={styles.chipText}>Done!</Text>
-        </Animated.View>
-      )}
-
-      {/* ── Interval reminder ── */}
-      <View style={styles.reminderHeader}>
-        <View style={styles.reminderLeft}>
-          <Bell size={10} color={reminderOn ? COUNTER_COLOR : theme.colors.dark.textHint} />
-          <Text
-            style={[
-              styles.reminderLabel,
-              reminderOn && { color: COUNTER_COLOR },
-            ]}
-          >
-            Remind every
-          </Text>
-        </View>
-        <Switch
-          value={reminderOn}
-          onValueChange={setReminderOn}
-          trackColor={{
-            false: theme.colors.dark.trackInactive,
-            true: COUNTER_COLOR,
-          }}
-          thumbColor={theme.colors.white}
-          style={styles.switch}
-        />
+      <View style={styles.metaRow}>
+        {isComplete ? (
+          <Animated.View entering={FadeIn.duration(220)} style={styles.chip}>
+            <Check size={10} color={COUNTER_COLOR} strokeWidth={3} />
+            <Text style={styles.chipText}>Target done</Text>
+          </Animated.View>
+        ) : (
+          <Text style={styles.remainingText}>{Math.max(target - count, 0)} left today</Text>
+        )}
       </View>
-
-      {reminderOn && (
-        <View style={styles.intervalRow}>
-          {INTERVAL_OPTIONS.map(({ label, value }) => {
-            const active = intervalMinutes === value;
-            return (
-              <Pressable
-                key={value}
-                onPress={() => setIntervalMinutes(value)}
-                style={[
-                  styles.chip2,
-                  active && {
-                    backgroundColor: COUNTER_COLOR,
-                    borderColor: COUNTER_COLOR,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.chip2Text,
-                    active && { color: theme.colors.white },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
     </Animated.View>
   );
 };
@@ -232,18 +155,17 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
 export default HabitCounterBody;
 
 const styles = StyleSheet.create({
-  wrapper: { marginBottom: 4 },
+  wrapper: { marginBottom: 2 },
 
   counterRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 14,
+    gap: 10,
   },
   btn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 9,
     backgroundColor: theme.colors.dark.surfaceElevated,
     borderWidth: 1,
     borderColor: theme.colors.dark.borderLight,
@@ -252,89 +174,69 @@ const styles = StyleSheet.create({
   },
   btnDisabled: { opacity: 0.35 },
 
-  display: { alignItems: "center" },
-  count: { fontSize: 22, fontWeight: "800", lineHeight: 26 },
-  target: {
-    fontSize: 13,
-    color: theme.colors.dark.textMuted,
-    fontWeight: "600",
+  display: { flex: 1 },
+  countRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 4,
   },
-  unitText: {
-    fontSize: 9,
+  countValue: {
+    fontSize: 22,
+    fontWeight: "800",
+    lineHeight: 24,
+  },
+  countSlash: {
+    fontSize: 14,
+    color: theme.colors.dark.textHint,
+    fontWeight: "700",
+    marginBottom: 1,
+  },
+  targetValue: {
+    fontSize: 14,
+    color: theme.colors.dark.textMuted,
+    fontWeight: "700",
+    marginBottom: 1,
+  },
+  unitLabel: {
+    fontSize: 10,
     color: theme.colors.dark.textHint,
     fontWeight: "600",
     marginTop: 1,
-    letterSpacing: 0.3,
   },
 
   /* Progress */
   progressTrack: {
-    height: 4,
+    height: 5,
     backgroundColor: theme.colors.dark.surfaceElevated,
-    borderRadius: 2,
+    borderRadius: 3,
     overflow: "hidden",
-    marginTop: 8,
-    marginBottom: 2,
+    marginTop: 6,
   },
-  progressFill: { height: "100%", borderRadius: 2 },
+  progressFill: { height: "100%", borderRadius: 3 },
+
+  metaRow: {
+    marginTop: 7,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  remainingText: {
+    color: theme.colors.dark.textHint,
+    fontSize: 10,
+    fontWeight: "600",
+  },
 
   /* Complete chip */
   chip: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
     gap: 4,
-    marginTop: 4,
   },
   chipText: {
     color: COUNTER_COLOR,
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 0.3,
-  },
-
-  /* Reminder */
-  reminderHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 8,
-    paddingTop: 7,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.dark.surfaceSubtle,
-  },
-  reminderLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  reminderLabel: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: theme.colors.dark.textHint,
-  },
-  switch: {
-    transform: [{ scaleX: 0.72 }, { scaleY: 0.72 }],
-  },
-
-  /* Interval chips */
-  intervalRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 5,
-    marginTop: 6,
-  },
-  chip2: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
-    backgroundColor: theme.colors.dark.surfaceSubtle,
-  },
-  chip2Text: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: theme.colors.dark.textHint,
   },
 });

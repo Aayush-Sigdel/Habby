@@ -1,0 +1,8 @@
+<resources>
+  <string name="app_name">Forge</string>
+  <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
+  <string name="expo_splash_screen_status_bar_translucent" translatable="false">false</string>
+  <string name="widget_streakwidget_description" translatable="false">Shows your current streak and today\'s habit progress.</string>
+  <string name="widget_habitwidget_description" translatable="false">Shows your next habit and completion count.</string>
+  <string name="widget_taskwidget_description" translatable="false">Shows pending tasks from your pinned task list.</string>
+</resources>

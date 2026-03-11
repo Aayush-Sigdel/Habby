@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   ScrollView,
   StatusBar,
-  Image,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import Animated, {
   FadeInDown,
@@ -15,360 +16,549 @@ import Animated, {
   FadeIn,
   ZoomIn,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import LottieView from "lottie-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Check, Star, Zap, BookOpen, Target, Flame } from "lucide-react-native";
+import { Check, Zap } from "lucide-react-native";
+import { haptics } from "../../utils/haptics";
+import { useSubscription } from "../../contexts/SubscriptionContext";
+import theme from "../../constants/theme";
 
-const { width, height } = Dimensions.get("window");
+const { width } = Dimensions.get("window");
 
 const FEATURES = [
-  { icon: Flame,    color: "#FF6B35", bg: "#FFF0EB", text: "Unlimited habit streaks & tracking"  },
-  { icon: Zap,      color: "#F59E0B", bg: "#FFFBEB", text: "AI-powered focus & deep work sessions" },
-  { icon: BookOpen, color: "#3B82F6", bg: "#EFF6FF", text: "Unlimited journal entries & folders"   },
-  { icon: Star,     color: "#8B5CF6", bg: "#F5F3FF", text: "30-day challenges & leaderboards"      },
-  { icon: Target,   color: "#10B981", bg: "#ECFDF5", text: "Smart reminders & habit scheduling"    },
-  { icon: Check,    color: "#364F6B", bg: "#EBF0F8", text: "Priority support & early features"     },
+  { icon: Zap, text: "Full streak history" },
+  { icon: Zap, text: "Focus presets" },
+  { icon: Zap, text: "Unlimited journal & reminders" },
 ];
 
-// DEV ONLY — set to false before shipping to production
-const DEV_SKIP_ENABLED = true;
+const PLANS = [
+  {
+    id: "annual",
+    title: "12 months plan",
+    totalPrice: "29.99 US$",
+    period: "every year",
+    breakdownPrice: "2.50 US$",
+    breakdownPeriod: "per month",
+    isBestOffer: true,
+  },
+  {
+    id: "six_month",
+    title: "6 months plan",
+    totalPrice: "19.99 US$",
+    period: "every 6 months",
+    breakdownPrice: "3.33 US$",
+    breakdownPeriod: "per month",
+  },
+  {
+    id: "monthly",
+    title: "1 month plan",
+    totalPrice: "4.99 US$",
+    period: "every month",
+    breakdownPrice: "1.25 US$",
+    breakdownPeriod: "per week",
+  },
+];
 
 export default function Paywall() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const {
+    currentOffering,
+    purchasePackage,
+    restorePurchases,
+    loading,
+    isRevenueCatReady,
+  } = useSubscription();
+  const [selectedPlan, setSelectedPlan] = useState("annual");
+  const [busy, setBusy] = useState(false);
 
-  const goToApp = () => router.replace("/(main)/home");
+  const PLAN_TO_OFFERING_FIELD = {
+    annual: "annual",
+    six_month: "sixMonth",
+    monthly: "monthly",
+  };
+
+  // Map local plan IDs to RevenueCat package identifiers
+  const PLAN_TO_RC_ID = {
+    annual: "$rc_annual",
+    six_month: "$rc_six_month",
+    monthly: "$rc_monthly",
+  };
+
+  const getSelectedPackage = () => {
+    const offeringKey = PLAN_TO_OFFERING_FIELD[selectedPlan];
+    if (offeringKey && currentOffering?.[offeringKey]) {
+      return currentOffering[offeringKey];
+    }
+
+    const rcId = PLAN_TO_RC_ID[selectedPlan];
+    return currentOffering?.availablePackages?.find((pkg) => {
+      if (pkg.identifier === rcId) return true;
+      if (pkg.product?.identifier === rcId) return true;
+      return false;
+    });
+  };
+
+  const handleSelect = (id) => {
+    haptics.selection();
+    setSelectedPlan(id);
+  };
+
+  const handleSubscribe = async () => {
+    if (!isRevenueCatReady) {
+      Alert.alert(
+        "Purchases not ready",
+        "RevenueCat is still initializing. Please wait a moment and try again.",
+      );
+      return;
+    }
+
+    if (!currentOffering) {
+      Alert.alert(
+        "Plans unavailable",
+        "Subscription plans are not loaded yet. Please try again in a few seconds.",
+      );
+      return;
+    }
+
+    haptics.medium();
+    setBusy(true);
+    try {
+      const pkg = getSelectedPackage();
+
+      if (!pkg) {
+        const availableIds =
+          currentOffering.availablePackages?.map((p) => p.identifier).join(", ") || "none";
+        console.warn(
+          "RevenueCat package not found for:",
+          selectedPlan,
+          "available:",
+          availableIds,
+        );
+        Alert.alert(
+          "Plan unavailable",
+          "The selected plan is not configured in RevenueCat yet.",
+        );
+        return;
+      }
+
+      const isPro = await purchasePackage(pkg);
+      if (isPro) {
+        router.replace("/(main)/home");
+      } else {
+        Alert.alert("Purchase pending", "Subscription is not active yet.");
+      }
+    } catch (e) {
+      if (!e.userCancelled) {
+        Alert.alert("Purchase failed", e?.message || "Unknown error");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    haptics.soft();
+    setBusy(true);
+    try {
+      const isPro = await restorePurchases();
+      if (isPro) {
+        Alert.alert("Restored!", "Your subscription has been restored.");
+        router.replace("/(main)/home");
+      } else {
+        Alert.alert("Nothing found", "No active subscription to restore.");
+      }
+    } catch (e) {
+      Alert.alert("Restore failed", e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isSubscribeDisabled = busy || loading || !isRevenueCatReady;
+  const ctaLabel = loading || !isRevenueCatReady ? "Preparing checkout..." : "Subscribe & Continue";
 
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
-      <StatusBar barStyle="light-content" backgroundColor="#1C2F42" />
+    <View style={styles.root}>
+      {/* Dark content for the pink background */}
+      <StatusBar barStyle="dark-content" backgroundColor="#FFBBD0" />
 
-      <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
-
-        {/* ── Hero ── */}
-        <Animated.View entering={FadeIn.duration(700)} style={styles.hero}>
-          {/* Mascot */}
-          <Animated.View entering={ZoomIn.delay(200).duration(700).springify()}>
-            <Image
-              source={require("../../assets/OttorMascort.png")}
-              style={styles.mascot}
-              resizeMode="contain"
-            />
-          </Animated.View>
-
-          <View style={styles.proBadge}>
-            <Star size={11} color="#F59E0B" fill="#F59E0B" />
-            <Text style={styles.proBadgeText}>FORGE PRO</Text>
-          </View>
-
-          <Animated.Text
-            entering={FadeInDown.delay(300).duration(500).springify()}
-            style={styles.heroTitle}
-          >
-            Level up every day.{"\n"}No limits.
-          </Animated.Text>
-
-          <Animated.Text
-            entering={FadeInDown.delay(400).duration(500).springify()}
-            style={styles.heroSub}
-          >
-            Join thousands forging better habits with Forge Pro.
-          </Animated.Text>
-        </Animated.View>
-
-        {/* ── Feature list ── */}
-        <Animated.View
-          entering={FadeInDown.delay(250).duration(500).springify()}
-          style={styles.featuresCard}
-        >
-          {FEATURES.map(({ icon: Icon, color, bg, text }, i) => (
-            <View key={i} style={styles.featureRow}>
-              <View style={[styles.featureIconBox, { backgroundColor: bg }]}>
-                <Icon size={16} color={color} strokeWidth={2.5} />
-              </View>
-              <Text style={styles.featureText}>{text}</Text>
-              <Check size={15} color="#10B981" strokeWidth={3} />
-            </View>
-          ))}
-        </Animated.View>
-
-        {/* ── Single plan card ── */}
-        <Animated.View
-          entering={FadeInDown.delay(350).duration(500).springify()}
-          style={styles.planWrapper}
-        >
-          <View style={styles.planCard}>
-            <View style={styles.planBestBadge}>
-              <Text style={styles.planBestText}>7 DAYS FREE, THEN</Text>
-            </View>
-            <View style={styles.planPriceRow}>
-              <Text style={styles.planCurrency}>$</Text>
-              <Text style={styles.planPrice}>29</Text>
-              <Text style={styles.planCents}>.99</Text>
-              <Text style={styles.planPer}> / year</Text>
-            </View>
-            <Text style={styles.planBreakdown}>Only $2.50/month · Save 50% vs monthly</Text>
-            <View style={styles.planDivider} />
-            <Text style={styles.planMonthly}>
-              After trial: $29.99/yr · Cancel anytime
-            </Text>
-          </View>
-        </Animated.View>
-
-        <View style={{ height: 200 }} />
-      </ScrollView>
-
-      {/* ── Fixed CTA ── */}
-      <Animated.View
-        entering={FadeInUp.delay(450).duration(600).springify()}
-        style={styles.ctaArea}
+      <View
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        contentContainerStyle={{ paddingBottom: 200 + insets.bottom }}
+        style={styles.scrollContainer}
       >
-        <TouchableOpacity style={styles.primaryBtn} onPress={goToApp} activeOpacity={0.88}>
-          <Text style={styles.primaryBtnText}>START FREE 7-DAY TRIAL →</Text>
+        {/* ── Pink Header Section ── */}
+        <Animated.View entering={FadeIn.duration(500)} style={styles.header}>
+          <View style={[styles.headerContent, { paddingTop: insets.top + 20 }]}>
+            <Animated.Text
+              entering={FadeInDown.delay(100).duration(500)}
+              style={styles.headerTitle}
+            >
+              Choose your{"\n"}Forge plan:
+            </Animated.Text>
+
+            
+
+            <Animated.View
+              entering={FadeInDown.delay(240).duration(500)}
+              style={styles.featureList}
+            >
+              {FEATURES.map((feat, i) => (
+                <View key={i} style={styles.featureItem}>
+                  <feat.icon size={20} color="#000000" fill="#000000" />
+                  <Text style={styles.featureText}>{feat.text}</Text>
+                </View>
+              ))}
+            </Animated.View>
+          </View>
+        </Animated.View>
+
+        {/* ── White Overlapping Sheet & Plans ── */}
+        <Animated.View
+          entering={FadeInUp.delay(300).duration(600)}
+          style={styles.sheetContainer}
+        >
+          {PLANS.map((plan, index) => {
+            const isSelected = selectedPlan === plan.id;
+
+            return (
+              <Animated.View
+                key={plan.id}
+                entering={FadeInUp.delay(400 + index * 100).duration(500)}
+              >
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => handleSelect(plan.id)}
+                  style={[
+                    styles.planCard,
+                    isSelected && styles.planCardSelected,
+                  ]}
+                >
+                  {/* Badge */}
+                  {plan.isBestOffer && (
+                    <View style={styles.bestOfferBadge}>
+                      <Text style={styles.bestOfferText}>🔥 BEST OFFER</Text>
+                    </View>
+                  )}
+
+                  <View style={styles.cardContent}>
+                    {/* Left Column: Total Price */}
+                    <View style={styles.cardLeft}>
+                      <Text style={styles.planTitle}>{plan.title}</Text>
+                      <Text style={styles.totalPrice}>{plan.totalPrice}</Text>
+                      <Text style={styles.periodText}>{plan.period}</Text>
+                    </View>
+
+                    {/* Right Column: Breakdown & Checkmark */}
+                    <View style={styles.cardRight}>
+                      <View
+                        style={[
+                          styles.radioCircle,
+                          isSelected && styles.radioCircleSelected,
+                        ]}
+                      >
+                        {isSelected && (
+                          <Check size={14} color="#FFFFFF" strokeWidth={4} />
+                        )}
+                      </View>
+                      <View style={styles.breakdownArea}>
+                        <Text style={styles.breakdownPrice}>
+                          {plan.breakdownPrice}
+                        </Text>
+                        <Text style={styles.periodText}>
+                          {plan.breakdownPeriod}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              </Animated.View>
+            );
+          })}
+        </Animated.View>
+      </View>
+
+      <Animated.View
+        entering={FadeInUp.delay(700).duration(500)}
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 24) }]}
+      >
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={handleSubscribe}
+          activeOpacity={0.85}
+          disabled={isSubscribeDisabled}
+        >
+          {busy ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.primaryButtonText}>{ctaLabel}</Text>
+          )}
         </TouchableOpacity>
 
-        <Text style={styles.trialNote}>No charge today · Cancel before trial ends</Text>
+        {!currentOffering ? (
+          <Text style={styles.helperText}>Loading subscription plans...</Text>
+        ) : null}
 
-        <Text style={styles.legalText}>
-          By continuing you agree to our Terms of Service & Privacy Policy.
-        </Text>
+        <TouchableOpacity
+          onPress={handleRestore}
+          style={styles.restoreButton}
+          disabled={isSubscribeDisabled}
+        >
+          <Text style={styles.restoreText}>Restore Purchases</Text>
+        </TouchableOpacity>
 
-        {/* DEV ONLY skip */}
-        {DEV_SKIP_ENABLED && (
-          <TouchableOpacity onPress={goToApp} activeOpacity={0.5} style={styles.devSkip}>
-            <Text style={styles.devSkipText}>⚠️ Skip for now (Dev only)</Text>
+      
+
+        {/* {DEV_SKIP_ENABLED && (
+          <TouchableOpacity
+            onPress={() => {
+              haptics.soft();
+              router.replace("/(main)/home");
+            }}
+            style={styles.devSkipButton}
+          >
+            <Text style={styles.devSkipText}>⚠️ Skip Paywall (Dev Only)</Text>
           </TouchableOpacity>
-        )}
+        )} */}
       </Animated.View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#F8FAFF",
+    backgroundColor: "#F3F4F6", // Light gray behind the sheet to match the card borders
+  },
+  scrollContainer: {
+    flex: 1,
   },
 
-  /* hero */
-  hero: {
-    backgroundColor: "#1C2F42",
-    paddingTop: 28,
-    paddingBottom: 40,
-    alignItems: "center",
-    borderBottomLeftRadius: 48,
-    borderBottomRightRadius: 48,
-    paddingHorizontal: 24,
+  /* ── Header Area ── */
+  header: {
+    backgroundColor: "#FFBBD0", // Pastel pink from the reference image
+    paddingBottom: 60, // Extra space for the overlap
   },
-  mascot: {
-    width: 150,
-    height: 150,
+  headerContent: {
+    paddingHorizontal: 32,
+    paddingBottom: 20,
+  },
+  heroLottieWrap: {
+    width: "100%",
+    height: Math.min(width * 0.42, 170),
+    marginBottom: 14,
+  },
+  heroLottie: {
+    width: "100%",
+    height: "100%",
+  },
+  badgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+    gap: 6,
+  },
+  mascotSmall: {
+    width: 50,
+    height: 50,
   },
   proBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(245,158,11,0.15)",
-    borderWidth: 1,
-    borderColor: "rgba(245,158,11,0.4)",
+    backgroundColor: "rgba(0,0,0,0.08)",
     paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 20,
-    marginTop: 4,
-    marginBottom: 14,
+    paddingVertical: 6,
+    borderRadius: 100,
   },
   proBadgeText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
-    color: "#F59E0B",
-    letterSpacing: 1.2,
+    color: "#000000",
+    marginLeft: 4,
+    letterSpacing: 0.5,
   },
-  heroTitle: {
-    fontSize: 26,
+  headerTitle: {
+    fontSize: 42,
     fontWeight: "900",
-    color: "#FFFFFF",
-    textAlign: "center",
-    lineHeight: 36,
-    letterSpacing: -0.4,
-    marginBottom: 10,
+    color: "#000000",
+    lineHeight: 46,
+    letterSpacing: -1,
+    marginBottom: 24,
   },
-  heroSub: {
-    fontSize: 13,
-    color: "rgba(255,255,255,0.6)",
-    textAlign: "center",
-    lineHeight: 20,
-  },
-
-  /* features */
-  featuresCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 24,
-    padding: 20,
-    marginHorizontal: 20,
-    marginTop: 20,
+  featureList: {
     gap: 14,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
   },
-  featureRow: {
+  featureItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 13,
-  },
-  featureIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
+    gap: 12,
   },
   featureText: {
-    fontSize: 13.5,
-    color: "#333",
+    fontSize: 18,
     fontWeight: "500",
-    flex: 1,
-    lineHeight: 19,
+    color: "#000000",
   },
 
-  /* plan */
-  planWrapper: {
-    marginHorizontal: 20,
-    marginTop: 16,
+  /* ── Sheet & Plan Cards ── */
+  sheetContainer: {
+    backgroundColor: "#F3F4F6", // Match root bg
+    borderTopLeftRadius: 36,
+    borderTopRightRadius: 36,
+    marginTop: -40, // Negative margin creates the overlap effect
+    paddingHorizontal: 20,
+    paddingTop: 32,
+    gap: 12,
   },
   planCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
-    padding: 24,
-    alignItems: "center",
-    borderWidth: 2.5,
-    borderColor: "#1C2F42",
-    shadowColor: "#1C2F42",
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 5,
-    overflow: "visible",
+    padding: 16,
+    borderWidth: 2,
+    borderColor: "#E5E7EB", // Light gray unselected border
   },
-  planBestBadge: {
-    backgroundColor: "#F7C8E0",
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderRadius: 20,
-    marginBottom: 14,
+  planCardSelected: {
+    borderColor: "#000000", // Stark black selected border
+    backgroundColor: "#FFFFFF",
   },
-  planBestText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#2C2C2C",
-    letterSpacing: 1,
+  bestOfferBadge: {
+    position: "absolute",
+    top: -14,
+    left: 20,
+    backgroundColor: "#FFD700",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: "#000000",
+    zIndex: 10,
   },
-  planPriceRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  planCurrency: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#1C2F42",
-    marginTop: 8,
-  },
-  planPrice: {
-    fontSize: 64,
+  bestOfferText: {
+    fontSize: 11,
     fontWeight: "900",
-    color: "#1C2F42",
-    lineHeight: 72,
-    letterSpacing: -2,
+    color: "#000000",
+    letterSpacing: 0.5,
   },
-  planCents: {
-    fontSize: 22,
+  cardContent: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  cardLeft: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  planTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#000000",
+    marginBottom: 8,
+    letterSpacing: -0.5,
+  },
+  totalPrice: {
+    fontSize: 20,
     fontWeight: "700",
-    color: "#1C2F42",
-    marginTop: 8,
+    color: "#000000",
+    marginBottom: 2,
   },
-  planPer: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#888",
-    marginTop: 26,
-    marginLeft: 4,
-  },
-  planBreakdown: {
-    fontSize: 12.5,
-    color: "#10B981",
-    fontWeight: "700",
-    marginTop: 4,
-    textAlign: "center",
-  },
-  planDivider: {
-    width: "100%",
-    height: 1,
-    backgroundColor: "#F0F0F0",
-    marginVertical: 14,
-  },
-  planMonthly: {
-    fontSize: 11.5,
-    color: "#AAA",
-    textAlign: "center",
+  periodText: {
+    fontSize: 13,
+    color: "#6B7280",
     fontWeight: "500",
   },
+  cardRight: {
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+  },
+  radioCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: "#E5E7EB",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  radioCircleSelected: {
+    backgroundColor: "#000000",
+    borderColor: "#000000",
+  },
+  breakdownArea: {
+    alignItems: "flex-end",
+    marginTop: 12,
+  },
+  breakdownPrice: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#000000",
+    marginBottom: 2,
+  },
 
-  /* CTA */
-  ctaArea: {
+  /* ── Footer / CTA ── */
+  footer: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#F8FAFF",
-    borderTopWidth: 1,
-    borderTopColor: "#EBEBEB",
-    paddingHorizontal: 24,
+    backgroundColor: "#F3F4F6", // Blend with the sheet
+    paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 24,
-    alignItems: "center",
-    gap: 6,
   },
-  primaryBtn: {
-    backgroundColor: "#1C2F42",
-    paddingVertical: 18,
-    borderRadius: 50,
-    width: "100%",
+  primaryButton: {
+    backgroundColor: "#000000",
+    paddingVertical: 20,
+    borderRadius: 30,
     alignItems: "center",
-    shadowColor: "#1C2F42",
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 7 },
-    elevation: 6,
+    marginBottom: 16,
   },
-  primaryBtnText: {
+  primaryButtonText: {
     color: "#FFFFFF",
+    fontSize: 18,
     fontWeight: "800",
-    fontSize: 14,
-    letterSpacing: 0.8,
+    letterSpacing: -0.2,
   },
-  trialNote: {
-    fontSize: 11.5,
-    color: "#888",
-    marginTop: 2,
+  restoreButton: {
+    alignItems: "center",
+    marginBottom: 8,
   },
-  legalText: {
-    fontSize: 10,
-    color: "#CCC",
+  restoreText: {
+    color: "#6B7280",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  helperText: {
     textAlign: "center",
-    paddingHorizontal: 16,
+    color: "#6B7280",
+    fontSize: 12,
+    marginBottom: 8,
   },
-
-  /* dev skip */
-  devSkip: {
-    marginTop: 2,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+  secondaryButton: {
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  secondaryButtonText: {
+    color: "#000000",
+    fontSize: 14,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  legalDisclaimer: {
+    fontSize: 10.5,
+    color: "#6B7280",
+    textAlign: "center",
+    lineHeight: 16,
+    paddingHorizontal: 10,
+  },
+  devSkipButton: {
+    marginTop: 16,
+    alignItems: "center",
+    paddingVertical: 10,
   },
   devSkipText: {
-    fontSize: 10,
-    color: "#BBBBBB",
-    fontWeight: "500",
+    fontSize: 12,
+    color: "#EF4444", // Red so it stands out to you as a dev tool
+    fontWeight: "700",
   },
 });
-

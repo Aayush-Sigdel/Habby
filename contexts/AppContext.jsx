@@ -8,9 +8,14 @@ import React, {
 } from "react";
 import { Flower2, Droplets, Dumbbell } from "lucide-react-native";
 import { getItem, setItem, clearAll } from "../utils/database";
+import { INITIAL_DATA as INITIAL_JOURNAL_DATA } from "../constants/journalData";
 import { WALLPAPER_MAP } from "../constants/wallpapers";
-// Journal folders start empty — user creates their own
-const INITIAL_JOURNAL_FOLDERS = [];
+import { cancelScheduledNotifications } from "../utils/notifications";
+import {
+  buildHomeWidgetSnapshotFromState,
+  persistHomeWidgetSnapshot,
+} from "../utils/homeWidgetSnapshot";
+import { syncHomeWidgets } from "../utils/homeWidgetsSync";
 
 // ==========================================
 // ICON REGISTRY (serialise ←→ component)
@@ -34,94 +39,169 @@ export const getWeekKey = (date) => {
   return `${y}-${m}-${dd}`;
 };
 
-// ==========================================
-// INITIAL DATA (used on first launch only)
-// ==========================================
+const getDayIndex = (date) => {
+  const day = new Date(date).getDay();
+  return day === 0 ? 6 : day - 1;
+};
 
-const INITIAL_HABITS = [
-  {
-    id: "h1",
-    title: "Morning Meditation",
-    subtitle: "Everyday",
-    icon: Flower2,
-    color: "#9B59B6",
-    habitType: "timer",
-    timerHours: 0,
-    timerMinutes: 10,
-    timerElapsed: {},
-    checkedDays: {},
-  },
-  {
-    id: "h2",
-    title: "Drink Water",
-    subtitle: "Everyday",
-    icon: Droplets,
-    color: "#3498DB",
-    habitType: "counter",
-    counterTarget: 8,
-    counterUnit: "glasses",
-    counters: {},
-    checkedDays: {},
-  },
-  {
-    id: "h3",
-    title: "Evening Workout",
-    subtitle: "Weekdays",
-    icon: Dumbbell,
-    color: "#E74C3C",
-    habitType: "check",
-    checkedDays: {},
-  },
+const startOfDay = (date = new Date()) => {
+  const value = new Date(date);
+  return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+};
+
+const addDays = (date, amount) => {
+  const nextDate = new Date(date);
+  nextDate.setDate(nextDate.getDate() + amount);
+  return nextDate;
+};
+
+const addCheckedDate = (checkedDays, date) => {
+  const weekKey = getWeekKey(date);
+  const dayIndex = getDayIndex(date);
+  const nextWeek = checkedDays[weekKey] ? [...checkedDays[weekKey]] : [];
+
+  if (!nextWeek.includes(dayIndex)) {
+    nextWeek.push(dayIndex);
+    nextWeek.sort((left, right) => left - right);
+  }
+
+  return {
+    ...checkedDays,
+    [weekKey]: nextWeek,
+  };
+};
+
+const buildCheckedDays = (dates) =>
+  dates.reduce((checkedDays, date) => addCheckedDate(checkedDays, date), {});
+
+const buildCounterHistory = (entries, target) =>
+  entries.reduce(
+    (state, { date, count }) => {
+      const weekKey = getWeekKey(date);
+      const dayIndex = getDayIndex(date);
+
+      return {
+        counters: {
+          ...state.counters,
+          [weekKey]: {
+            ...(state.counters[weekKey] || {}),
+            [dayIndex]: count,
+          },
+        },
+        checkedDays:
+          count >= target ? addCheckedDate(state.checkedDays, date) : state.checkedDays,
+      };
+    },
+    { counters: {}, checkedDays: {} },
+  );
+
+const cloneJournalFolders = (folders) =>
+  folders.map((folder) => ({
+    ...folder,
+    isLocked: false,
+    password: "",
+    pages: (folder.pages || []).map((page) => ({
+      ...page,
+      tags: [...(page.tags || [])],
+      bullets: [...(page.bullets || [])],
+    })),
+  }));
+
+const DEFAULT_FOCUS_TASKS = [
+  { id: "focus-deep-work", name: "Deep Work", focus: 50, break: 10 },
+  { id: "focus-study", name: "Study", focus: 25, break: 5 },
+  { id: "focus-custom", name: "Custom", focus: 25, break: 5 },
 ];
 
-const INITIAL_WIDGETS = [
-  {
-    id: "w1",
-    iconName: "tasks",
-    title: "Today's Tasks",
-    type: "list",
-    items: [
-      { id: "t1", title: "Plan the day", completed: false },
-      { id: "t2", title: "Read for 20 minutes", completed: false },
-      { id: "t3", title: "Review weekly goals", completed: false },
-    ],
-  },
-  {
-    id: "w2",
-    iconName: "star",
-    title: "Work",
-    type: "list",
-    items: [
-      { id: "t4", title: "Check emails & messages", completed: false },
-      { id: "t5", title: "Deep work session", completed: false },
-      { id: "t6", title: "Team standup", completed: false },
-    ],
-  },
-  {
-    id: "w3",
-    iconName: "note",
-    title: "Quick Notes",
-    type: "note",
-    content: "",
-    placeholder: "Jot down your thoughts...",
-  },
-];
-
-const INITIAL_FOCUS_TASKS = [
-  { id: "1", name: "Study",    focus: 25, break: 5  },
-  { id: "2", name: "Read",     focus: 20, break: 5  },
-  { id: "3", name: "Work",     focus: 50, break: 10 },
-  { id: "4", name: "Exercise", focus: 15, break: 3  },
-  { id: "5", name: "Meditate", focus: 10, break: 2  },
-  { id: "6", name: "Custom",   focus: 30, break: 5  },
-];
-
-const INITIAL_FOCUS_PREFERENCES = {
+const DEFAULT_FOCUS_PREFERENCES = {
   soundEnabled: true,
   vibrationEnabled: true,
   autoStartBreaks: false,
   tickSound: false,
 };
+
+const normaliseFocusTask = (task, fallbackId) => {
+  const focus = Number(task?.focus);
+  const breakMinutes = Number(task?.break);
+
+  return {
+    id: String(task?.id ?? fallbackId),
+    name:
+      typeof task?.name === "string" && task.name.trim().length > 0
+        ? task.name
+        : "Routine",
+    focus: Number.isFinite(focus) ? Math.max(1, Math.round(focus)) : 25,
+    break: Number.isFinite(breakMinutes) ? Math.max(1, Math.round(breakMinutes)) : 5,
+  };
+};
+
+const ensureCustomFocusTask = (tasks) => {
+  if (tasks.some((task) => task.name === "Custom")) return tasks;
+  return [...tasks, { ...DEFAULT_FOCUS_TASKS[2] }];
+};
+
+const normaliseFocusTasks = (tasks, fallbackTasks) => {
+  if (!Array.isArray(tasks) || tasks.length === 0) {
+    return fallbackTasks.map((task) => ({ ...task }));
+  }
+
+  const normalised = tasks.map((task, index) =>
+    normaliseFocusTask(task, `focus-task-${index}`),
+  );
+
+  if (normalised.length === 0) {
+    return fallbackTasks.map((task) => ({ ...task }));
+  }
+
+  return ensureCustomFocusTask(normalised);
+};
+
+const normaliseFocusPreferences = (prefs, fallbackPrefs) => ({
+  soundEnabled:
+    typeof prefs?.soundEnabled === "boolean"
+      ? prefs.soundEnabled
+      : fallbackPrefs.soundEnabled,
+  vibrationEnabled:
+    typeof prefs?.vibrationEnabled === "boolean"
+      ? prefs.vibrationEnabled
+      : fallbackPrefs.vibrationEnabled,
+  autoStartBreaks:
+    typeof prefs?.autoStartBreaks === "boolean"
+      ? prefs.autoStartBreaks
+      : fallbackPrefs.autoStartBreaks,
+  tickSound:
+    typeof prefs?.tickSound === "boolean" ? prefs.tickSound : fallbackPrefs.tickSound,
+});
+
+const createInitialFocusTasks = () =>
+  DEFAULT_FOCUS_TASKS.map((task) => ({ ...task }));
+
+const createInitialHabits = () => [];
+
+const createInitialWidgets = () => [];
+
+const createInitialFocusPreferences = () => ({ ...DEFAULT_FOCUS_PREFERENCES });
+
+const createInitialHomePreferences = () => ({});
+
+const createInitialSelectedBackground = () => null;
+
+const createInitialJournalFolders = () => cloneJournalFolders(INITIAL_JOURNAL_DATA);
+
+const buildInitialState = () => ({
+  habits: createInitialHabits(),
+  widgets: createInitialWidgets(),
+  focusTasks: createInitialFocusTasks(),
+  focusPreferences: createInitialFocusPreferences(),
+  homePreferences: createInitialHomePreferences(),
+  selectedBackground: createInitialSelectedBackground(),
+  journalFolders: createInitialJournalFolders(),
+  journalCategories: [],
+});
+
+// ==========================================
+// INITIAL DATA (used on first launch only)
+// ==========================================
 
 // ==========================================
 // SERIALISATION HELPERS
@@ -157,34 +237,32 @@ const deserialiseBg = (stored) => {
 // ==========================================
 function loadInitialState() {
   try {
+    const defaults = buildInitialState();
     const habits       = getItem("habits");
     const widgets      = getItem("widgets");
     const focusTasks   = getItem("focusTasks");
     const focusPrefs   = getItem("focusPreferences");
+    const homePrefs    = getItem("homePreferences");
     const bg           = getItem("selectedBackground");
     const journalFolders = getItem("journalFolders");
     const journalCategories = getItem("journalCategories");
 
     return {
-      habits:             habits       ? deserialiseHabits(habits) : INITIAL_HABITS,
-      widgets:            widgets      ?? INITIAL_WIDGETS,
-      focusTasks:         focusTasks   ?? INITIAL_FOCUS_TASKS,
-      focusPreferences:   focusPrefs   ?? INITIAL_FOCUS_PREFERENCES,
-      selectedBackground: deserialiseBg(bg),
-      journalFolders:     journalFolders ?? INITIAL_JOURNAL_FOLDERS,
-      journalCategories:  journalCategories ?? [],
+      habits: habits ? deserialiseHabits(habits) : defaults.habits,
+      widgets: widgets ?? defaults.widgets,
+      focusTasks: normaliseFocusTasks(focusTasks, defaults.focusTasks),
+      focusPreferences: normaliseFocusPreferences(
+        focusPrefs,
+        defaults.focusPreferences,
+      ),
+      homePreferences: homePrefs ?? defaults.homePreferences,
+      selectedBackground: bg ? deserialiseBg(bg) ?? defaults.selectedBackground : defaults.selectedBackground,
+      journalFolders: journalFolders ?? defaults.journalFolders,
+      journalCategories: journalCategories ?? defaults.journalCategories,
     };
   } catch (e) {
     console.warn("[AppContext] loadInitialState failed, using defaults:", e);
-    return {
-      habits: INITIAL_HABITS,
-      widgets: INITIAL_WIDGETS,
-      focusTasks: INITIAL_FOCUS_TASKS,
-      focusPreferences: INITIAL_FOCUS_PREFERENCES,
-      selectedBackground: null,
-      journalFolders: INITIAL_JOURNAL_FOLDERS,
-      journalCategories: [],
-    };
+    return buildInitialState();
   }
 }
 
@@ -209,6 +287,7 @@ export const AppProvider = ({ children }) => {
   const [widgets, setWidgets]                    = useState(initial.widgets);
   const [focusTasks, setFocusTasks]              = useState(initial.focusTasks);
   const [focusPreferences, setFocusPreferences]  = useState(initial.focusPreferences);
+  const [homePreferences, setHomePreferences]    = useState(initial.homePreferences);
   const [selectedBackground, setSelectedBackground] = useState(initial.selectedBackground);
 
   const [journalFolders, setJournalFolders]      = useState(initial.journalFolders);
@@ -222,6 +301,7 @@ export const AppProvider = ({ children }) => {
   // write the initial (just-loaded-from-DB) values back. The final useEffect
   // with [] deps flips it to true after mount.
   const mounted = useRef(false);
+  const latestWidgetSnapshot = useRef(null);
 
   useEffect(() => {
     if (!mounted.current) return;
@@ -245,6 +325,11 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     if (!mounted.current) return;
+    setItem("homePreferences", homePreferences);
+  }, [homePreferences]);
+
+  useEffect(() => {
+    if (!mounted.current) return;
     setItem("selectedBackground", serialiseBg(selectedBackground));
   }, [selectedBackground]);
 
@@ -258,8 +343,27 @@ export const AppProvider = ({ children }) => {
     setItem("journalCategories", journalCategories);
   }, [journalCategories]);
 
+  useEffect(() => {
+    const snapshot = buildHomeWidgetSnapshotFromState({
+      habits,
+      widgets,
+      homePreferences,
+    });
+
+    latestWidgetSnapshot.current = snapshot;
+    persistHomeWidgetSnapshot(snapshot);
+
+    if (!mounted.current) return;
+    void syncHomeWidgets(snapshot);
+  }, [habits, widgets, homePreferences]);
+
   // Flip AFTER all persist effects have run (declared last on purpose)
-  useEffect(() => { mounted.current = true; }, []);
+  useEffect(() => {
+    mounted.current = true;
+    if (latestWidgetSnapshot.current) {
+      void syncHomeWidgets(latestWidgetSnapshot.current);
+    }
+  }, []);
 
   // ── Timer helpers (unchanged) ──────────────────────────────────────────────
   const startTimer = useCallback((taskName, totalSeconds) => {
@@ -294,17 +398,25 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   // ── Clear all data (factory reset → initial defaults) ──────────────────────
-  const clearAllData = useCallback(() => {
+  const clearAllData = useCallback(async () => {
+    const defaults = buildInitialState();
+    const habitNotificationIds = habits.flatMap((habit) => habit.reminder?.notificationIds || []);
+    const taskNotificationIds = widgets.flatMap((widget) =>
+      (widget.items || []).flatMap((task) => task.reminder?.notificationIds || []),
+    );
+
+    await cancelScheduledNotifications([...habitNotificationIds, ...taskNotificationIds]);
     clearAll();
-    setHabits(INITIAL_HABITS);
-    setWidgets(INITIAL_WIDGETS);
-    setFocusTasks(INITIAL_FOCUS_TASKS);
-    setFocusPreferences(INITIAL_FOCUS_PREFERENCES);
-    setSelectedBackground(null);
-    setJournalFolders([]);
-    setJournalCategories([]);
+    setHabits(defaults.habits);
+    setWidgets(defaults.widgets);
+    setFocusTasks(defaults.focusTasks);
+    setFocusPreferences(defaults.focusPreferences);
+    setHomePreferences(defaults.homePreferences);
+    setSelectedBackground(defaults.selectedBackground);
+    setJournalFolders(defaults.journalFolders);
+    setJournalCategories(defaults.journalCategories);
     setActiveTimer(null);
-  }, []);
+  }, [habits, widgets]);
 
   return (
     <AppContext.Provider
@@ -317,6 +429,8 @@ export const AppProvider = ({ children }) => {
         setFocusTasks,
         focusPreferences,
         setFocusPreferences,
+        homePreferences,
+        setHomePreferences,
         selectedBackground,
         setSelectedBackground,
         journalFolders,

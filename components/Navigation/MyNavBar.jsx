@@ -14,8 +14,8 @@ import Animated, {
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, House, Timer, ListChecks } from "lucide-react-native";
-import * as Haptics from "expo-haptics";
 import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
 
 // Export so screens can use for bottom padding
 export const NAVBAR_HEIGHT = 64;
@@ -184,7 +184,7 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
   const pillWidth = tabWidth + PILL_EXTRA;
 
   const triggerHaptic = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptics.soft();
   }, []);
 
   const navigateToIndex = useCallback(
@@ -211,6 +211,7 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
     .runOnJS(true)
     .activeOffsetX([-8, 8])
     .onStart(() => {
+      haptics.selection();
       isDragging.value = withTiming(1, { duration: 150 });
     })
     .onUpdate((e) => {

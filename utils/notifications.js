@@ -1,0 +1,166 @@
+import { Platform } from "react-native";
+import * as Notifications from "expo-notifications";
+
+const REMINDER_CHANNEL_ID = "habit-reminders";
+
+const DAY_TO_WEEKDAY = {
+  Su: 1,
+  Mo: 2,
+  Tu: 3,
+  We: 4,
+  Th: 5,
+  Fr: 6,
+  Sa: 7,
+};
+
+let isConfigured = false;
+
+const sortSchedule = (schedule = []) => {
+  const order = ["Daily", "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+  return [...schedule].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+};
+
+export const defaultReminder = {
+  enabled: false,
+  hour: 9,
+  minute: 0,
+  ampm: "AM",
+  schedule: ["Daily"],
+  notificationIds: [],
+};
+
+export const normaliseReminder = (reminder) => {
+  const schedule = Array.isArray(reminder?.schedule) && reminder.schedule.length > 0
+    ? sortSchedule(reminder.schedule)
+    : ["Daily"];
+
+  return {
+    enabled: !!reminder?.enabled,
+    hour: reminder?.hour ?? defaultReminder.hour,
+    minute: reminder?.minute ?? defaultReminder.minute,
+    ampm: reminder?.ampm ?? defaultReminder.ampm,
+    schedule,
+    notificationIds: Array.isArray(reminder?.notificationIds)
+      ? reminder.notificationIds
+      : [],
+  };
+};
+
+export const remindersEqual = (left, right) => {
+  const a = normaliseReminder(left);
+  const b = normaliseReminder(right);
+  return (
+    a.enabled === b.enabled &&
+    a.hour === b.hour &&
+    a.minute === b.minute &&
+    a.ampm === b.ampm &&
+    JSON.stringify(a.schedule) === JSON.stringify(b.schedule)
+  );
+};
+
+const to24Hour = (hour, ampm) => {
+  if (ampm !== "AM" && ampm !== "PM") {
+    return Math.max(0, Math.min(23, hour ?? 9));
+  }
+
+  if (ampm === "AM") {
+    return hour === 12 ? 0 : hour;
+  }
+
+  return hour === 12 ? 12 : hour + 12;
+};
+
+export const configureNotifications = async () => {
+  if (!isConfigured) {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
+    });
+    isConfigured = true;
+  }
+
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+      name: "Habit Reminders",
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: "default",
+      vibrationPattern: [0, 200, 100, 200],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    });
+  }
+};
+
+export const ensureNotificationPermission = async () => {
+  await configureNotifications();
+
+  const existing = await Notifications.getPermissionsAsync();
+  if (existing.granted || existing.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) {
+    return true;
+  }
+
+  const requested = await Notifications.requestPermissionsAsync();
+  return !!(
+    requested.granted ||
+    requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
+  );
+};
+
+export const cancelScheduledNotifications = async (notificationIds = []) => {
+  await Promise.all(
+    notificationIds.map((id) =>
+      Notifications.cancelScheduledNotificationAsync(id).catch(() => {})
+    ),
+  );
+};
+
+const buildTrigger = (scheduleEntry, hour, minute) => {
+  if (scheduleEntry === "Daily") {
+    return {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour,
+      minute,
+      channelId: REMINDER_CHANNEL_ID,
+    };
+  }
+
+  return {
+    type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+    weekday: DAY_TO_WEEKDAY[scheduleEntry],
+    hour,
+    minute,
+    channelId: REMINDER_CHANNEL_ID,
+  };
+};
+
+export const scheduleReminderNotifications = async ({ title, body, reminder }) => {
+  const canNotify = await ensureNotificationPermission();
+  if (!canNotify) {
+    return { granted: false, notificationIds: [] };
+  }
+
+  const normalised = normaliseReminder(reminder);
+  const hour = to24Hour(normalised.hour, normalised.ampm);
+  const minute = normalised.minute;
+  const schedule = normalised.schedule.includes("Daily")
+    ? ["Daily"]
+    : normalised.schedule;
+
+  const notificationIds = [];
+  for (const entry of schedule) {
+    const id = await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        sound: "default",
+      },
+      trigger: buildTrigger(entry, hour, minute),
+    });
+    notificationIds.push(id);
+  }
+
+  return { granted: true, notificationIds };
+};

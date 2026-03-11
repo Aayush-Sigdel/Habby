@@ -8,8 +8,8 @@ import Animated, {
   withTiming,
   interpolateColor,
 } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -33,7 +33,7 @@ const AnimatedButton = ({
 
   const handlePressIn = () => {
     // A solid, satisfying thud when the button is pushed down
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    haptics.medium();
 
     scale.value = withSpring(0.96, springConfig);
     isPressed.value = withTiming(1, { duration: 100 });
@@ -48,7 +48,7 @@ const AnimatedButton = ({
 
   const handlePressOut = () => {
     // A lighter click when the button is released (the mechanical "snap back")
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptics.soft();
 
     scale.value = withSpring(1, springConfig);
     isPressed.value = withTiming(0, { duration: 150 });

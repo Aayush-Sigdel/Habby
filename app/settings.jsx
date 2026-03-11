@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   StyleSheet,
   View,
@@ -19,21 +19,42 @@ import {
   Trash2,
   Info,
   ChevronRight,
+  Circle,
+  LogOut,
+  Crown,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../contexts/AppContext";
+import { useAuth } from "../contexts/AuthContext";
+import { useSubscription } from "../contexts/SubscriptionContext";
 import theme from "../constants/theme";
+import LottieView from "lottie-react-native";
+import { haptics } from "../utils/haptics";
 
 // ==========================================
 // SETTINGS PAGE
 // ==========================================
 export default function SettingsPage() {
   const router = useRouter();
+  const { signOut, user } = useAuth();
+  const { isProActive } = useSubscription();
   const {
     focusPreferences,
     setFocusPreferences,
+    homePreferences,
+    setHomePreferences,
+    widgets,
     clearAllData,
   } = useAppContext();
+
+  const listWidgets = useMemo(
+    () => widgets.filter((widget) => widget.type === "list"),
+    [widgets],
+  );
+  const selectedWidgetId =
+    listWidgets.find((widget) => widget.id === homePreferences.pinnedTaskWidgetId)?.id ||
+    listWidgets[0]?.id ||
+    null;
 
   const updatePref = (key, value) => {
     setFocusPreferences((prev) => ({ ...prev, [key]: value }));
@@ -41,16 +62,42 @@ export default function SettingsPage() {
 
   const handleClearData = () => {
     Alert.alert(
-      "Clear All Data",
-      "This will permanently delete all your habits, tasks, widgets, journal entries, and preferences. This action cannot be undone.",
+      "Reset App Data",
+      "This will replace your current habits, tasks, widgets, journal entries, and preferences with the starter workspace. This action cannot be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Clear Everything",
+          text: "Restore Starter Data",
           style: "destructive",
-          onPress: () => {
-            clearAllData();
-            Alert.alert("Done", "All data has been cleared.");
+          onPress: async () => {
+            await clearAllData();
+            Alert.alert("Done", "Starter data restored.");
+          },
+        },
+      ]
+    );
+  };
+
+  const handleSelectWidget = (widgetId) => {
+    haptics.selection();
+    setHomePreferences((prev) => ({
+      ...prev,
+      pinnedTaskWidgetId: widgetId,
+    }));
+  };
+
+  const handleSignOut = () => {
+    Alert.alert(
+      "Sign Out",
+      "Are you sure you want to sign out?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Sign Out",
+          style: "destructive",
+          onPress: async () => {
+            await signOut();
+            router.replace("/");
           },
         },
       ]
@@ -118,6 +165,64 @@ export default function SettingsPage() {
           />
         </View>
 
+        <Text style={styles.sectionTitle}>Home</Text>
+        <View style={styles.card}>
+          <View style={styles.homeSelectorIntro}>
+            <LottieView
+              source={require("../assets/animations/friends.json")}
+              autoPlay
+              loop
+              style={styles.homeSelectorAnimation}
+            />
+            <View style={styles.homeSelectorCopy}>
+              <Text style={styles.settingLabel}>Pinned Task Widget</Text>
+              <Text style={styles.settingSubtitle}>
+                Home will show one task widget by default. Choose which list appears there.
+              </Text>
+            </View>
+          </View>
+
+          {listWidgets.length === 0 ? (
+            <View style={styles.homeSelectorEmpty}>
+              <Text style={styles.homeSelectorEmptyText}>No list widgets yet</Text>
+              <Text style={styles.settingSubtitle}>Create a task widget first to pin it on Home.</Text>
+            </View>
+          ) : (
+            listWidgets.map((widget, index) => {
+              const isSelected = widget.id === selectedWidgetId;
+              const total = widget.items?.length || 0;
+              const pending = (widget.items || []).filter((item) => !item.completed).length;
+
+              return (
+                <React.Fragment key={widget.id}>
+                  {index > 0 && <Divider />}
+                  <TouchableOpacity
+                    style={styles.widgetOptionRow}
+                    activeOpacity={0.75}
+                    onPress={() => handleSelectWidget(widget.id)}
+                  >
+                    <View style={styles.widgetOptionContent}>
+                      <Text style={styles.widgetOptionTitle}>{widget.title}</Text>
+                      <Text style={styles.widgetOptionMeta}>
+                        {pending} pending · {total} total
+                      </Text>
+                    </View>
+                    <View style={styles.widgetOptionCheck}>
+                      {isSelected ? (
+                        <View style={styles.widgetOptionCheckActive}>
+                          <Text style={styles.widgetOptionCheckMark}>✓</Text>
+                        </View>
+                      ) : (
+                        <Circle size={18} color={theme.colors.border} strokeWidth={2} />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                </React.Fragment>
+              );
+            })
+          )}
+        </View>
+
         {/* ── Data ── */}
         <Text style={styles.sectionTitle}>Data</Text>
         <View style={styles.card}>
@@ -126,8 +231,34 @@ export default function SettingsPage() {
               <Trash2 size={18} color={theme.colors.danger} strokeWidth={2} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>Clear All Data</Text>
-              <Text style={styles.settingSubtitle}>Delete all habits, tasks, journals & preferences</Text>
+              <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>Reset App Data</Text>
+              <Text style={styles.settingSubtitle}>Restore fresh starter habits, tasks, journal entries, and preferences</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.border} />
+          </TouchableOpacity>
+        </View>
+
+        {/* ── Account ── */}
+        <Text style={styles.sectionTitle}>Account</Text>
+        <View style={styles.card}>
+          <View style={styles.settingRow}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.primaryBg }]}>
+              <Crown size={18} color={theme.colors.primary} strokeWidth={2} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>{user?.email ?? "Not signed in"}</Text>
+              <Text style={styles.settingSubtitle}>
+                {isProActive ? "Pro subscriber" : "Free plan"}
+              </Text>
+            </View>
+          </View>
+          <Divider />
+          <TouchableOpacity style={styles.settingRow} onPress={handleSignOut} activeOpacity={0.6}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.dangerBg }]}>
+              <LogOut size={18} color={theme.colors.danger} strokeWidth={2} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>Sign Out</Text>
             </View>
             <ChevronRight size={18} color={theme.colors.border} />
           </TouchableOpacity>
@@ -263,5 +394,71 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: theme.colors.surfaceMuted,
     marginLeft: 64,
+  },
+
+  homeSelectorIntro: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 12,
+    gap: 12,
+  },
+  homeSelectorAnimation: {
+    width: 54,
+    height: 54,
+  },
+  homeSelectorCopy: {
+    flex: 1,
+  },
+  homeSelectorEmpty: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  homeSelectorEmptyText: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 4,
+  },
+  widgetOptionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  widgetOptionContent: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  widgetOptionTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  widgetOptionMeta: {
+    color: theme.colors.textSecondary,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  widgetOptionCheck: {
+    width: 28,
+    height: 28,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  widgetOptionCheckActive: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: theme.colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  widgetOptionCheckMark: {
+    color: theme.colors.white,
+    fontSize: 12,
+    fontWeight: "800",
   },
 });

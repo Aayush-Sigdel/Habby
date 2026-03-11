@@ -1,6 +1,7 @@
 import React from "react";
 import { useRouter } from "expo-router";
 import OnboardingSlide from "../../components/Onboarding/OnboardingSlide";
+import theme from "../../constants/theme";
 
 export default function Slide1() {
   const router = useRouter();
@@ -8,11 +9,11 @@ export default function Slide1() {
   return (
     <OnboardingSlide
       currentIndex={0}
-      cardBg="#FFF3D6"
-      imageSource={require("../../assets/OttorMascort.png")}
-      title="Manage Your Daily Habits"
-      description="Keep your streaks by completing daily tasks. Reach big goals with consistent habits."
-      buttonLabel="NEXT"
+      cardTint={theme.colors.warningBg}
+      lottieSource={require("../../assets/animations/Daily tasks.json")}
+      title="Get organized"
+      description="See habits and daily wins in one place."
+      buttonLabel="Next"
       onPress={() => router.push("/(onboarding)/slide2")}
       onSkip={() => router.replace("/(main)/home")}
     />

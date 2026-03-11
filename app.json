@@ -1,12 +1,111 @@
 {
   "name": "Forge",
-  "slug": "forge",
+  "slug": "focus",
   "scheme": "forge",
   "orientation": "portrait",
+  "icon": "./assets/appLogo.png",
+  "userInterfaceStyle": "light",
+  "splash": {
+    "image": "./assets/appLogo.png",
+    "resizeMode": "contain",
+    "backgroundColor": "#F9D923"
+  },
+  "ios": {
+    "supportsTablet": true,
+    "icon": "./assets/appLogo.png",
+    "bundleIdentifier": "com.habby.app"
+  },
+  "android": {
+    "package": "com.habby.app",
+    "adaptiveIcon": {
+      "foregroundImage": "./assets/ottorTransparent.png",
+      "backgroundColor": "#F9D923"
+    },
+    "permissions": [
+      "android.permission.RECORD_AUDIO",
+      "android.permission.MODIFY_AUDIO_SETTINGS"
+    ]
+  },
+  "web": {
+    "favicon": "./assets/appLogo.png"
+  },
   "plugins": [
     "expo-router",
     "expo-audio",
     "expo-screen-orientation",
-    "expo-sqlite"
-  ]
+    "expo-sqlite",
+    "expo-notifications",
+    [
+      "react-native-android-widget",
+      {
+        "widgets": [
+          {
+            "name": "StreakWidget",
+            "label": "Streak",
+            "description": "Shows your current streak and today's habit progress.",
+            "minWidth": "120dp",
+            "minHeight": "120dp",
+            "targetCellWidth": 2,
+            "targetCellHeight": 2,
+            "resizeMode": "horizontal|vertical",
+            "updatePeriodMillis": 1800000
+          },
+          {
+            "name": "HabitWidget",
+            "label": "Habbit",
+            "description": "Shows your next habit and completion count.",
+            "minWidth": "250dp",
+            "minHeight": "120dp",
+            "targetCellWidth": 4,
+            "targetCellHeight": 2,
+            "resizeMode": "horizontal|vertical",
+            "updatePeriodMillis": 1800000
+          },
+          {
+            "name": "TaskWidget",
+            "label": "Task",
+            "description": "Shows pending tasks from your pinned task list.",
+            "minWidth": "250dp",
+            "minHeight": "180dp",
+            "targetCellWidth": 4,
+            "targetCellHeight": 3,
+            "resizeMode": "horizontal|vertical",
+            "updatePeriodMillis": 1800000
+          }
+        ]
+      }
+    ],
+    [
+      "react-native-widget-extension",
+      {
+        "widgetsFolder": "widgets/ios",
+        "deploymentTarget": "14.0",
+        "groupIdentifier": "group.com.habby.app"
+      }
+    ]
+  ],
+  "extra": {
+    "router": {},
+    "eas": {
+      "build": {
+        "experimental": {
+          "ios": {
+            "appExtensions": [
+              {
+                "targetName": "ForgeWidgets",
+                "bundleIdentifier": "com.habby.app.ForgeWidgets",
+                "entitlements": {
+                  "com.apple.security.application-groups": [
+                    "group.com.habby.app"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      },
+      "projectId": "a405d8e6-1e7c-44bd-8256-2d4f6056b498"
+    }
+  },
+  "owner": "aayushsigdel"
 }

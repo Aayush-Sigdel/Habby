@@ -9,244 +9,289 @@ import {
   Image,
 } from "react-native";
 import Animated, {
+  FadeIn,
   FadeInDown,
   FadeInUp,
-  useSharedValue,
   useAnimatedStyle,
-  withSpring,
-  FadeIn,
+  useSharedValue,
+  withTiming,
 } from "react-native-reanimated";
 import LottieView from "lottie-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
 
-const { width, height } = Dimensions.get("window");
-const TOTAL_SLIDES = 3;
+const { width } = Dimensions.get("window");
+const DEFAULT_TOTAL_SLIDES = 3;
+const DOT_HEIGHT = 6;
+const DOT_ACTIVE_WIDTH = 24;
+const DOT_IDLE_WIDTH = 8;
 
-const DOT_ACTIVE_WIDTH = 28;
-const DOT_INACTIVE_WIDTH = 8;
-const DOT_HEIGHT = 8;
-
-function AnimatedDot({ active }) {
-  const animWidth = useSharedValue(active ? DOT_ACTIVE_WIDTH : DOT_INACTIVE_WIDTH);
-  const animOpacity = useSharedValue(active ? 1 : 0.35);
+// Extracted Progress Dot for cleaner code
+function ProgressDot({ active }) {
+  const animWidth = useSharedValue(active ? DOT_ACTIVE_WIDTH : DOT_IDLE_WIDTH);
+  const animOpacity = useSharedValue(active ? 1 : 0.3);
 
   useEffect(() => {
-    animWidth.value = withSpring(active ? DOT_ACTIVE_WIDTH : DOT_INACTIVE_WIDTH, {
-      damping: 18,
-      stiffness: 200,
+    // Using withTiming instead of withSpring for a snappier, less bouncy feel
+    animWidth.value = withTiming(active ? DOT_ACTIVE_WIDTH : DOT_IDLE_WIDTH, {
+      duration: 250,
     });
-    animOpacity.value = withSpring(active ? 1 : 0.35);
+    animOpacity.value = withTiming(active ? 1 : 0.3, { duration: 250 });
   }, [active]);
 
-  const dotStyle = useAnimatedStyle(() => ({
+  const animatedStyle = useAnimatedStyle(() => ({
     width: animWidth.value,
     opacity: animOpacity.value,
   }));
 
-  return (
-    <Animated.View style={[styles.dot, { backgroundColor: "#364F6B" }, dotStyle]} />
-  );
+  return <Animated.View style={[styles.progressDot, animatedStyle]} />;
 }
 
-/**
- * Reusable onboarding slide.
- *
- * Props
- * ─────
- * currentIndex    0-based index of this slide
- * cardBg          top-half background colour
- * lottieSource    require('./path.json') – Lottie animation file
- * title           heading text
- * description     body text
- * buttonLabel     CTA text
- * onPress         CTA handler
- * onSkip          Skip handler
- */
 export default function OnboardingSlide({
-  currentIndex,
-  cardBg = "#DDEFFF",
+  currentIndex = 0,
+  totalSlides = DEFAULT_TOTAL_SLIDES,
+  cardTint = theme.colors.primary || "#3182CE", // Fallback color
   lottieSource,
-  imageSource,
   title,
   description,
-  buttonLabel = "NEXT",
+  buttonLabel = "Continue",
   onPress,
   onSkip,
+  footerHint,
 }) {
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
-      <StatusBar barStyle="dark-content" backgroundColor={cardBg} />
+    <View style={styles.root}>
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor="transparent"
+        translucent
+      />
 
-      {/* ── Top illustration area ── */}
-      <Animated.View
-        entering={FadeIn.duration(600)}
-        style={[styles.illustrationArea, { backgroundColor: cardBg }]}
-      >
-        {currentIndex < TOTAL_SLIDES - 1 && (
-          <TouchableOpacity style={styles.skipBtn} onPress={onSkip} activeOpacity={0.7}>
-            <Text style={styles.skipText}>Skip</Text>
-          </TouchableOpacity>
-        )}
+      {/* 1. Ambient Background Glows */}
+      <View style={[styles.ambientGlowTop, { backgroundColor: cardTint }]} />
+      <View style={styles.ambientGlowBottom} />
 
-        {lottieSource ? (
-          <LottieView
-            source={lottieSource}
-            autoPlay
-            loop
-            style={styles.lottie}
-          />
-        ) : imageSource ? (
-          <Image
-            source={imageSource}
-            style={styles.image}
-            resizeMode="contain"
-          />
-        ) : null}
-      </Animated.View>
-
-      {/* ── Bottom content area ── */}
-      <View style={styles.contentArea}>
-
-        <Animated.View entering={FadeIn.delay(200).duration(500)} style={styles.dotsRow}>
-          {Array.from({ length: TOTAL_SLIDES }).map((_, i) => (
-            <AnimatedDot key={i} active={i === currentIndex} />
-          ))}
-        </Animated.View>
-
-        <Animated.Text
-          entering={FadeInDown.delay(250).duration(500).springify()}
-          style={styles.title}
-        >
-          {title}
-        </Animated.Text>
-
-        <Animated.Text
-          entering={FadeInDown.delay(350).duration(500).springify()}
-          style={styles.description}
-        >
-          {description}
-        </Animated.Text>
-
-        <View style={{ flex: 1 }} />
-
+      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+        {/* 2. Global Header Area */}
         <Animated.View
-          entering={FadeInUp.delay(400).duration(500).springify()}
-          style={styles.buttonWrapper}
+          entering={FadeInDown.duration(400)}
+          style={styles.header}
         >
-          <TouchableOpacity style={styles.button} onPress={onPress} activeOpacity={0.85}>
-            <Text style={styles.buttonLabel}>{buttonLabel}</Text>
-          </TouchableOpacity>
+          <View style={styles.brandChip}>
+            <Image
+              source={require("../../assets/appLogo.png")}
+              style={styles.brandIcon}
+              resizeMode="cover"
+            />
+            <Text style={styles.brandText}>FORGE</Text>
+          </View>
+
+          {currentIndex < totalSlides - 1 ? (
+            <TouchableOpacity
+              onPress={() => {
+                haptics.soft();
+                onSkip?.();
+              }}
+              style={styles.skipButton}
+              activeOpacity={0.6}
+            >
+              <Text style={styles.skipText}>Skip</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.skipPlaceholder} />
+          )}
         </Animated.View>
 
-      </View>
-    </SafeAreaView>
+        {/* 3. Hero Illustration Area */}
+        <View style={styles.illustrationContainer}>
+          {lottieSource && (
+            <Animated.View entering={FadeIn.delay(100).duration(400)}>
+              <LottieView
+                source={lottieSource}
+                autoPlay
+                loop
+                style={styles.heroLottie}
+              />
+            </Animated.View>
+          )}
+        </View>
+
+        {/* 4. Content & Controls Area */}
+        <Animated.View
+          entering={FadeInUp.delay(150).duration(400)}
+          style={styles.bottomContent}
+        >
+          <View style={styles.textContainer}>
+            <Text style={styles.heroTitle}>{title}</Text>
+            <Text style={styles.heroDescription}>{description}</Text>
+          </View>
+
+          <View style={styles.progressRow}>
+            {Array.from({ length: totalSlides }).map((_, index) => (
+              <ProgressDot key={index} active={index === currentIndex} />
+            ))}
+          </View>
+
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={() => {
+              haptics.medium();
+              onPress?.();
+            }}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.primaryButtonText}>{buttonLabel}</Text>
+          </TouchableOpacity>
+
+          {footerHint && (
+            <Animated.Text
+              entering={FadeIn.delay(200).duration(300)}
+              style={styles.footerHint}
+            >
+              {footerHint}
+            </Animated.Text>
+          )}
+        </Animated.View>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.colors.background || "#FFFFFF",
   },
-
-  /* illustration */
-  illustrationArea: {
-    width: "100%",
-    height: height * 0.52,
-    borderBottomLeftRadius: 40,
-    borderBottomRightRadius: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
+  safeArea: {
+    flex: 1,
+    justifyContent: "space-between",
   },
-  lottie: {
-    width: width * 0.82,
-    height: width * 0.82,
-  },
-  image: {
-    width: width * 0.78,
-    height: width * 0.78,
-  },
-
-  /* skip */
-  skipBtn: {
+  ambientGlowTop: {
     position: "absolute",
-    top: 16,
-    right: 22,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
+    top: -50,
+    right: -50,
+    width: width * 0.8,
+    height: width * 0.8,
+    borderRadius: width * 0.4,
+    opacity: 0.08, // Kept very subtle
+    filter: [{ blur: 60 }], // If supported in your RN version, otherwise rely on opacity
+  },
+  ambientGlowBottom: {
+    position: "absolute",
+    bottom: -50,
+    left: -50,
+    width: width * 0.7,
+    height: width * 0.7,
+    borderRadius: width * 0.35,
+    backgroundColor: theme.colors.secondary || "#FF4B63",
+    opacity: 0.05,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+    paddingTop: 12,
+  },
+  brandChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  brandIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+  },
+  brandText: {
+    fontSize: 14,
+    fontWeight: "800",
+    letterSpacing: 1.5,
+    color: theme.colors.text || "#1E293B",
+  },
+  skipButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.08)",
+    backgroundColor: theme.colors.surfaceMuted || "#F1F5F9",
   },
   skipText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: "#444",
-    letterSpacing: 0.3,
+    fontWeight: "700",
+    color: theme.colors.textSecondary || "#64748B",
   },
-
-  /* content */
-  contentArea: {
+  skipPlaceholder: {
+    width: 60,
+  },
+  illustrationContainer: {
     flex: 1,
+    justifyContent: "center",
     alignItems: "center",
-    paddingTop: 28,
+  },
+  heroLottie: {
+    width: width * 0.85, // Made significantly larger so it feels like a true hero image
+    height: width * 0.85,
+  },
+  bottomContent: {
     paddingHorizontal: 32,
     paddingBottom: 24,
   },
-
-  /* dots */
-  dotsRow: {
-    flexDirection: "row",
+  textContainer: {
     alignItems: "center",
-    gap: 7,
-    marginBottom: 28,
+    marginBottom: 32,
   },
-  dot: {
+  heroTitle: {
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: "900",
+    color: theme.colors.text || "#1E293B",
+    textAlign: "center",
+    letterSpacing: -0.5,
+    marginBottom: 12,
+  },
+  heroDescription: {
+    fontSize: 15,
+    lineHeight: 24,
+    color: theme.colors.textSecondary || "#64748B",
+    textAlign: "center",
+    maxWidth: "90%",
+  },
+  progressRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 6,
+    marginBottom: 24,
+  },
+  progressDot: {
     height: DOT_HEIGHT,
     borderRadius: DOT_HEIGHT / 2,
+    backgroundColor: theme.colors.secondary || "#FF4B63",
   },
-
-  /* text */
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#111111",
-    textAlign: "center",
-    marginBottom: 14,
-    letterSpacing: -0.4,
-    lineHeight: 32,
-  },
-  description: {
-    fontSize: 14.5,
-    color: "#666666",
-    textAlign: "center",
-    lineHeight: 24,
-    letterSpacing: 0.1,
-    maxWidth: 300,
-  },
-
-  /* button */
-  buttonWrapper: {
+  primaryButton: {
     width: "100%",
+    borderRadius: 16,
+    backgroundColor: theme.colors.secondary || "#FF4B63",
     alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 18,
+    shadowColor: theme.colors.secondary || "#FF4B63",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 6,
   },
-  button: {
-    backgroundColor: "#F7C8E0",
-    paddingVertical: 17,
-    borderRadius: 50,
-    width: "80%",
-    alignItems: "center",
-    shadowColor: "#e87cad",
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 5,
-  },
-  buttonLabel: {
-    color: "#2C2C2C",
+  primaryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
     fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  footerHint: {
+    marginTop: 16,
+    textAlign: "center",
+    color: theme.colors.textSecondary || "#94A3B8",
     fontSize: 13,
-    letterSpacing: 1.5,
+    fontWeight: "500",
   },
 });
-
