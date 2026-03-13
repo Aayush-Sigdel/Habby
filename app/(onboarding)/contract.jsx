@@ -100,7 +100,7 @@ export default function ContractScreen() {
   const handleContinue = () => {
     if (!hasSignature) return;
     haptics.medium();
-    router.push("/(onboarding)/auth");
+    router.push("/(onboarding)/paywall");
   };
 
   return (

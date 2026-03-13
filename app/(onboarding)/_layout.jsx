@@ -16,7 +16,6 @@ export default function OnboardingLayout() {
       <Stack.Screen name="habitGoal" />
       <Stack.Screen name="focusGoal" />
       <Stack.Screen name="contract" />
-      <Stack.Screen name="auth" options={{ animation: "slide_from_right", animationDuration: 300 }} />
       <Stack.Screen name="paywall" options={{ animation: "fade", animationDuration: 400 }} />
     </Stack>
   );

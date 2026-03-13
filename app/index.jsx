@@ -1,9 +1,9 @@
 import { Redirect } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
-import { useAuth } from "../contexts/AuthContext";
+import { useSubscription } from "../contexts/SubscriptionContext";
 
 const index = () => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isProActive, loading } = useSubscription();
 
   if (loading) {
     return (
@@ -13,10 +13,7 @@ const index = () => {
     );
   }
 
-  if (isAuthenticated) {
-    return <Redirect href="/(main)/home" />;
-  }
-
+  if (isProActive) return <Redirect href="/(main)/home" />;
   return <Redirect href="/(onboarding)/welcome" />;
 };
 

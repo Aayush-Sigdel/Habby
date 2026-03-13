@@ -112,20 +112,6 @@ export default function WelcomeScreen() {
         >
           <Text style={styles.primaryButtonText}>Get Started</Text>
         </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          onPress={() => {
-            haptics.soft();
-            router.replace("/(main)/home");
-          }}
-          activeOpacity={0.6}
-        >
-          <Text style={styles.secondaryText}>
-            Just browsing?{" "}
-            <Text style={styles.secondaryTextBold}>Skip setup</Text>
-          </Text>
-        </TouchableOpacity>
       </Animated.View>
     </View>
   );

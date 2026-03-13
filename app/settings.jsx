@@ -20,12 +20,11 @@ import {
   Info,
   ChevronRight,
   Circle,
-  LogOut,
+  RefreshCcw,
   Crown,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../contexts/AppContext";
-import { useAuth } from "../contexts/AuthContext";
 import { useSubscription } from "../contexts/SubscriptionContext";
 import theme from "../constants/theme";
 import LottieView from "lottie-react-native";
@@ -36,8 +35,7 @@ import { haptics } from "../utils/haptics";
 // ==========================================
 export default function SettingsPage() {
   const router = useRouter();
-  const { signOut, user } = useAuth();
-  const { isProActive } = useSubscription();
+  const { isProActive, appUserId, restorePurchases } = useSubscription();
   const {
     focusPreferences,
     setFocusPreferences,
@@ -86,22 +84,17 @@ export default function SettingsPage() {
     }));
   };
 
-  const handleSignOut = () => {
-    Alert.alert(
-      "Sign Out",
-      "Are you sure you want to sign out?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Sign Out",
-          style: "destructive",
-          onPress: async () => {
-            await signOut();
-            router.replace("/");
-          },
-        },
-      ]
-    );
+  const handleRestoreSubscription = async () => {
+    try {
+      const active = await restorePurchases();
+      if (active) {
+        Alert.alert("Restored", "Your subscription is active now.");
+      } else {
+        Alert.alert("Nothing to restore", "No active purchases were found.");
+      }
+    } catch (error) {
+      Alert.alert("Restore failed", error?.message || "Please try again.");
+    }
   };
 
   return (
@@ -165,6 +158,7 @@ export default function SettingsPage() {
           />
         </View>
 
+        {/* ── Home ── */}
         <Text style={styles.sectionTitle}>Home</Text>
         <View style={styles.card}>
           <View style={styles.homeSelectorIntro}>
@@ -246,19 +240,20 @@ export default function SettingsPage() {
               <Crown size={18} color={theme.colors.primary} strokeWidth={2} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>{user?.email ?? "Not signed in"}</Text>
+              <Text style={styles.settingLabel}>{appUserId ?? "Anonymous user"}</Text>
               <Text style={styles.settingSubtitle}>
                 {isProActive ? "Pro subscriber" : "Free plan"}
               </Text>
             </View>
           </View>
           <Divider />
-          <TouchableOpacity style={styles.settingRow} onPress={handleSignOut} activeOpacity={0.6}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.dangerBg }]}>
-              <LogOut size={18} color={theme.colors.danger} strokeWidth={2} />
+          <TouchableOpacity style={styles.settingRow} onPress={handleRestoreSubscription} activeOpacity={0.6}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.primaryBg }]}>
+              <RefreshCcw size={18} color={theme.colors.primary} strokeWidth={2} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>Sign Out</Text>
+              <Text style={styles.settingLabel}>Restore Purchases</Text>
+              <Text style={styles.settingSubtitle}>Use this after reinstalling the app.</Text>
             </View>
             <ChevronRight size={18} color={theme.colors.border} />
           </TouchableOpacity>
