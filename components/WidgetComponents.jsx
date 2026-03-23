@@ -35,6 +35,7 @@ import {
   Bell,
   ChevronUp,
   ChevronDown,
+  Check,
 } from "lucide-react-native";
 import theme from "../constants/theme";
 
@@ -64,18 +65,20 @@ const resolveIcon = (iconName) => ICON_MAP[iconName] || List;
 
 const TaskRow = ({ task, onToggle, onPress }) => (
   <Pressable style={styles.taskRow} onPress={() => onPress(task)}>
-    <Pressable onPress={() => onToggle(task.id)} hitSlop={8}>
+    <Pressable onPress={() => onToggle(task.id)} hitSlop={8} style={styles.taskRowCheckWrap}>
       {task.completed ? (
-        <CheckCircle2 color={theme.colors.dark.textPrimary} size={19} />
+        <View style={styles.taskRowCheckActive}>
+          <Check color={theme.colors.surface} size={12} strokeWidth={4} />
+        </View>
       ) : (
-        <Circle color={theme.colors.dark.textHint} size={19} />
+        <View style={styles.taskRowCheckInactive} />
       )}
     </Pressable>
     <Text
       style={[styles.taskRowTitle, task.completed && styles.taskRowCompleted]}
       numberOfLines={2}
     >
-      {task.title}
+      {task.title.toUpperCase()}
     </Text>
   </Pressable>
 );
@@ -105,12 +108,10 @@ export const WidgetCard = ({
   const renderRightActions = () => (
     <View style={styles.swipeActions}>
       <Pressable style={styles.editAction} onPress={handleEdit}>
-        <Edit2 color={theme.colors.dark.textSecondary} size={17} />
-        <Text style={styles.actionLabel}>Edit</Text>
+        <Edit2 color={theme.colors.surface} size={18} strokeWidth={3} />
       </Pressable>
       <Pressable style={styles.deleteAction} onPress={() => onDeleteWidget?.(widget.id)}>
-        <Trash2 color={theme.colors.dark.textMuted} size={17} />
-        <Text style={styles.actionLabel}>Delete</Text>
+        <Trash2 color={theme.colors.surface} size={18} strokeWidth={3} />
       </Pressable>
     </View>
   );
@@ -127,9 +128,9 @@ export const WidgetCard = ({
         <View style={styles.cardHeader}>
           <View style={styles.cardHeaderLeft}>
             <View style={styles.iconBox}>
-              <WidgetIcon size={15} color={theme.colors.dark.iconMuted} strokeWidth={1.8} />
+              <WidgetIcon size={18} color={theme.colors.textPrimary} strokeWidth={2.5} />
             </View>
-            <Text style={styles.cardTitle}>{widget.title}</Text>
+            <Text style={styles.cardTitle}>{widget.title.toUpperCase()}</Text>
           </View>
 
           {isListWidget && (
@@ -138,7 +139,7 @@ export const WidgetCard = ({
               onPress={() => onAddTask(widget.id)}
               hitSlop={10}
             >
-              <Plus color={theme.colors.dark.iconMuted} size={17} strokeWidth={2} />
+              <Plus color={theme.colors.textPrimary} size={18} strokeWidth={3} />
             </Pressable>
           )}
         </View>
@@ -166,14 +167,14 @@ export const WidgetCard = ({
           <View style={styles.noteBody}>
             <TextInput
               style={styles.noteInput}
-              placeholder={widget.placeholder || "Write something..."}
-              placeholderTextColor={theme.colors.dark.textHint}
+              placeholder={(widget.placeholder || "Write something...").toUpperCase()}
+              placeholderTextColor={theme.colors.textSecondary}
               value={widget.content}
               onChangeText={(text) => onUpdateNote(widget.id, text)}
               multiline
               textAlignVertical="top"
             />
-            <Edit2 color={theme.colors.dark.textHint} size={13} style={styles.noteEditIcon} />
+            <Edit2 color={theme.colors.textSecondary} size={14} strokeWidth={2.5} style={styles.noteEditIcon} />
           </View>
         )}
       </View>
@@ -206,7 +207,7 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
     setAmPm(task?.reminder?.ampm || "AM");
   }, [task?.id]);
 
-  const snapPoints = useMemo(() => ["72%"], []);
+  const snapPoints = useMemo(() => ["75%"], []);
 
   const renderBackdrop = useCallback(
     (props) => (
@@ -249,16 +250,16 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
     >
       <BottomSheetView style={styles.sheetContent}>
         {/* Header */}
-        <Text style={styles.sheetTitle}>Task Details</Text>
+        <Text style={styles.sheetTitle}>TASK DETAILS</Text>
 
         {/* Title Input */}
-        <Text style={styles.sheetFieldLabel}>Title</Text>
+        <Text style={styles.sheetFieldLabel}>TITLE</Text>
         <TextInput
           style={styles.sheetInput}
           value={title}
           onChangeText={setTitle}
-          placeholder="Task name"
-          placeholderTextColor={theme.colors.dark.textHint}
+          placeholder="TASK NAME"
+          placeholderTextColor={theme.colors.textSecondary}
           autoCapitalize="sentences"
         />
 
@@ -272,25 +273,25 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
               ]}
             >
               <Bell
-                size={14}
+                size={16}
                 color={
                   reminderEnabled
-                    ? theme.colors.white
-                    : theme.colors.dark.textSecondary
+                    ? theme.colors.surface
+                    : theme.colors.textPrimary
                 }
-                strokeWidth={2}
+                strokeWidth={3}
               />
             </View>
-            <Text style={styles.reminderToggleLabel}>Reminder</Text>
+            <Text style={styles.reminderToggleLabel}>REMINDER</Text>
           </View>
           <Switch
             value={reminderEnabled}
             onValueChange={setReminderEnabled}
             trackColor={{
-              false: theme.colors.dark.trackInactive,
-              true: theme.colors.dark.trackActive,
+              false: theme.colors.surfaceMuted,
+              true: theme.colors.textPrimary,
             }}
-            thumbColor={theme.colors.white}
+            thumbColor={theme.colors.surface}
           />
         </View>
 
@@ -303,14 +304,14 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
                 style={styles.timeArrow}
                 onPress={() => setHour((h) => (h % 12) + 1)}
               >
-                <ChevronUp size={20} color={theme.colors.dark.textSecondary} />
+                <ChevronUp size={20} color={theme.colors.textPrimary} strokeWidth={3} />
               </Pressable>
               <Text style={styles.timeVal}>{String(hour).padStart(2, "0")}</Text>
               <Pressable
                 style={styles.timeArrow}
                 onPress={() => setHour((h) => (h === 1 ? 12 : h - 1))}
               >
-                <ChevronDown size={20} color={theme.colors.dark.textSecondary} />
+                <ChevronDown size={20} color={theme.colors.textPrimary} strokeWidth={3} />
               </Pressable>
             </View>
 
@@ -322,7 +323,7 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
                 style={styles.timeArrow}
                 onPress={() => setMinute((m) => (m + 5) % 60)}
               >
-                <ChevronUp size={20} color={theme.colors.dark.textSecondary} />
+                <ChevronUp size={20} color={theme.colors.textPrimary} strokeWidth={3} />
               </Pressable>
               <Text style={styles.timeVal}>
                 {String(minute).padStart(2, "0")}
@@ -331,7 +332,7 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
                 style={styles.timeArrow}
                 onPress={() => setMinute((m) => (m - 5 + 60) % 60)}
               >
-                <ChevronDown size={20} color={theme.colors.dark.textSecondary} />
+                <ChevronDown size={20} color={theme.colors.textPrimary} strokeWidth={3} />
               </Pressable>
             </View>
 
@@ -345,15 +346,17 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
           </View>
         )}
 
+        <View style={{ flex: 1 }} />
+
         {/* Save */}
         <TouchableOpacity style={styles.sheetSaveBtn} onPress={handleSave}>
-          <Text style={styles.sheetSaveBtnText}>Save Changes</Text>
+          <Text style={styles.sheetSaveBtnText}>SAVE CHANGES</Text>
         </TouchableOpacity>
 
         {/* Delete */}
         <TouchableOpacity style={styles.sheetDeleteBtn} onPress={handleDelete}>
-          <Trash2 size={15} color={theme.colors.danger} />
-          <Text style={styles.sheetDeleteBtnText}>Delete Task</Text>
+          <Trash2 size={16} color={theme.colors.danger} strokeWidth={3} />
+          <Text style={styles.sheetDeleteBtnText}>DELETE TASK</Text>
         </TouchableOpacity>
       </BottomSheetView>
     </BottomSheetModal>
@@ -365,29 +368,25 @@ const styles = StyleSheet.create({
   swipeActions: {
     flexDirection: "row",
     alignItems: "stretch",
-    marginBottom: 14,
+    marginBottom: 12,
     marginLeft: 10,
-    borderRadius: 20,
+    borderRadius: 14,
     overflow: "hidden",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
   editAction: {
-    backgroundColor: theme.colors.dark.surface,
+    backgroundColor: theme.colors.textPrimary,
     justifyContent: "center",
     alignItems: "center",
     width: 64,
-    gap: 4,
   },
   deleteAction: {
-    backgroundColor: theme.colors.dark.surfaceElevated,
+    backgroundColor: theme.colors.danger,
     justifyContent: "center",
     alignItems: "center",
     width: 64,
-    gap: 4,
-  },
-  actionLabel: {
-    color: theme.colors.dark.textPrimary,
-    fontSize: 11,
-    fontWeight: "700",
   },
 
   /* ---- Widget Card ---- */
@@ -395,10 +394,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
+    paddingVertical: 16,
+    marginBottom: 12,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
   cardHeader: {
     flexDirection: "row",
@@ -408,82 +408,110 @@ const styles = StyleSheet.create({
   cardHeaderLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     flex: 1,
   },
   iconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
     justifyContent: "center",
     alignItems: "center",
   },
   cardTitle: {
-    color: theme.colors.dark.textBright,
-    fontSize: 14,
-    fontWeight: "600",
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
     flexShrink: 1,
+    letterSpacing: 0.5,
   },
   addButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
     justifyContent: "center",
     alignItems: "center",
   },
 
   /* ---- List Widget ---- */
   listDivider: {
-    height: 1,
-    backgroundColor: theme.colors.dark.divider,
-    marginTop: 12,
-    marginBottom: 4,
+    height: 2.5,
+    backgroundColor: theme.colors.textPrimary,
+    opacity: 0.1,
+    marginTop: 16,
+    marginBottom: 8,
   },
   listBody: {},
   taskRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 10,
+    paddingVertical: 12,
+  },
+  taskRowCheckWrap: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  taskRowCheckInactive: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+  },
+  taskRowCheckActive: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: theme.colors.textPrimary,
+    alignItems: "center",
+    justifyContent: "center",
   },
   taskRowTitle: {
-    color: theme.colors.dark.textBright,
-    fontSize: 15,
-    fontWeight: "500",
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "800",
     flex: 1,
+    letterSpacing: 0.5,
   },
   taskRowCompleted: {
-    color: theme.colors.dark.textHint,
+    color: theme.colors.textSecondary,
     textDecorationLine: "line-through",
   },
   taskDivider: {
-    height: 1,
-    backgroundColor: theme.colors.dark.borderLight,
+    height: 2.5,
+    backgroundColor: theme.colors.textPrimary,
+    opacity: 0.1,
     marginLeft: 34,
   },
 
   /* ---- Note Widget ---- */
   noteBody: {
-    marginTop: 10,
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderRadius: 10,
-    padding: 12,
-    minHeight: 78,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
+    marginTop: 16,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderRadius: 12,
+    padding: 16,
+    minHeight: 100,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
   noteInput: {
-    color: theme.colors.dark.textSecondary,
-    fontSize: 13,
-    lineHeight: 20,
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 22,
     flex: 1,
-    paddingRight: 18,
+    paddingRight: 20,
+    letterSpacing: 0.5,
   },
   noteEditIcon: {
     position: "absolute",
@@ -493,147 +521,164 @@ const styles = StyleSheet.create({
 
   /* ---- Task Bottom Sheet ---- */
   sheetBg: {
-    backgroundColor: theme.colors.dark.background,
+    backgroundColor: theme.colors.background,
+    borderRadius: 24,
   },
   sheetHandle: {
-    backgroundColor: theme.colors.dark.textHint,
-    width: 40,
+    backgroundColor: theme.colors.textPrimary,
+    width: 48,
+    height: 6,
+    borderRadius: 3,
   },
   sheetContent: {
     flex: 1,
     paddingHorizontal: 24,
-    paddingTop: 4,
-    paddingBottom: 36,
+    paddingTop: 12,
+    paddingBottom: 40,
   },
   sheetTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: theme.colors.dark.textBright,
+    fontSize: 24,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
     textAlign: "center",
-    marginBottom: 20,
+    marginBottom: 24,
+    letterSpacing: 1,
   },
   sheetFieldLabel: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: theme.colors.dark.textSecondary,
-    letterSpacing: 0.8,
+    fontSize: 13,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 1,
     marginBottom: 8,
-    textTransform: "uppercase",
   },
   sheetInput: {
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 14,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    color: theme.colors.dark.textBright,
-    fontSize: 15,
-    fontWeight: "500",
-    marginBottom: 20,
+    paddingVertical: 16,
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
+    marginBottom: 24,
   },
   reminderToggleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 14,
+    backgroundColor: theme.colors.surfaceMuted,
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    marginBottom: 20,
   },
   reminderToggleLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
   },
   reminderIconBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
     justifyContent: "center",
     alignItems: "center",
   },
   reminderIconBoxActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.textPrimary,
   },
   reminderToggleLabel: {
-    color: theme.colors.dark.textBright,
+    color: theme.colors.textPrimary,
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "900",
+    letterSpacing: 0.5,
   },
   timePickerBox: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
-    padding: 16,
-    gap: 8,
-    marginBottom: 20,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 14,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    padding: 20,
+    gap: 12,
+    marginBottom: 24,
   },
   timeCol: {
     alignItems: "center",
     gap: 6,
   },
   timeArrow: {
-    padding: 4,
+    padding: 6,
   },
   timeVal: {
-    fontSize: 30,
-    fontWeight: "700",
-    color: theme.colors.dark.textBright,
-    minWidth: 48,
+    fontSize: 36,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    minWidth: 56,
     textAlign: "center",
   },
   timeSep: {
-    fontSize: 30,
-    fontWeight: "700",
-    color: theme.colors.dark.textSecondary,
+    fontSize: 36,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
     marginBottom: 4,
   },
   ampmBtn: {
-    backgroundColor: theme.colors.dark.background,
+    backgroundColor: theme.colors.textPrimary,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 10,
-    marginLeft: 4,
+    marginLeft: 8,
+    transform: [{ rotate: "2deg" }],
   },
   ampmText: {
-    color: theme.colors.dark.textBright,
-    fontWeight: "700",
+    color: theme.colors.surface,
+    fontWeight: "900",
     fontSize: 14,
   },
   sheetSaveBtn: {
     backgroundColor: theme.colors.primary,
     borderRadius: 14,
-    paddingVertical: 15,
+    paddingVertical: 16,
     alignItems: "center",
-    marginTop: 4,
-    marginBottom: 10,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    marginBottom: 16,
   },
   sheetSaveBtnText: {
-    color: theme.colors.white,
-    fontWeight: "700",
-    fontSize: 15,
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 16,
+    letterSpacing: 1,
   },
   sheetDeleteBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
+    paddingVertical: 16,
     borderRadius: 14,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
   sheetDeleteBtnText: {
     color: theme.colors.danger,
-    fontWeight: "600",
-    fontSize: 15,
+    fontWeight: "900",
+    fontSize: 14,
+    letterSpacing: 1,
   },
 });

@@ -12,7 +12,7 @@ export default function Slide3() {
       cardTint={theme.colors.accentBg}
       lottieSource={require("../../assets/animations/trophy.json")}
       title="See your progress"
-      description="Journal wins and review what works."
+      description="Track wins and review what works."
       buttonLabel="Personalize"
       onPress={() => router.push("/(onboarding)/q1")}
     />

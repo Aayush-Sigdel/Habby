@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions, Text } from "react-native";
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -13,16 +13,15 @@ import Animated, {
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BookOpen, House, Timer, ListChecks } from "lucide-react-native";
+import { BookOpen, House, Timer, ListChecks, Target } from "lucide-react-native";
 import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
 
-// Export so screens can use for bottom padding
-export const NAVBAR_HEIGHT = 64;
-export const NAVBAR_BOTTOM_OFFSET = 20; // min gap from screen edge
-export const NAVBAR_TOTAL_SPACE = NAVBAR_HEIGHT + NAVBAR_BOTTOM_OFFSET + 20; // approx safe padding
+export const NAVBAR_HEIGHT = 70;
+export const NAVBAR_BOTTOM_OFFSET = 20;
+export const NAVBAR_TOTAL_SPACE = NAVBAR_HEIGHT + NAVBAR_BOTTOM_OFFSET + 20;
 
-const PILL_INSET = 5;
+const PILL_INSET = 6;
 const SPRING_CONFIG = { damping: 16, stiffness: 160, mass: 0.8 };
 const BOUNCE_SPRING = { damping: 8, stiffness: 280, mass: 0.6 };
 
@@ -30,21 +29,30 @@ const getIcon = (routeName) => {
   switch (routeName) {
     case "focus":
       return Timer;
-    case "habbit":
+    case "habits":
+      return Target;
+    case "tasks":
       return ListChecks;
-    case "journal":
-      return BookOpen;
     default:
       return House;
   }
 };
 
-// ==========================================
-// TAB BUTTON COMPONENT
-// ==========================================
+const getLabel = (routeName) => {
+  switch (routeName) {
+    case "focus":
+      return "FOCUS";
+    case "habits":
+      return "HABITS";
+    case "tasks":
+      return "TASKS";
+    default:
+      return "HOME";
+  }
+};
+
 const TabButton = ({
   routeName,
-  label,
   isFocused,
   onPress,
   indicatorPosition,
@@ -56,24 +64,16 @@ const TabButton = ({
   const bounce = useSharedValue(1);
   const wiggle = useSharedValue(0);
 
-  // Dynamically calculate progress based on the pill's real-time position
   const progress = useDerivedValue(() => {
     if (tabWidth === 0) return isFocused ? 1 : 0;
-
-    // Calculate where the pill would be if centered on this tab (clamped to bar)
     const pw = tabWidth + pillExtra;
     const tabCenter = index * tabWidth + tabWidth / 2;
     const barW = tabWidth * routes_length;
     const thisTargetX = Math.max(PILL_INSET, Math.min(tabCenter - pw / 2, barW - pw - PILL_INSET));
-
-    // Calculate distance between the indicator and this tab's target
     const distanceX = Math.abs(indicatorPosition.value - thisTargetX);
-
-    // Convert distance into a 0 to 1 progress (1 = perfectly centered, 0 = far away)
     return interpolate(distanceX, [0, tabWidth], [1, 0], Extrapolation.CLAMP);
   });
 
-  // Shift content horizontally to stay centered with the pill on edge tabs
   const contentShift = useDerivedValue(() => {
     if (tabWidth === 0) return 0;
     const pw = tabWidth + pillExtra;
@@ -88,13 +88,13 @@ const TabButton = ({
   useEffect(() => {
     if (isFocused) {
       bounce.value = withSequence(
-        withTiming(0.75, { duration: 60, easing: Easing.out(Easing.quad) }),
+        withTiming(0.8, { duration: 60, easing: Easing.out(Easing.quad) }),
         withSpring(1, BOUNCE_SPRING),
       );
       wiggle.value = withSequence(
-        withTiming(-12, { duration: 70, easing: Easing.out(Easing.quad) }),
-        withTiming(10, { duration: 70, easing: Easing.inOut(Easing.quad) }),
-        withTiming(-6, { duration: 60, easing: Easing.inOut(Easing.quad) }),
+        withTiming(-8, { duration: 70, easing: Easing.out(Easing.quad) }),
+        withTiming(8, { duration: 70, easing: Easing.inOut(Easing.quad) }),
+        withTiming(-4, { duration: 60, easing: Easing.inOut(Easing.quad) }),
         withSpring(0, { damping: 12, stiffness: 200 }),
       );
     }
@@ -103,18 +103,9 @@ const TabButton = ({
   const iconStyle = useAnimatedStyle(() => ({
     transform: [
       { translateY: interpolate(progress.value, [0, 1], [0, -2]) },
-      { scale: bounce.value * interpolate(progress.value, [0, 1], [1, 1.12]) },
+      { scale: bounce.value * interpolate(progress.value, [0, 1], [1, 1.1]) },
       { rotate: `${wiggle.value}deg` },
     ],
-  }));
-
-  // Crossfade icon layers based on pill proximity, not isFocused state
-  const activeIconStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-  }));
-
-  const inactiveIconStyle = useAnimatedStyle(() => ({
-    opacity: 1 - progress.value,
   }));
 
   const labelWrapStyle = useAnimatedStyle(() => ({
@@ -123,7 +114,16 @@ const TabButton = ({
     marginLeft: interpolate(progress.value, [0, 1], [0, 6]),
   }));
 
+  const activeIconStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+  }));
+
+  const inactiveIconStyle = useAnimatedStyle(() => ({
+    opacity: 1 - progress.value,
+  }));
+
   const IconComponent = getIcon(routeName);
+  const label = getLabel(routeName);
 
   const contentStyle = useAnimatedStyle(() => ({
     flexDirection: 'row',
@@ -139,38 +139,35 @@ const TabButton = ({
       unstable_pressDelay={0}
     >
       <Animated.View style={contentStyle}>
-      <Animated.View style={iconStyle}>
-        <View style={styles.iconContainer}>
-          <Animated.View style={[styles.iconLayer, activeIconStyle]}>
-            <IconComponent
-              size={21}
-              color={theme.colors.white}
-              strokeWidth={2.4}
-            />
-          </Animated.View>
-          <Animated.View style={[styles.iconLayer, inactiveIconStyle]}>
-            <IconComponent
-              size={21}
-              color={theme.colors.dark.iconMuted}
-              strokeWidth={1.8}
-            />
-          </Animated.View>
-        </View>
-      </Animated.View>
+        <Animated.View style={iconStyle}>
+          <View style={styles.iconContainer}>
+            <Animated.View style={[styles.iconLayer, activeIconStyle]}>
+              <IconComponent
+                size={22}
+                color={theme.colors.surface}
+                strokeWidth={3}
+              />
+            </Animated.View>
+            <Animated.View style={[styles.iconLayer, inactiveIconStyle]}>
+              <IconComponent
+                size={22}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
+            </Animated.View>
+          </View>
+        </Animated.View>
 
-      <Animated.View style={[styles.labelWrap, labelWrapStyle]}>
-        <Animated.Text numberOfLines={1} style={styles.label}>
-          {label}
-        </Animated.Text>
-      </Animated.View>
+        <Animated.View style={[styles.labelWrap, labelWrapStyle]}>
+          <Animated.Text numberOfLines={1} style={styles.label}>
+            {label}
+          </Animated.Text>
+        </Animated.View>
       </Animated.View>
     </Pressable>
   );
 };
 
-// ==========================================
-// MAIN NAVBAR COMPONENT
-// ==========================================
 const MyNavBar = ({ state, descriptors, navigation }) => {
   const [barWidth, setBarWidth] = useState(0);
   const indicatorPosition = useSharedValue(0);
@@ -180,7 +177,7 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
 
   const routes = state.routes;
   const tabWidth = barWidth > 0 ? barWidth / routes.length : 0;
-  const PILL_EXTRA = 16;
+  const PILL_EXTRA = 12;
   const pillWidth = tabWidth + PILL_EXTRA;
 
   const triggerHaptic = useCallback(() => {
@@ -232,8 +229,8 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
     });
 
   const animatedPillStyle = useAnimatedStyle(() => {
-    const stretchY = interpolate(isDragging.value, [0, 1], [1, 1.08]);
-    const stretchW = interpolate(isDragging.value, [0, 1], [0, 8]);
+    const stretchY = interpolate(isDragging.value, [0, 1], [1, 1.05]);
+    const stretchW = interpolate(isDragging.value, [0, 1], [0, 10]);
 
     return {
       width: pillWidth + stretchW,
@@ -244,7 +241,6 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
     };
   });
 
-  // All hooks done — safe to conditionally render
   if (width > height) return null;
 
   return (
@@ -259,15 +255,11 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
           )}
 
           {routes.map((route, index) => {
-            const { options } = descriptors[route.key];
-            const label = options.tabBarLabel ?? options.title ?? route.name;
             const isFocused = state.index === index;
-
             return (
               <TabButton
                 key={route.key}
                 routeName={route.name}
-                label={label}
                 isFocused={isFocused}
                 index={index}
                 indicatorPosition={indicatorPosition}
@@ -289,25 +281,24 @@ export default MyNavBar;
 const styles = StyleSheet.create({
   shadowWrap: {
     position: "absolute",
-    left: 12,
-    right: 12,
-    // shadow for iOS
-    shadowColor: theme.colors.black,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.40,
-    shadowRadius: 24,
-    // elevation for Android
-    elevation: 20,
+    left: 16,
+    right: 16,
+    zIndex: 9999,
   },
   container: {
     height: NAVBAR_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.borderRadius.large,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
+    borderRadius: 20,
+    borderWidth: 4,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 8,
+    shadowColor: theme.colors.textPrimary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
   },
   tabItem: {
     flex: 1,
@@ -329,17 +320,17 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   label: {
-    color: theme.colors.white,
-    fontWeight: "700",
-    fontSize: 12.5,
-    letterSpacing: 0.2,
+    color: theme.colors.surface,
+    fontWeight: "900",
+    fontSize: 13,
+    letterSpacing: 0.5,
   },
   slidingPill: {
     position: "absolute",
-    backgroundColor: theme.colors.accent,
+    backgroundColor: theme.colors.textPrimary,
     top: PILL_INSET,
     bottom: PILL_INSET,
-    borderRadius: theme.borderRadius.large - PILL_INSET,
+    borderRadius: 14,
     left: 0,
     zIndex: 1,
   },

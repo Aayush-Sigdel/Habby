@@ -12,24 +12,26 @@ export function StreakWidget({ streakDays = 0, habitsDoneToday = 0, habitsTotalT
       style={{
         width: "match_parent",
         height: "match_parent",
-        backgroundColor: "#1F2937",
-        borderRadius: 18,
-        padding: 14,
+        backgroundColor: "#FFD700",
+        borderRadius: 16,
+        borderWidth: 4,
+        borderColor: "#000000",
+        padding: 16,
         justifyContent: "space-between",
       }}
       accessibilityLabel="Streak widget"
     >
       <TextWidget
         text="STREAK"
-        style={{ color: "#9CA3AF", fontSize: 11, letterSpacing: 1.1, fontWeight: "700" }}
+        style={{ color: "#000000", fontSize: 14, letterSpacing: 1.5, fontWeight: "900" }}
       />
 
       <TextWidget
-        text={`${streakDays} day${streakDays === 1 ? "" : "s"}`}
-        style={{ color: "#FFFFFF", fontSize: 24, fontWeight: "800" }}
+        text={`${streakDays} DAY${streakDays === 1 ? "" : "S"}`}
+        style={{ color: "#000000", fontSize: 26, fontWeight: "900" }}
       />
 
-      <TextWidget text={progressLabel} style={{ color: "#D1D5DB", fontSize: 12 }} />
+      <TextWidget text={progressLabel.toUpperCase()} style={{ color: "#000000", fontSize: 13, fontWeight: "800" }} />
     </FlexWidget>
   );
 }

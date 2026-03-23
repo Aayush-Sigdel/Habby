@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from "react";
-import { View, Text, StyleSheet, Pressable, ImageBackground, useWindowDimensions } from "react-native";
-import { Menu, MinusCircle, Pause, Play, PlusCircle } from "lucide-react-native";
+import { View, Text, StyleSheet, Pressable, ImageBackground, useWindowDimensions, StatusBar } from "react-native";
+import { Menu, Minus, Pause, Play, Plus, XSquare } from "lucide-react-native";
 import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
@@ -13,19 +13,17 @@ import Animated, {
 import { useAudioPlayer } from "expo-audio";
 import * as ScreenOrientation from "expo-screen-orientation";
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
-import AnimatedButton from "../../components/Button/Button";
 import * as Haptics from "expo-haptics";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SelectionBackgroundIcon } from "phosphor-react-native";
 import { useAppContext } from "../../contexts/AppContext";
 import theme from "../../constants/theme";
 
-const ITEM_HEIGHT = 48;
+const ITEM_HEIGHT = 64;
 
-// ── Animated progress dot ────────────────────────────────────────────────────
-const AnimatedDot = ({ index, filledColor, animatedFilledCount }) => {
+// ── Animated progress block (Brutalist dots) ─────────────────────────────────
+const AnimatedBlock = ({ index, filledColor, animatedFilledCount }) => {
   const animStyle = useAnimatedStyle(() => {
-    // fillLevel: 0 (empty) → 1 (fully filled) based on continuous count
     const fillLevel = interpolate(
       animatedFilledCount.value,
       [index, index + 1],
@@ -33,16 +31,18 @@ const AnimatedDot = ({ index, filledColor, animatedFilledCount }) => {
       Extrapolation.CLAMP,
     );
     return {
-      transform: [{ scale: interpolate(fillLevel, [0, 1], [0.5, 1]) }],
-      opacity: interpolate(fillLevel, [0, 1], [0.28, 1]),
-      backgroundColor: fillLevel > 0.5 ? filledColor : theme.colors.dark.textMuted,
+      backgroundColor: fillLevel > 0.5 ? filledColor : theme.colors.surfaceMuted,
+      transform: [{ scaleY: interpolate(fillLevel, [0, 1], [0.6, 1]) }],
+      borderWidth: 3,
+      borderColor: theme.colors.textPrimary,
     };
   });
-  return <Animated.View style={[styles.dot, animStyle]} />;
+  return <Animated.View style={[styles.blockDot, animStyle]} />;
 };
-const LIST_HEIGHT = 144;
+
+const LIST_HEIGHT = 192;
 const HALF_LIST = (LIST_HEIGHT - ITEM_HEIGHT) / 2;
-const LOOP_COUNT = 200; // Multiplies the array 200 times for infinite scroll
+const LOOP_COUNT = 200; 
 const FALLBACK_TASK = { id: "focus-fallback-custom", name: "Custom", focus: 25, break: 5 };
 
 const normaliseTask = (task) => {
@@ -51,14 +51,9 @@ const normaliseTask = (task) => {
 
   return {
     id: String(task?.id ?? FALLBACK_TASK.id),
-    name:
-      typeof task?.name === "string" && task.name.trim().length > 0
-        ? task.name
-        : FALLBACK_TASK.name,
+    name: typeof task?.name === "string" && task.name.trim().length > 0 ? task.name : FALLBACK_TASK.name,
     focus: Number.isFinite(focus) ? Math.max(1, Math.round(focus)) : FALLBACK_TASK.focus,
-    break: Number.isFinite(breakMinutes)
-      ? Math.max(1, Math.round(breakMinutes))
-      : FALLBACK_TASK.break,
+    break: Number.isFinite(breakMinutes) ? Math.max(1, Math.round(breakMinutes)) : FALLBACK_TASK.break,
   };
 };
 
@@ -70,62 +65,25 @@ const AnimatedTaskItem = ({ item, index, scrollY, onPress, textColor }) => {
   ];
 
   const animatedTextStyle = useAnimatedStyle(() => {
-    const scale = interpolate(
-      scrollY.value,
-      inputRange,
-      [0.7, 1.2, 0.7],
-      Extrapolation.CLAMP,
-    );
-    const opacity = interpolate(
-      scrollY.value,
-      inputRange,
-      [0.4, 1, 0.4],
-      Extrapolation.CLAMP,
-    );
+    const scale = interpolate(scrollY.value, inputRange, [0.8, 1.2, 0.8], Extrapolation.CLAMP);
+    const opacity = interpolate(scrollY.value, inputRange, [0.4, 1, 0.4], Extrapolation.CLAMP);
+    const isCenter = Math.abs(scrollY.value - index * ITEM_HEIGHT) < ITEM_HEIGHT / 2;
 
     return {
       transform: [{ scale }],
       opacity,
-    };
-  });
-
-  const animatedLineStyle = useAnimatedStyle(() => {
-    const width = interpolate(
-      scrollY.value,
-      inputRange,
-      [0, 40, 0],
-      Extrapolation.CLAMP,
-    );
-    const opacity = interpolate(
-      scrollY.value,
-      inputRange,
-      [0, 1, 0],
-      Extrapolation.CLAMP,
-    );
-
-    return {
-      width,
-      opacity,
-      height: 2,
-      backgroundColor: theme.colors.accent,
-      borderRadius: 2,
+      color: isCenter ? theme.colors.accent : textColor, // Use accent color for active item instead of solid background
     };
   });
 
   return (
     <Pressable style={styles.taskRow} onPress={() => onPress(index)}>
-      <Animated.View style={animatedLineStyle} />
-      <Animated.Text style={[styles.taskText, { color: textColor }, animatedTextStyle]}>
-        {item.name}
+      <Animated.Text style={[styles.taskText, animatedTextStyle]} numberOfLines={1}>
+        {item.name.toUpperCase()}
       </Animated.Text>
-      <Animated.View style={animatedLineStyle} />
     </Pressable>
   );
 };
-
-
-
-
 
 const FocusTimerLayout = () => {
   const router = useRouter();
@@ -146,12 +104,12 @@ const FocusTimerLayout = () => {
     markHabitDayDone,
   } = useAppContext();
 
-  // Dynamic colors: white on dark wallpaper overlay, brand colors on plain light bg
+  // For Brutalist style, we might ignore background if we want pure flat, but we'll support it if set.
   const hasBackground = !!selectedBackground?.source;
-  const textColor = hasBackground ? theme.colors.white : theme.colors.dark.textPrimary;
-  const textSecondaryColor = hasBackground ? "rgba(255,255,255,0.7)" : theme.colors.dark.textSecondary;
-  const textMutedColor = hasBackground ? "rgba(255,255,255,0.5)" : theme.colors.dark.textMuted;
-  const iconColor = hasBackground ? theme.colors.white : theme.colors.dark.textPrimary;
+  const baseBg = theme.colors.background;
+  const textColor = theme.colors.textPrimary;
+  const textMutedColor = theme.colors.textSecondary;
+  const iconColor = theme.colors.textPrimary;
 
   const safeFocusTasks = useMemo(() => {
     if (!Array.isArray(focusTasks) || focusTasks.length === 0) {
@@ -160,7 +118,6 @@ const FocusTimerLayout = () => {
     return focusTasks.map((task) => normaliseTask(task));
   }, [focusTasks]);
 
-  // Build infinite scroll list from shared context tasks
   const infiniteTasks = useMemo(
     () => Array(LOOP_COUNT).fill(safeFocusTasks).flat(),
     [safeFocusTasks],
@@ -180,7 +137,7 @@ const FocusTimerLayout = () => {
   const isBreakRef = useRef(false);
   const activeTaskRef = useRef(activeTask);
   const focusPrefsRef = useRef(focusPreferences);
-  const hasMountedTasksEffect = useRef(false); // guard: skip first run of focusTasks.length effect
+  const hasMountedTasksEffect = useRef(false);
 
   useEffect(() => { isBreakRef.current = isBreak; }, [isBreak]);
   useEffect(() => { activeTaskRef.current = activeTask; }, [activeTask]);
@@ -188,7 +145,6 @@ const FocusTimerLayout = () => {
   useEffect(() => { habitIdRef.current = habitId || null; }, [habitId]);
   useEffect(() => { timerRef.current = timer; }, [timer]);
 
-  // React to habit navigation params — focus is a persistent tab so we must use an effect
   useEffect(() => {
     if (!routineName && !targetMinutes) return;
 
@@ -223,7 +179,6 @@ const FocusTimerLayout = () => {
     }, 100);
   }, [routineName, targetMinutes]);
 
-  // Unlock landscape only on Focus page──────────
   useEffect(() => {
     ScreenOrientation.unlockAsync();
     return () => {
@@ -231,9 +186,7 @@ const FocusTimerLayout = () => {
     };
   }, []);
 
-  // ── Reset task list when routines are added/removed in Options ───────────────
   useEffect(() => {
-    // Skip on first mount — the routineName effect already positioned the list
     if (!hasMountedTasksEffect.current) {
       hasMountedTasksEffect.current = true;
       return;
@@ -255,7 +208,6 @@ const FocusTimerLayout = () => {
     }, 50);
   }, [safeFocusTasks.length]);
 
-  // Load beep sound player
   const beepPlayer = useAudioPlayer(require("../../assets/sounds/beep.wav"));
   const beepPlayerRef = useRef(beepPlayer);
   useEffect(() => { beepPlayerRef.current = beepPlayer; }, [beepPlayer]);
@@ -269,7 +221,6 @@ const FocusTimerLayout = () => {
   const flatListRef = useRef(null);
   const scrollY = useSharedValue(defaultIndex * ITEM_HEIGHT);
 
-  // ── Timer countdown ──────────────────────────────────────────────────────────
   useEffect(() => {
     let interval;
     if (isRunning) {
@@ -282,11 +233,8 @@ const FocusTimerLayout = () => {
           const inBreak = isBreakRef.current;
 
           if (!inBreak) {
-            // Focus session finished → transition to break
             if (prefs.soundEnabled) playBeep();
-            if (prefs.vibrationEnabled)
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            // ── Mark habit day done if launched from a habit ──
+            if (prefs.vibrationEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             if (habitIdRef.current) {
               runOnJS(markHabitDayDone)(habitIdRef.current);
             }
@@ -298,7 +246,6 @@ const FocusTimerLayout = () => {
             timerRef.current = breakSeconds;
             setTimer(breakSeconds);
           } else {
-            // Break finished → reset to focus
             if (prefs.soundEnabled) playBeep();
             clearTimer();
             isBreakRef.current = false;
@@ -334,6 +281,7 @@ const FocusTimerLayout = () => {
     } else if (!next) {
       updateTimerRunning(false);
     }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
   };
 
   const onResetPress = () => {
@@ -343,12 +291,12 @@ const FocusTimerLayout = () => {
     setIsRunning(false);
     clearTimer();
     setSessionResetKey((k) => k + 1);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
   const changeTask = (index) => {
     const newTask = infiniteTasks[index];
     if (!newTask) return;
-
     setCurrentIndex(index);
     setActiveTask(newTask);
     activeTaskRef.current = newTask;
@@ -365,12 +313,13 @@ const FocusTimerLayout = () => {
     const newTime = Math.max(60, current + amountInSeconds);
     if (newTime === current) return;
 
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
     if (activeTask.name !== "Custom") {
       const totalTasks = safeFocusTasks.length;
       const customIndexInBase = safeFocusTasks.findIndex((t) => t.name === "Custom");
       if (customIndexInBase !== -1) {
-        const currentLoopStart =
-          Math.floor(currentIndex / totalTasks) * totalTasks;
+        const currentLoopStart = Math.floor(currentIndex / totalTasks) * totalTasks;
         const targetIndex = currentLoopStart + customIndexInBase;
         flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true });
         setCurrentIndex(targetIndex);
@@ -382,29 +331,20 @@ const FocusTimerLayout = () => {
       }
     }
 
-    // Persist new focus minutes to the Custom task in context
     setFocusTasks((prev) => {
       const nextFocusMinutes = Math.max(1, Math.round(newTime / 60));
-
       if (!Array.isArray(prev) || prev.length === 0) {
         return [{ ...FALLBACK_TASK, id: "focus-custom", focus: nextFocusMinutes }];
       }
-
       let hasCustom = false;
       const updated = prev.map((t) => {
         if (t.name !== "Custom") return t;
         hasCustom = true;
         return { ...t, focus: nextFocusMinutes };
       });
-
       if (!hasCustom) {
-        updated.push({
-          ...FALLBACK_TASK,
-          id: "focus-custom",
-          focus: nextFocusMinutes,
-        });
+        updated.push({ ...FALLBACK_TASK, id: "focus-custom", focus: nextFocusMinutes });
       }
-
       return updated;
     });
 
@@ -442,45 +382,39 @@ const FocusTimerLayout = () => {
     }
   };
 
-  // ── Progress dots ────────────────────────────────────────────────────────────
   const totalDots = 6;
   const totalTime = isBreak ? activeTask.break * 60 : activeTask.focus * 60;
   const percentageRemaining = totalTime > 0 ? timer / totalTime : 0;
   const filledDotsCount = Math.ceil(percentageRemaining * totalDots);
   const dotFilledColor = isBreak ? theme.colors.success : theme.colors.accent;
 
-  // Shared value drives smooth dot animation
   const animatedFilledCount = useSharedValue(totalDots);
 
-  // Only animate dots while the timer is actively running
   useEffect(() => {
     if (isRunning) {
       animatedFilledCount.value = withTiming(filledDotsCount, { duration: 600 });
     }
-    // When not running (paused or +/- pressed): freeze — do nothing
   }, [filledDotsCount, isRunning]);
 
-  // Snap to full (6) when a new session begins: task change, break toggle, or explicit reset
   useEffect(() => {
     animatedFilledCount.value = totalDots;
   }, [activeTask, isBreak, sessionResetKey]);
 
-  // ── Shared sub-components ────────────────────────────────────────────────────
   const headerIcons = (
     <View style={styles.header}>
-      <Pressable style={styles.iconButton} onPress={() => router.push("/(focus)/background")}>
-        <SelectionBackgroundIcon color={iconColor} size={22} />
+      <Pressable style={styles.brutalistIconButton} onPress={() => router.push("/(focus)/background")}>
+        <SelectionBackgroundIcon color={iconColor} size={24} weight="bold" />
       </Pressable>
-      <Pressable style={styles.iconButton} onPress={() => router.push("/(focus)/options")}>
-        <Menu color={iconColor} size={22} />
+      <Pressable style={styles.brutalistIconButton} onPress={() => router.push("/settings")}>
+        <Menu color={iconColor} size={24} strokeWidth={3} />
       </Pressable>
     </View>
   );
 
-  const progressDots = (
-    <View style={styles.dotsContainer}>
+  const progressBlocks = (
+    <View style={styles.blocksContainer}>
       {Array.from({ length: totalDots }).map((_, i) => (
-        <AnimatedDot
+        <AnimatedBlock
           key={i}
           index={i}
           filledColor={dotFilledColor}
@@ -492,8 +426,8 @@ const FocusTimerLayout = () => {
 
   const taskPicker = isBreak ? (
     <View style={styles.breakLabelContainer}>
-      <Text style={styles.breakLabel}>☕  Take a rest</Text>
-      <Text style={[styles.breakSubLabel, { color: textMutedColor }]}>{activeTask.name}</Text>
+      <Text style={styles.breakLabel}>SYSTEM PAUSED</Text>
+      <Text style={[styles.breakSubLabel, { color: textMutedColor }]}>{activeTask.name.toUpperCase()}</Text>
     </View>
   ) : (
     <View style={styles.taskSelectorContainer}>
@@ -519,159 +453,148 @@ const FocusTimerLayout = () => {
           <AnimatedTaskItem item={item} index={index} scrollY={scrollY} onPress={onTaskPress} textColor={textColor} />
         )}
       />
+      {/* Targeting brackets for selector */}
+      <View style={styles.selectorBrackets} pointerEvents="none">
+        <View style={[styles.bracketLine, styles.bracketTopLeft]} />
+        <View style={[styles.bracketLine, styles.bracketBottomLeft]} />
+      </View>
     </View>
   );
 
-  // ── LANDSCAPE layout ─────────────────────────────────────────────────────────
-  if (isLandscape) {
-    const landscapeContent = (
-      <ScreenWrapper style={{ backgroundColor: selectedBackground?.source ? "transparent" : undefined }}>
-        {/* thin top bar */}
-        <View style={styles.lsHeader}>
-          <Pressable style={styles.iconButton} onPress={() => router.push("/(focus)/background")}>
-            <SelectionBackgroundIcon color={iconColor} size={20} />
-          </Pressable>
-          <View style={styles.lsTitleRow}>
-            <Text style={[styles.lsTitle, { color: textColor }, isBreak && styles.breakTitleText]}>
-              {isBreak ? "Break" : "Focus"} Timer
-            </Text>
-            {progressDots}
-          </View>
-          <Pressable style={styles.iconButton} onPress={() => router.push("/(focus)/options")}>
-            <Menu color={iconColor} size={20} />
-          </Pressable>
-        </View>
-
-        {/* body: left = task picker · right = giant timer */}
-        <View style={styles.lsBody}>
-          {/* LEFT — task selector */}
-          <View style={styles.lsLeft}>
-            {taskPicker}
-          </View>
-
-          {/* DIVIDER */}
-          <View style={styles.lsDivider} />
-
-          {/* RIGHT — huge timer */}
-          <View style={styles.lsRight}>
-            <Text style={[styles.lsTimerDisplay, { color: textColor }, isBreak && styles.breakTimerText]}>
-              {formatTime(timer)}
-            </Text>
-          </View>
-        </View>
-
-        {/* DOCK — floating pill at bottom */}
-        <View style={styles.lsDock}>
-          <Pressable
-            style={[styles.dockIconBtn, (isRunning || isBreak) && styles.dockBtnDisabled]}
-            onPress={isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)}
-          >
-            <MinusCircle color={iconColor} size={22} strokeWidth={1.5} />
-          </Pressable>
-
-          <Pressable style={styles.dockMainBtn} onPress={onStartPress}>
-            {isRunning
-              ? <Pause color={theme.colors.white} size={22} />
-              : <Play color={theme.colors.white} size={22} />}
-            <Text style={styles.dockMainText}>
-              {isRunning ? "Pause" : isBreak ? "Start Break" : "Start"}
-            </Text>
-          </Pressable>
-
-          <Pressable style={styles.dockGhostBtn} onPress={onResetPress}>
-            <Text style={styles.dockGhostText}>{isBreak ? "Skip" : "Reset"}</Text>
-          </Pressable>
-
-          <Pressable
-            style={[styles.dockIconBtn, (isRunning || isBreak) && styles.dockBtnDisabled]}
-            onPress={isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)}
-          >
-            <PlusCircle color={iconColor} size={22} strokeWidth={1.5} />
-          </Pressable>
-        </View>
-      </ScreenWrapper>
-    );
-
-    if (selectedBackground?.source) {
-      return (
-        <ImageBackground source={selectedBackground.source} style={styles.backgroundImage} imageStyle={{ resizeMode: "cover" }}>
-          <View style={styles.backgroundOverlay} />
-          {landscapeContent}
-        </ImageBackground>
-      );
-    }
-    return landscapeContent;
-  }
-
-  // ── PORTRAIT layout ──────────────────────────────────────────────────────────
   const screenContent = (
-    <ScreenWrapper style={{ backgroundColor: selectedBackground?.source ? "transparent" : undefined }}>
+    <ScreenWrapper style={{ backgroundColor: baseBg }}>
+      <StatusBar barStyle="dark-content" />
       <View style={styles.content}>
         {headerIcons}
 
-        {/* Habit session indicator (shown when launched from a habit card) */}
         {habitId && habitTitle ? (
-          <View style={styles.habitPill}>
-            <View style={styles.habitPillDot} />
-            <Text style={styles.habitPillText}>
-              Habit · {decodeURIComponent(habitTitle)}
-            </Text>
+          <View style={styles.habitBadge}>
+            <Text style={styles.habitBadgeText}>HABIT LINKED: {decodeURIComponent(habitTitle).toUpperCase()}</Text>
           </View>
         ) : null}
 
-        {/* Title */}
         <View style={styles.titleContainer}>
-          <Text style={[styles.titleText, { color: textColor }, isBreak && styles.breakTitleText]}>
-            {isBreak ? "Break" : "Focus"}
+          <Text style={[styles.titleText, isBreak && styles.breakTitleText]}>
+            {isBreak ? "BREAK" : "FOCUS"}
           </Text>
-          <Text style={[styles.titleText, { color: textColor }, isBreak && styles.breakTitleText]}>Timer</Text>
+          <Text style={[styles.titleText, isBreak && styles.breakTitleText]}>MODE</Text>
         </View>
 
-        {progressDots}
+        {progressBlocks}
 
-        {/* Timer row */}
         <View style={styles.timerRow}>
-          <AnimatedButton
-            variant="iconOnly"
-            icon={<MinusCircle color={iconColor} size={32} strokeWidth={1.5} />}
+          <Pressable 
+            style={[styles.adjustBtn, (isRunning || isBreak) && styles.adjustBtnDisabled]} 
             onPress={isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)}
-            style={{ opacity: isRunning || isBreak ? 0.3 : 1 }}
-          />
-          <Text style={[styles.timerDisplay, { color: textColor }]}>{formatTime(timer)}</Text>
-          <AnimatedButton
-            variant="iconOnly"
-            icon={<PlusCircle color={iconColor} size={32} strokeWidth={1.5} />}
+          >
+            <Minus color={iconColor} size={32} strokeWidth={4} />
+          </Pressable>
+          <Text style={styles.timerDisplay}>{formatTime(timer)}</Text>
+          <Pressable 
+            style={[styles.adjustBtn, (isRunning || isBreak) && styles.adjustBtnDisabled]} 
             onPress={isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)}
-            style={{ opacity: isRunning || isBreak ? 0.3 : 1 }}
-          />
+          >
+            <Plus color={iconColor} size={32} strokeWidth={4} />
+          </Pressable>
         </View>
 
         {taskPicker}
 
-        {/* Action buttons */}
         <View style={styles.actionContainer}>
-          <AnimatedButton
-            title={isRunning ? "pause" : isBreak ? "start break" : "start"}
-            icon={isRunning ? <Pause color={theme.colors.white} size={20} /> : <Play color={theme.colors.white} size={20} />}
+          <Pressable 
+            style={[styles.mainActionBtn, isBreak ? { backgroundColor: theme.colors.success } : {}]} 
             onPress={onStartPress}
-          />
-          <View style={styles.resetWrapper}>
-            <AnimatedButton
-              title={isBreak ? "skip break" : "reset"}
-              onPress={onResetPress}
-              variant="ghost"
-              style={styles.resetButton}
-              textStyle={[styles.resetText, { color: textSecondaryColor }]}
-            />
-            <View style={styles.dashRow}>
-              {Array.from({ length: 8 }).map((_, i) => <View key={i} style={[styles.dash, { backgroundColor: textSecondaryColor }]} />)}
-            </View>
-          </View>
+          >
+            {isRunning ? (
+              <Pause color={theme.colors.surface} size={28} strokeWidth={3} />
+            ) : (
+              <Play color={theme.colors.surface} size={28} strokeWidth={3} />
+            )}
+            <Text style={styles.mainActionText}>
+              {isRunning ? "PAUSE" : isBreak ? "REST" : "START"}
+            </Text>
+          </Pressable>
+
+          {(isRunning || isBreak || timer < activeTask.focus * 60) && (
+            <Pressable style={styles.resetBtn} onPress={onResetPress}>
+              <XSquare color={theme.colors.textPrimary} size={18} strokeWidth={3} />
+              <Text style={styles.resetBtnText}>{isBreak ? "SKIP BREAK" : "ABORT"}</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </ScreenWrapper>
   );
 
+  if (isLandscape) {
+    // Landscape logic mapping to Brutalist styles
+    return (
+      <ScreenWrapper style={{ backgroundColor: baseBg }}>
+        <StatusBar hidden={true} />
+        <View style={styles.lsContainer}>
+          <View style={styles.lsHeader}>
+            <Pressable style={styles.brutalistIconButtonSmall} onPress={() => router.push("/(focus)/background")}>
+              <SelectionBackgroundIcon color={iconColor} size={20} weight="bold" />
+            </Pressable>
+            <View style={styles.lsTitleRow}>
+              <Text style={[styles.lsTitle, isBreak && styles.breakTitleText]}>
+                {isBreak ? "BREAK" : "FOCUS"} MODE
+              </Text>
+              {progressBlocks}
+            </View>
+            <Pressable style={styles.brutalistIconButtonSmall} onPress={() => router.push("/settings")}>
+              <Menu color={iconColor} size={20} strokeWidth={3} />
+            </Pressable>
+          </View>
+
+          <View style={styles.lsBody}>
+            <View style={styles.lsLeft}>
+              {taskPicker}
+            </View>
+            <View style={styles.lsDivider} />
+            <View style={styles.lsRight}>
+              <Text style={[styles.lsTimerDisplay, isBreak && styles.breakTimerText]}>
+                {formatTime(timer)}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.lsDock}>
+            <Pressable
+              style={[styles.dockIconBtn, (isRunning || isBreak) && styles.dockBtnDisabled]}
+              onPress={isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)}
+            >
+              <Minus color={iconColor} size={24} strokeWidth={4} />
+            </Pressable>
+
+            <Pressable style={styles.dockMainBtn} onPress={onStartPress}>
+              {isRunning
+                ? <Pause color={theme.colors.surface} size={24} strokeWidth={3} />
+                : <Play color={theme.colors.surface} size={24} strokeWidth={3} />}
+              <Text style={styles.dockMainText}>
+                {isRunning ? "PAUSE" : isBreak ? "REST" : "START"}
+              </Text>
+            </Pressable>
+
+            {(isRunning || isBreak || timer < activeTask.focus * 60) && (
+              <Pressable style={styles.dockGhostBtn} onPress={onResetPress}>
+                <Text style={styles.dockGhostText}>{isBreak ? "SKIP" : "ABORT"}</Text>
+              </Pressable>
+            )}
+
+            <Pressable
+              style={[styles.dockIconBtn, (isRunning || isBreak) && styles.dockBtnDisabled]}
+              onPress={isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)}
+            >
+              <Plus color={iconColor} size={24} strokeWidth={4} />
+            </Pressable>
+          </View>
+        </View>
+      </ScreenWrapper>
+    );
+  }
+
+  // Portrait with bg check
   if (selectedBackground?.source) {
     return (
       <ImageBackground source={selectedBackground.source} style={styles.backgroundImage} imageStyle={{ resizeMode: "cover" }}>
@@ -686,186 +609,305 @@ const FocusTimerLayout = () => {
 export default FocusTimerLayout;
 
 const styles = StyleSheet.create({
-  // ── Shared ───────────────────────────────────────────────────────────────────
   backgroundImage: { flex: 1 },
   backgroundOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: "rgba(255,255,255,0.85)",
   },
 
-  // ── Portrait ─────────────────────────────────────────────────────────────────
-  content: { flex: 1, paddingHorizontal: 24, gap: 32, paddingBottom: 100 },
-  habitPill: {
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(63,193,201,0.12)",
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: "rgba(63,193,201,0.28)",
-    marginTop: -20,
-  },
-  habitPillDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#3FC1C9" },
-  habitPillText: { fontSize: 11, fontWeight: "700", color: "#3FC1C9", letterSpacing: 0.3 },
+  content: { flex: 1, paddingHorizontal: 20, gap: 16, paddingBottom: 40, paddingTop: 12 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  iconButton: { padding: 8 },
-  titleContainer: { alignItems: "center" },
-  titleText: {
-    fontSize: 48,
+  brutalistIconButton: {
+    width: 44,
+    height: 44,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  
+  habitBadge: {
+    alignSelf: "center",
+    backgroundColor: theme.colors.primary,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    transform: [{ rotate: "-1deg" }],
+  },
+  habitBadgeText: {
+    fontSize: 11,
     fontWeight: "800",
-    color: theme.colors.dark.textPrimary,
-    lineHeight: 52,
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
+  },
+
+  titleContainer: { alignItems: "center", marginTop: 4 },
+  titleText: {
+    fontSize: 42,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    lineHeight: 42,
     letterSpacing: -1,
+    textTransform: "uppercase",
   },
   breakTitleText: { color: theme.colors.success },
-  dotsContainer: {
+
+  blocksContainer: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: 10,
+    gap: 6,
+    height: 20,
   },
-  dot: { width: 12, height: 12, borderRadius: 6 },
+  blockDot: { 
+    width: 18, 
+    height: 18, 
+    borderRadius: 4,
+  },
+
   timerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
+    marginTop: 4,
   },
+  adjustBtn: {
+    width: 52,
+    height: 52,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  adjustBtnDisabled: { opacity: 0.3 },
   timerDisplay: {
-    fontSize: 72,
-    fontWeight: "bold",
-    color: theme.colors.dark.textPrimary,
+    fontSize: 64,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
     fontVariant: ["tabular-nums"],
     letterSpacing: -2,
   },
-  taskSelectorContainer: { height: LIST_HEIGHT, justifyContent: "center" },
+
+  taskSelectorContainer: { 
+    height: LIST_HEIGHT, 
+    justifyContent: "center",
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
   breakLabelContainer: {
     height: LIST_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.success,
+    borderBottomWidth: 4,
+    borderRadius: 12,
+    borderStyle: "dashed",
     gap: 8,
   },
-  breakLabel: { color: theme.colors.success, fontSize: 22, fontWeight: "700", letterSpacing: 0.5 },
-  breakSubLabel: { color: theme.colors.dark.textMuted, fontSize: 15, fontWeight: "500" },
+  breakLabel: { color: theme.colors.success, fontSize: 22, fontWeight: "900", letterSpacing: 0.5 },
+  breakSubLabel: { color: theme.colors.textPrimary, fontSize: 14, fontWeight: "800", letterSpacing: 0.5 },
+  
   taskRow: {
     height: ITEM_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 16,
+    paddingHorizontal: 16,
   },
-  taskText: { fontSize: 24, color: theme.colors.dark.textPrimary, fontWeight: "600" },
-  actionContainer: { alignItems: "center", gap: 16 },
-  resetText: { color: theme.colors.dark.textSecondary, fontSize: 16, fontWeight: "500" },
-  resetWrapper: { alignItems: "center" },
-  dashRow: { flexDirection: "row", gap: 4, marginTop: 6 },
-  dash: { width: 4, height: 2, backgroundColor: theme.colors.dark.textSecondary },
+  taskText: { 
+    fontSize: 20, 
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
+  selectorBrackets: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  bracketLine: {
+    position: 'absolute',
+    backgroundColor: theme.colors.textPrimary,
+    opacity: 0.1,
+  },
+  bracketTopLeft: { top: '35%', left: 24, right: 24, height: 2, borderRadius: 1 },
+  bracketBottomLeft: { bottom: '35%', left: 24, right: 24, height: 2, borderRadius: 1 },
+
+  actionContainer: { 
+    alignItems: "stretch", 
+    gap: 12, 
+    marginTop: 12 
+  },
+  mainActionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.accent,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    borderRadius: 16,
+    paddingVertical: 16,
+    gap: 8,
+  },
+  mainActionText: {
+    color: theme.colors.surface,
+    fontSize: 22,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  resetBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+    borderRadius: 12,
+    paddingVertical: 12,
+    gap: 6,
+    marginHorizontal: 40,
+  },
+  resetBtnText: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+  },
 
   // ── Landscape ────────────────────────────────────────────────────────────────
+  lsContainer: { flex: 1, padding: 12, gap: 12 },
   lsHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 4,
+  },
+  brutalistIconButtonSmall: {
+    width: 36,
+    height: 36,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 3,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   lsTitleRow: {
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
   lsTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: theme.colors.dark.textPrimary,
-    letterSpacing: -0.5,
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
   },
   lsBody: {
     flex: 1,
     flexDirection: "row",
     alignItems: "stretch",
-    paddingHorizontal: 12,
-    paddingBottom: 4,
+    gap: 20,
   },
   lsLeft: {
-    flex: 4,
+    flex: 1,
     justifyContent: "center",
-    alignItems: "center",
   },
   lsDivider: {
-    width: 1,
-    backgroundColor: theme.colors.dark.surface,
-    marginHorizontal: 16,
-    alignSelf: "stretch",
+    width: 2,
+    backgroundColor: theme.colors.textPrimary,
+    borderRadius: 1,
   },
   lsRight: {
-    flex: 6,
+    flex: 1.5,
     justifyContent: "center",
     alignItems: "center",
   },
   lsTimerDisplay: {
-    fontSize: 120,
+    fontSize: 96,
     fontWeight: "900",
-    color: theme.colors.dark.textPrimary,
+    color: theme.colors.textPrimary,
     fontVariant: ["tabular-nums"],
-    letterSpacing: -6,
+    letterSpacing: -4,
     includeFontPadding: false,
   },
-  breakTimerText: { color: theme.colors.success },
   // Dock bar at the bottom in landscape
   lsDock: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
-    marginHorizontal: 24,
-    marginBottom: 12,
-    backgroundColor: theme.colors.dark.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
+    gap: 12,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
     paddingVertical: 10,
     paddingHorizontal: 20,
+    alignSelf: "center",
   },
   dockIconBtn: {
-    padding: 10,
-    borderRadius: 16,
-    backgroundColor: theme.colors.dark.surfaceElevated,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 3,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  dockBtnDisabled: { opacity: 0.25 },
   dockMainBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    justifyContent: "center",
     backgroundColor: theme.colors.accent,
     paddingVertical: 10,
     paddingHorizontal: 24,
-    borderRadius: 18,
-    marginHorizontal: 6,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+    gap: 8,
   },
   dockMainText: {
-    color: theme.colors.white,
-    fontWeight: "800",
-    fontSize: 15,
+    color: theme.colors.surface,
+    fontWeight: "900",
+    fontSize: 16,
+    letterSpacing: 0.5,
   },
   dockGhostBtn: {
     paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 18,
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 3,
   },
   dockGhostText: {
-    color: theme.colors.dark.textSecondary,
-    fontWeight: "700",
+    color: theme.colors.textPrimary,
+    fontWeight: "800",
     fontSize: 14,
+    letterSpacing: 0.5,
   },
 });

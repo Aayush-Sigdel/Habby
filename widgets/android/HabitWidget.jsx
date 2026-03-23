@@ -15,27 +15,29 @@ export function HabitWidget({
         width: "match_parent",
         height: "match_parent",
         backgroundColor: "#FFFFFF",
-        borderRadius: 18,
-        padding: 14,
+        borderRadius: 16,
+        borderWidth: 4,
+        borderColor: "#000000",
+        padding: 16,
         justifyContent: "space-between",
       }}
       accessibilityLabel="Habit widget"
     >
       <TextWidget
-        text="HABBIT"
-        style={{ color: "#6B7280", fontSize: 11, letterSpacing: 1.1, fontWeight: "700" }}
+        text="HABIT"
+        style={{ color: "#000000", fontSize: 14, letterSpacing: 1.5, fontWeight: "900" }}
       />
 
       <TextWidget
-        text={nextHabitTitle}
+        text={nextHabitTitle.toUpperCase()}
         maxLines={2}
         truncate="END"
-        style={{ color: "#111827", fontSize: 16, fontWeight: "700" }}
+        style={{ color: "#000000", fontSize: 18, fontWeight: "900" }}
       />
 
       <TextWidget
-        text={`${habitsDoneToday}/${habitsTotalToday || 0} completed`}
-        style={{ color: "#374151", fontSize: 12 }}
+        text={`${habitsDoneToday}/${habitsTotalToday || 0} COMPLETED`}
+        style={{ color: "#000000", fontSize: 13, fontWeight: "800" }}
       />
     </FlexWidget>
   );

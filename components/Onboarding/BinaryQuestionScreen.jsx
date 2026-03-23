@@ -6,14 +6,14 @@ import { haptics } from "../../utils/haptics";
 
 const OPTION_CONFIG = {
   yes: {
-    label: "Yes",
+    label: "YES",
     emoji: "✓",
-    backgroundColor: theme.colors.primaryBg,
+    backgroundColor: theme.colors.primary,
   },
   no: {
-    label: "No",
-    emoji: "○",
-    backgroundColor: theme.colors.warningBg,
+    label: "NO",
+    emoji: "X",
+    backgroundColor: theme.colors.danger,
   },
 };
 
@@ -25,7 +25,7 @@ export default function BinaryQuestionScreen({
   lottieSource,
   lottieBg,
   onNext,
-  nextLabel = "Continue",
+  nextLabel = "CONTINUE",
   yesLabel,
   noLabel,
 }) {
@@ -49,7 +49,7 @@ export default function BinaryQuestionScreen({
       onNext={() => onNext?.(selected)}
     >
       <View style={styles.list}>
-        {(["yes", "no"]).map((value) => {
+        {["yes", "no"].map((value) => {
           const active = selected === value;
           const config = OPTION_CONFIG[value];
 
@@ -58,20 +58,34 @@ export default function BinaryQuestionScreen({
               key={value}
               style={[
                 styles.optionCard,
-                { backgroundColor: active ? theme.colors.secondary : config.backgroundColor },
+                active ? { backgroundColor: config.backgroundColor } : {},
               ]}
               activeOpacity={0.82}
               onPress={() => handleSelect(value)}
             >
-              <View style={[styles.optionBadge, active && styles.optionBadgeActive]}>
-                <Text style={[styles.optionBadgeText, active && styles.optionBadgeTextActive]}>
+              <View
+                style={[styles.optionBadge, active && styles.optionBadgeActive]}
+              >
+                <Text
+                  style={[
+                    styles.optionBadgeText,
+                    active && styles.optionBadgeTextActive,
+                  ]}
+                >
                   {config.emoji}
                 </Text>
               </View>
 
               <View style={styles.optionCopy}>
-                <Text style={[styles.optionTitle, active && styles.optionTitleActive]}>
-                  {value === "yes" ? yesLabel || config.label : noLabel || config.label}
+                <Text
+                  style={[
+                    styles.optionTitle,
+                    active && styles.optionTitleActive,
+                  ]}
+                >
+                  {value === "yes"
+                    ? (yesLabel || config.label).toUpperCase()
+                    : (noLabel || config.label).toUpperCase()}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -84,45 +98,50 @@ export default function BinaryQuestionScreen({
 
 const styles = StyleSheet.create({
   list: {
-    gap: 10,
+    gap: 12,
   },
   optionCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
   },
   optionBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
   },
   optionBadgeActive: {
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: theme.colors.textPrimary,
   },
   optionBadgeText: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: theme.colors.secondary,
+    fontSize: 16,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
   },
   optionBadgeTextActive: {
-    color: theme.colors.textInverse,
+    color: theme.colors.surface,
   },
   optionCopy: {
     flex: 1,
   },
   optionTitle: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: theme.colors.secondary,
+    fontSize: 14,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
   },
   optionTitleActive: {
-    color: theme.colors.textInverse,
+    color: theme.colors.textPrimary,
   },
 });

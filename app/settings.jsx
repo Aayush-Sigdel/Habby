@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   StyleSheet,
   View,
@@ -9,7 +9,20 @@ import {
   Platform,
   Alert,
   Switch,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Pressable
 } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  LinearTransition,
+} from "react-native-reanimated";
+import { Swipeable } from "react-native-gesture-handler";
 import {
   ArrowLeft,
   Volume2,
@@ -22,6 +35,11 @@ import {
   Circle,
   RefreshCcw,
   Crown,
+  Plus,
+  ChevronDown,
+  LayoutGrid,
+  Check,
+  ListChecks
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../contexts/AppContext";
@@ -30,13 +48,159 @@ import theme from "../constants/theme";
 import LottieView from "lottie-react-native";
 import { haptics } from "../utils/haptics";
 
-// ==========================================
-// SETTINGS PAGE
-// ==========================================
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const snappySpring = { damping: 20, stiffness: 250 };
+
+// --- Sub-components ---
+const TimeAdjuster = ({ title, value, onMinus, onPlus }) => {
+  const scaleMinus = useSharedValue(1);
+  const scalePlus = useSharedValue(1);
+
+  const animMinus = useAnimatedStyle(() => ({
+    transform: [{ scale: scaleMinus.value }],
+  }));
+  const animPlus = useAnimatedStyle(() => ({
+    transform: [{ scale: scalePlus.value }],
+  }));
+
+  return (
+    <View style={styles.timeRow}>
+      <Text style={styles.timeLabel}>{title.toUpperCase()}</Text>
+      <View style={styles.timeControls}>
+        <AnimatedPressable
+          style={[styles.timeButton, animMinus]}
+          onPress={onMinus}
+          onPressIn={() => (scaleMinus.value = withSpring(0.85, snappySpring))}
+          onPressOut={() => (scaleMinus.value = withSpring(1, snappySpring))}
+        >
+          <Text style={styles.timeButtonText}>−</Text>
+        </AnimatedPressable>
+
+        <Text style={styles.timeValue}>{value}M</Text>
+
+        <AnimatedPressable
+          style={[styles.timeButton, animPlus]}
+          onPress={onPlus}
+          onPressIn={() => (scalePlus.value = withSpring(0.85, snappySpring))}
+          onPressOut={() => (scalePlus.value = withSpring(1, snappySpring))}
+        >
+          <Text style={styles.timeButtonText}>+</Text>
+        </AnimatedPressable>
+      </View>
+    </View>
+  );
+};
+
+const TaskItem = ({ task, onToggle, onUpdate, onDelete }) => {
+  const rotate = useSharedValue(task.expanded ? 180 : 0);
+
+  React.useEffect(() => {
+    rotate.value = withSpring(task.expanded ? 180 : 0, {
+      damping: 20,
+      stiffness: 200,
+    });
+  }, [task.expanded]);
+
+  const arrowStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${rotate.value}deg` }],
+  }));
+
+  const renderRightActions = () => {
+    if (task.name === "Custom") return null;
+    return (
+      <View style={styles.swipeActionsContainer}>
+        <Pressable
+          style={styles.deleteSwipeBtn}
+          onPress={() => onDelete(task.id)}
+        >
+          <Trash2 color={theme.colors.surface} size={24} strokeWidth={3} />
+        </Pressable>
+      </View>
+    );
+  };
+
+  return (
+    <Swipeable renderRightActions={renderRightActions} overshootRight={false}>
+      <Animated.View
+        layout={LinearTransition.springify().damping(24).stiffness(200)}
+        style={styles.taskCard}
+      >
+        <Pressable style={styles.taskHeader} onPress={() => onToggle(task.id)}>
+          <View>
+            <Text style={styles.taskTitle}>{task.name.toUpperCase()}</Text>
+            <Text style={styles.taskSubtitle}>
+              {task.focus}M FOCUS • {task.break}M BREAK
+            </Text>
+          </View>
+          <Animated.View style={[styles.iconContainer, arrowStyle]}>
+            <ChevronDown color={theme.colors.textPrimary} size={24} strokeWidth={3} />
+          </Animated.View>
+        </Pressable>
+
+        {task.expanded && (
+          <Animated.View
+            entering={FadeIn.duration(200)}
+            exiting={FadeOut.duration(150)}
+            style={styles.taskDetails}
+          >
+            <TimeAdjuster
+              title="Focus Time"
+              value={task.focus}
+              onMinus={() => onUpdate(task.id, "focus", -1)}
+              onPlus={() => onUpdate(task.id, "focus", 1)}
+            />
+            <View style={styles.subDivider} />
+            <TimeAdjuster
+              title="Break Time"
+              value={task.break}
+              onMinus={() => onUpdate(task.id, "break", -1)}
+              onPlus={() => onUpdate(task.id, "break", 1)}
+            />
+          </Animated.View>
+        )}
+      </Animated.View>
+    </Swipeable>
+  );
+};
+
+const SettingRow = ({ icon: Icon, iconColor, iconBg, label, subtitle, value, onToggle, isStepper, onMinus, onPlus }) => (
+  <View style={styles.settingRow}>
+    <View style={[styles.settingIconWrap, { backgroundColor: iconBg }]}>
+      <Icon size={20} color={iconColor} strokeWidth={2.5} />
+    </View>
+    <View style={styles.settingContent}>
+      <Text style={styles.settingLabel}>{label.toUpperCase()}</Text>
+      {subtitle && <Text style={styles.settingSubtitle}>{subtitle.toUpperCase()}</Text>}
+    </View>
+    {isStepper ? (
+      <View style={styles.stepperWrap}>
+        <TouchableOpacity style={styles.stepperBtn} onPress={onMinus}>
+          <Text style={styles.stepperBtnText}>-</Text>
+        </TouchableOpacity>
+        <Text style={styles.stepperValue}>{value}</Text>
+        <TouchableOpacity style={styles.stepperBtn} onPress={onPlus}>
+          <Text style={styles.stepperBtnText}>+</Text>
+        </TouchableOpacity>
+      </View>
+    ) : (
+      <Switch
+        value={value}
+        onValueChange={onToggle}
+        trackColor={{ false: theme.colors.surfaceMuted, true: theme.colors.textPrimary }}
+        thumbColor={theme.colors.surface}
+      />
+    )}
+  </View>
+);
+
+const Divider = () => <View style={styles.divider} />;
+
 export default function SettingsPage() {
   const router = useRouter();
   const { isProActive, appUserId, restorePurchases } = useSubscription();
   const {
+    focusTasks,
+    setFocusTasks,
     focusPreferences,
     setFocusPreferences,
     homePreferences,
@@ -49,27 +213,38 @@ export default function SettingsPage() {
     () => widgets.filter((widget) => widget.type === "list"),
     [widgets],
   );
-  const selectedWidgetId =
-    listWidgets.find((widget) => widget.id === homePreferences.pinnedTaskWidgetId)?.id ||
-    listWidgets[0]?.id ||
-    null;
+  
+  // Convert old single ID to array if necessary, or use array
+  const pinnedWidgetIds = useMemo(() => {
+    if (Array.isArray(homePreferences.pinnedWidgetIds)) {
+      return homePreferences.pinnedWidgetIds;
+    }
+    if (homePreferences.pinnedTaskWidgetId) {
+      return [homePreferences.pinnedTaskWidgetId];
+    }
+    return listWidgets[0] ? [listWidgets[0].id] : [];
+  }, [homePreferences.pinnedWidgetIds, homePreferences.pinnedTaskWidgetId, listWidgets]);
 
   const updatePref = (key, value) => {
     setFocusPreferences((prev) => ({ ...prev, [key]: value }));
   };
 
+  const updateHomePref = (key, value) => {
+    setHomePreferences((prev) => ({ ...prev, [key]: value }));
+  };
+
   const handleClearData = () => {
     Alert.alert(
-      "Reset App Data",
-      "This will replace your current habits, tasks, widgets, journal entries, and preferences with the starter workspace. This action cannot be undone.",
+      "RESET APP DATA",
+      "This will replace your current habits, tasks, widgets, and preferences with the starter workspace. This action cannot be undone.",
       [
-        { text: "Cancel", style: "cancel" },
+        { text: "CANCEL", style: "cancel" },
         {
-          text: "Restore Starter Data",
+          text: "RESTORE",
           style: "destructive",
           onPress: async () => {
             await clearAllData();
-            Alert.alert("Done", "Starter data restored.");
+            Alert.alert("DONE", "Starter data restored.");
           },
         },
       ]
@@ -78,23 +253,107 @@ export default function SettingsPage() {
 
   const handleSelectWidget = (widgetId) => {
     haptics.selection();
-    setHomePreferences((prev) => ({
-      ...prev,
-      pinnedTaskWidgetId: widgetId,
-    }));
+    setHomePreferences((prev) => {
+      const currentPinned = Array.isArray(prev.pinnedWidgetIds) 
+        ? prev.pinnedWidgetIds 
+        : (prev.pinnedTaskWidgetId ? [prev.pinnedTaskWidgetId] : []);
+      
+      let nextPinned;
+      if (currentPinned.includes(widgetId)) {
+        // Unpin
+        nextPinned = currentPinned.filter(id => id !== widgetId);
+      } else {
+        // Pin (max 5)
+        if (currentPinned.length >= 5) {
+          Alert.alert("LIMIT REACHED", "You can pin a maximum of 5 widgets.");
+          return prev;
+        }
+        nextPinned = [...currentPinned, widgetId];
+      }
+
+      return {
+        ...prev,
+        pinnedWidgetIds: nextPinned,
+      };
+    });
   };
 
   const handleRestoreSubscription = async () => {
     try {
       const active = await restorePurchases();
       if (active) {
-        Alert.alert("Restored", "Your subscription is active now.");
+        Alert.alert("RESTORED", "Your subscription is active now.");
       } else {
-        Alert.alert("Nothing to restore", "No active purchases were found.");
+        Alert.alert("NOTHING TO RESTORE", "No active purchases were found.");
       }
     } catch (error) {
-      Alert.alert("Restore failed", error?.message || "Please try again.");
+      Alert.alert("RESTORE FAILED", error?.message || "Please try again.");
     }
+  };
+
+  // --- Focus Routines State ---
+  const [expandedIds, setExpandedIds] = useState(new Set());
+  const tasks = focusTasks
+    .filter((t) => t.name !== "Custom")
+    .map((t) => ({ ...t, expanded: expandedIds.has(t.id) }));
+
+  const [modalConfig, setModalConfig] = useState({
+    visible: false,
+    mode: "add",
+    taskId: null,
+  });
+  const [taskForm, setTaskForm] = useState({ name: "", focus: 25, break: 5 });
+
+  const toggleTaskExpansion = (id) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const updateTaskTime = (id, type, amount) => {
+    setFocusTasks((prev) =>
+      prev.map((task) =>
+        task.id === id
+          ? { ...task, [type]: Math.max(1, task[type] + amount) }
+          : task,
+      ),
+    );
+  };
+
+  const deleteTask = (id) => {
+    setFocusTasks((prev) => prev.filter((t) => t.id !== id || t.name === "Custom"));
+  };
+
+  const openAddModal = () => {
+    setTaskForm({ name: "", focus: 25, break: 5 });
+    setModalConfig({ visible: true, mode: "add", taskId: null });
+  };
+
+  const saveTask = () => {
+    if (!taskForm.name.trim()) return;
+
+    if (modalConfig.mode === "add") {
+      setFocusTasks((prev) => [
+        ...prev,
+        {
+          id: Date.now().toString(),
+          name: taskForm.name,
+          focus: taskForm.focus,
+          break: taskForm.break,
+        },
+      ]);
+    } else {
+      setFocusTasks((prev) =>
+        prev.map((t) =>
+          t.id === modalConfig.taskId
+            ? { ...t, name: taskForm.name, focus: taskForm.focus, break: taskForm.break }
+            : t,
+        ),
+      );
+    }
+    setModalConfig({ visible: false, mode: "add", taskId: null });
   };
 
   return (
@@ -103,87 +362,100 @@ export default function SettingsPage() {
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-          <ArrowLeft size={24} color={theme.colors.textPrimary} strokeWidth={2} />
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.8}>
+          <ArrowLeft size={24} color={theme.colors.textPrimary} strokeWidth={3} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Settings</Text>
-        <View style={{ width: 40 }} />
+        <Text style={styles.headerTitle}>SETTINGS</Text>
+        <View style={{ width: 44 }} />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 60 }}
-      >
-        {/* ── Focus Timer ── */}
-        <Text style={styles.sectionTitle}>Focus Timer</Text>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        
+        {/* ── ROUTINES ── */}
+        <Text style={styles.sectionTitle}>FOCUS ROUTINES</Text>
+        <View style={styles.sectionContainer}>
+          {tasks.length === 0 ? (
+            <View style={styles.emptyState}>
+              <View style={styles.emptyStateIcon}>
+                <Timer color={theme.colors.textPrimary} size={32} strokeWidth={2} />
+              </View>
+              <Text style={styles.emptyStateTitle}>NO ROUTINES</Text>
+              <Text style={styles.emptyStateSub}>ADD A ROUTINE TO START FOCUSING.</Text>
+            </View>
+          ) : (
+            tasks.map((task) => (
+              <TaskItem
+                key={task.id}
+                task={task}
+                onToggle={toggleTaskExpansion}
+                onUpdate={updateTaskTime}
+                onDelete={deleteTask}
+              />
+            ))
+          )}
+
+          <TouchableOpacity style={styles.addButton} onPress={openAddModal} activeOpacity={0.8}>
+            <Plus color={theme.colors.textPrimary} size={20} strokeWidth={3} />
+            <Text style={styles.addButtonText}>NEW ROUTINE</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* ── FOCUS PREFERENCES ── */}
+        <Text style={styles.sectionTitle}>FOCUS SETTINGS</Text>
         <View style={styles.card}>
           <SettingRow
             icon={Volume2}
-            iconColor={theme.colors.primary}
-            iconBg={theme.colors.primaryBg}
-            label="Sound"
-            subtitle="Play sound when timer ends"
+            iconColor={theme.colors.textPrimary}
+            iconBg={theme.colors.surfaceMuted}
+            label="SOUND"
+            subtitle="PLAY SOUND WHEN TIMER ENDS"
             value={focusPreferences.soundEnabled}
             onToggle={(v) => updatePref("soundEnabled", v)}
           />
           <Divider />
           <SettingRow
             icon={Vibrate}
-            iconColor={theme.colors.secondary}
-            iconBg={theme.colors.primaryBg}
-            label="Vibration"
-            subtitle="Vibrate when timer ends"
+            iconColor={theme.colors.textPrimary}
+            iconBg={theme.colors.surfaceMuted}
+            label="VIBRATION"
+            subtitle="VIBRATE WHEN TIMER ENDS"
             value={focusPreferences.vibrationEnabled}
             onToggle={(v) => updatePref("vibrationEnabled", v)}
           />
           <Divider />
           <SettingRow
             icon={Timer}
-            iconColor={theme.colors.accent}
-            iconBg={theme.colors.accentBg}
-            label="Auto-start Breaks"
-            subtitle="Automatically start break after focus"
+            iconColor={theme.colors.textPrimary}
+            iconBg={theme.colors.surfaceMuted}
+            label="AUTO-START BREAKS"
+            subtitle="START BREAK AFTER FOCUS"
             value={focusPreferences.autoStartBreaks}
             onToggle={(v) => updatePref("autoStartBreaks", v)}
           />
-          <Divider />
-          <SettingRow
-            icon={Clock}
-            iconColor={theme.colors.warning}
-            iconBg={theme.colors.warningBg}
-            label="Tick Sound"
-            subtitle="Soft tick while timer is running"
-            value={focusPreferences.tickSound}
-            onToggle={(v) => updatePref("tickSound", v)}
-          />
         </View>
 
-        {/* ── Home ── */}
-        <Text style={styles.sectionTitle}>Home</Text>
+        {/* ── DASHBOARD PREFERENCES ── */}
+        <Text style={styles.sectionTitle}>DASHBOARD CONFIG</Text>
         <View style={styles.card}>
           <View style={styles.homeSelectorIntro}>
-            <LottieView
-              source={require("../assets/animations/friends.json")}
-              autoPlay
-              loop
-              style={styles.homeSelectorAnimation}
-            />
+            <View style={styles.settingIconWrap}>
+              <LayoutGrid size={20} color={theme.colors.textPrimary} strokeWidth={2.5} />
+            </View>
             <View style={styles.homeSelectorCopy}>
-              <Text style={styles.settingLabel}>Pinned Task Widget</Text>
+              <Text style={styles.settingLabel}>PINNED WIDGETS</Text>
               <Text style={styles.settingSubtitle}>
-                Home will show one task widget by default. Choose which list appears there.
+                SELECT UP TO 5 LISTS TO SHOW ON HOME.
               </Text>
             </View>
           </View>
-
+          <Divider />
           {listWidgets.length === 0 ? (
             <View style={styles.homeSelectorEmpty}>
-              <Text style={styles.homeSelectorEmptyText}>No list widgets yet</Text>
-              <Text style={styles.settingSubtitle}>Create a task widget first to pin it on Home.</Text>
+              <Text style={styles.settingSubtitle}>NO LIST WIDGETS CREATED YET.</Text>
             </View>
           ) : (
             listWidgets.map((widget, index) => {
-              const isSelected = widget.id === selectedWidgetId;
+              const isSelected = pinnedWidgetIds.includes(widget.id);
               const total = widget.items?.length || 0;
               const pending = (widget.items || []).filter((item) => !item.completed).length;
 
@@ -196,18 +468,18 @@ export default function SettingsPage() {
                     onPress={() => handleSelectWidget(widget.id)}
                   >
                     <View style={styles.widgetOptionContent}>
-                      <Text style={styles.widgetOptionTitle}>{widget.title}</Text>
+                      <Text style={styles.widgetOptionTitle}>{widget.title.toUpperCase()}</Text>
                       <Text style={styles.widgetOptionMeta}>
-                        {pending} pending · {total} total
+                        {pending} PENDING · {total} TOTAL
                       </Text>
                     </View>
                     <View style={styles.widgetOptionCheck}>
                       {isSelected ? (
                         <View style={styles.widgetOptionCheckActive}>
-                          <Text style={styles.widgetOptionCheckMark}>✓</Text>
+                          <Check size={16} color={theme.colors.surface} strokeWidth={4} />
                         </View>
                       ) : (
-                        <Circle size={18} color={theme.colors.border} strokeWidth={2} />
+                        <View style={styles.widgetOptionCheckInactive} />
                       )}
                     </View>
                   </TouchableOpacity>
@@ -217,143 +489,182 @@ export default function SettingsPage() {
           )}
         </View>
 
-        {/* ── Data ── */}
-        <Text style={styles.sectionTitle}>Data</Text>
-        <View style={styles.card}>
-          <TouchableOpacity style={styles.settingRow} onPress={handleClearData} activeOpacity={0.6}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.dangerBg }]}>
-              <Trash2 size={18} color={theme.colors.danger} strokeWidth={2} />
-            </View>
-            <View style={styles.settingContent}>
-              <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>Reset App Data</Text>
-              <Text style={styles.settingSubtitle}>Restore fresh starter habits, tasks, journal entries, and preferences</Text>
-            </View>
-            <ChevronRight size={18} color={theme.colors.border} />
-          </TouchableOpacity>
-        </View>
-
-        {/* ── Account ── */}
-        <Text style={styles.sectionTitle}>Account</Text>
+        {/* ── ACCOUNT & SYSTEM ── */}
+        <Text style={styles.sectionTitle}>SYSTEM</Text>
         <View style={styles.card}>
           <View style={styles.settingRow}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.primaryBg }]}>
-              <Crown size={18} color={theme.colors.primary} strokeWidth={2} />
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.accent }]}>
+              <Crown size={20} color={theme.colors.surface} strokeWidth={3} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>{appUserId ?? "Anonymous user"}</Text>
+              <Text style={styles.settingLabel}>{appUserId ? "PRO ACCOUNT" : "ANONYMOUS"}</Text>
               <Text style={styles.settingSubtitle}>
-                {isProActive ? "Pro subscriber" : "Free plan"}
+                {isProActive ? "PRO SUBSCRIBER" : "FREE PLAN"}
               </Text>
             </View>
           </View>
           <Divider />
           <TouchableOpacity style={styles.settingRow} onPress={handleRestoreSubscription} activeOpacity={0.6}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.primaryBg }]}>
-              <RefreshCcw size={18} color={theme.colors.primary} strokeWidth={2} />
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.primary }]}>
+              <RefreshCcw size={20} color={theme.colors.textPrimary} strokeWidth={3} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>Restore Purchases</Text>
-              <Text style={styles.settingSubtitle}>Use this after reinstalling the app.</Text>
+              <Text style={styles.settingLabel}>RESTORE PURCHASES</Text>
+              <Text style={styles.settingSubtitle}>RECOVER PREVIOUS SUBSCRIPTION</Text>
             </View>
-            <ChevronRight size={18} color={theme.colors.border} />
+            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
           </TouchableOpacity>
-        </View>
-
-        {/* ── About ── */}
-        <Text style={styles.sectionTitle}>About</Text>
-        <View style={styles.card}>
-          <View style={styles.settingRow}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.successBg }]}>
-              <Info size={18} color={theme.colors.success} strokeWidth={2} />
+          <Divider />
+          <TouchableOpacity style={styles.settingRow} onPress={handleClearData} activeOpacity={0.6}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.danger }]}>
+              <Trash2 size={20} color={theme.colors.surface} strokeWidth={3} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>Version</Text>
-              <Text style={styles.settingSubtitle}>1.0.0</Text>
+              <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>FACTORY RESET</Text>
+              <Text style={styles.settingSubtitle}>ERASE ALL LOCAL DATA</Text>
+            </View>
+            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+          </TouchableOpacity>
+          <Divider />
+          <View style={styles.settingRow}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+              <Info size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>VERSION</Text>
+              <Text style={styles.settingSubtitle}>V1.0.0 CORE</Text>
             </View>
           </View>
         </View>
+
       </ScrollView>
+
+      {/* Routine Modal */}
+      <Modal transparent visible={modalConfig.visible} animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>
+              {modalConfig.mode === "add" ? "CREATE ROUTINE" : "EDIT ROUTINE"}
+            </Text>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="ROUTINE NAME"
+              placeholderTextColor={theme.colors.textSecondary}
+              value={taskForm.name}
+              onChangeText={(text) => setTaskForm({ ...taskForm, name: text })}
+              autoFocus={modalConfig.mode === "add"}
+            />
+
+            <View style={styles.modalTimeAdjusters}>
+              <TimeAdjuster
+                title="FOCUS DURATION"
+                value={taskForm.focus}
+                onMinus={() =>
+                  setTaskForm((prev) => ({
+                    ...prev,
+                    focus: Math.max(1, prev.focus - 1),
+                  }))
+                }
+                onPlus={() =>
+                  setTaskForm((prev) => ({ ...prev, focus: prev.focus + 1 }))
+                }
+              />
+              <View style={styles.subDivider} />
+              <TimeAdjuster
+                title="BREAK DURATION"
+                value={taskForm.break}
+                onMinus={() =>
+                  setTaskForm((prev) => ({
+                    ...prev,
+                    break: Math.max(1, prev.break - 1),
+                  }))
+                }
+                onPlus={() =>
+                  setTaskForm((prev) => ({ ...prev, break: prev.break + 1 }))
+                }
+              />
+            </View>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                onPress={() => setModalConfig({ ...modalConfig, visible: false })}
+                style={styles.cancelButton}
+              >
+                <Text style={styles.cancelButtonText}>CANCEL</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity onPress={saveTask} style={styles.saveButton}>
+                <Text style={styles.saveButtonText}>
+                  {modalConfig.mode === "add" ? "CREATE" : "SAVE"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
     </View>
   );
 }
 
-// ==========================================
-// SUB-COMPONENTS
-// ==========================================
-const SettingRow = ({ icon: Icon, iconColor, iconBg, label, subtitle, value, onToggle }) => (
-  <View style={styles.settingRow}>
-    <View style={[styles.settingIconWrap, { backgroundColor: iconBg }]}>
-      <Icon size={18} color={iconColor} strokeWidth={2} />
-    </View>
-    <View style={styles.settingContent}>
-      <Text style={styles.settingLabel}>{label}</Text>
-      {subtitle && <Text style={styles.settingSubtitle}>{subtitle}</Text>}
-    </View>
-    <Switch
-      value={value}
-      onValueChange={onToggle}
-      trackColor={{ false: theme.colors.trackInactive, true: theme.colors.trackActive }}
-      thumbColor={theme.colors.white}
-      ios_backgroundColor={theme.colors.trackInactive}
-    />
-  </View>
-);
-
-const Divider = () => <View style={styles.divider} />;
-
-// ==========================================
-// STYLES
-// ==========================================
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.background },
+  scrollContent: { paddingBottom: 60 },
 
   header: {
     paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 40) + 12 : 56,
     paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingBottom: 20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    borderBottomWidth: 4,
+    borderColor: theme.colors.textPrimary,
+    marginBottom: 20,
   },
   backBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 3,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: "700",
+    fontSize: 24,
+    fontWeight: "900",
     color: theme.colors.textPrimary,
+    letterSpacing: 1,
   },
 
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: theme.colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginHorizontal: 24,
-    marginTop: 28,
-    marginBottom: 10,
+    fontSize: 16,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 1,
+    marginHorizontal: 20,
+    marginTop: 24,
+    marginBottom: 12,
+  },
+  sectionContainer: {
+    marginHorizontal: 16,
+    gap: 12,
   },
 
   card: {
     marginHorizontal: 16,
     backgroundColor: theme.colors.surface,
     borderRadius: 16,
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
     overflow: "hidden",
   },
 
@@ -361,67 +672,263 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
-  settingIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+  stepperWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  stepperBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
     alignItems: "center",
     justifyContent: "center",
   },
+  stepperBtnText: {
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
+  },
+  stepperValue: {
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
+    minWidth: 20,
+    textAlign: "center",
+  },
+  settingIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+  },
   settingContent: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: 16,
   },
   settingLabel: {
-    fontSize: 15,
-    fontWeight: "600",
+    fontSize: 16,
+    fontWeight: "900",
     color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
   },
   settingSubtitle: {
-    fontSize: 12,
+    fontSize: 11,
+    fontWeight: "800",
     color: theme.colors.textSecondary,
-    marginTop: 1,
+    marginTop: 2,
+    letterSpacing: 0.5,
   },
 
   divider: {
-    height: StyleSheet.hairlineWidth,
+    height: 3,
     backgroundColor: theme.colors.surfaceMuted,
-    marginLeft: 64,
+  },
+
+  // Focus Routines
+  taskCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    overflow: "hidden",
+  },
+  taskHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+  },
+  taskTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 18,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  taskSubtitle: {
+    color: theme.colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "900",
+    marginTop: 4,
+    letterSpacing: 0.5,
+  },
+  iconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  taskDetails: {
+    backgroundColor: theme.colors.surfaceMuted,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopWidth: 3,
+    borderColor: theme.colors.textPrimary,
+  },
+  swipeActionsContainer: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    marginLeft: 12,
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  deleteSwipeBtn: {
+    backgroundColor: theme.colors.danger,
+    justifyContent: "center",
+    alignItems: "center",
+    width: 80,
+  },
+
+  // Time Adjuster
+  timeRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  timeLabel: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  timeControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  timeButton: {
+    backgroundColor: theme.colors.surfaceMuted,
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+  },
+  timeButtonText: {
+    color: theme.colors.textPrimary,
+    fontSize: 20,
+    fontWeight: "900",
+    marginTop: -2,
+  },
+  timeValue: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 18,
+    minWidth: 44,
+    textAlign: "center",
+  },
+  subDivider: {
+    height: 2.5,
+    backgroundColor: theme.colors.textPrimary,
+    marginVertical: 16,
+    opacity: 0.2,
+  },
+
+  addButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.accent,
+    paddingVertical: 16,
+    borderRadius: 16,
+    gap: 10,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
+  },
+  addButtonText: {
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+
+  emptyState: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderStyle: "dashed",
+    padding: 32,
+    alignItems: "center",
+  },
+  emptyStateIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  emptyStateTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 20,
+    fontWeight: "900",
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  emptyStateSub: {
+    color: theme.colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "900",
+    textAlign: "center",
+    letterSpacing: 0.5,
   },
 
   homeSelectorIntro: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 12,
-    gap: 12,
+    paddingVertical: 16,
+    gap: 16,
   },
   homeSelectorAnimation: {
-    width: 54,
-    height: 54,
+    width: 64,
+    height: 64,
   },
   homeSelectorCopy: {
     flex: 1,
   },
   homeSelectorEmpty: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  homeSelectorEmptyText: {
-    color: theme.colors.textPrimary,
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 4,
+    padding: 16,
+    alignItems: "center",
   },
   widgetOptionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
   widgetOptionContent: {
     flex: 1,
@@ -429,31 +936,123 @@ const styles = StyleSheet.create({
   },
   widgetOptionTitle: {
     color: theme.colors.textPrimary,
-    fontSize: 15,
-    fontWeight: "600",
+    fontSize: 16,
+    fontWeight: "900",
   },
   widgetOptionMeta: {
     color: theme.colors.textSecondary,
     fontSize: 12,
-    marginTop: 2,
+    fontWeight: "800",
+    marginTop: 4,
+    letterSpacing: 0.5,
   },
   widgetOptionCheck: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
     alignItems: "center",
     justifyContent: "center",
   },
   widgetOptionCheckActive: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: theme.colors.primary,
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: theme.colors.textPrimary,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+  },
+  widgetOptionCheckInactive: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: theme.colors.surfaceMuted,
   },
   widgetOptionCheckMark: {
-    color: theme.colors.white,
-    fontSize: 12,
-    fontWeight: "800",
+    color: theme.colors.surface,
+    fontSize: 16,
+    fontWeight: "900",
+  },
+
+  // Modal
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    padding: 16,
+  },
+  modalCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    padding: 24,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 8,
+  },
+  modalTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 24,
+    fontWeight: "900",
+    marginBottom: 20,
+    textAlign: "center",
+    letterSpacing: 1,
+  },
+  modalInput: {
+    backgroundColor: theme.colors.surfaceMuted,
+    color: theme.colors.textPrimary,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 20,
+    fontSize: 16,
+    fontWeight: "900",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  modalTimeAdjusters: {
+    backgroundColor: theme.colors.surfaceMuted,
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 24,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 16,
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 14,
+    backgroundColor: theme.colors.surfaceMuted,
+    alignItems: "center",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  cancelButtonText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 14,
+    letterSpacing: 1,
+  },
+  saveButton: {
+    flex: 1,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 16,
+    borderRadius: 14,
+    alignItems: "center",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  saveButtonText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 14,
+    letterSpacing: 1,
   },
 });

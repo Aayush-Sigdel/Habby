@@ -10,7 +10,11 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
-import Animated, { FadeInDown, FadeInUp, FadeIn } from "react-native-reanimated";
+import Animated, {
+  FadeInDown,
+  FadeInUp,
+  FadeIn,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Check, Zap } from "lucide-react-native";
@@ -23,34 +27,34 @@ const { width } = Dimensions.get("window");
 const FEATURES = [
   { icon: Zap, text: "Full streak history" },
   { icon: Zap, text: "Focus presets" },
-  { icon: Zap, text: "Unlimited journal & reminders" },
+  { icon: Zap, text: "Unlimited habits & reminders" },
 ];
 
 const PLANS = [
   {
     id: "annual",
-    title: "12 months plan",
-    totalPrice: "29.99 US$",
-    period: "every year",
-    breakdownPrice: "2.50 US$",
-    breakdownPeriod: "per month",
+    title: "12 MONTHS",
+    totalPrice: "$29.99",
+    period: "PER YEAR",
+    breakdownPrice: "$2.50",
+    breakdownPeriod: "PER MONTH",
     isBestOffer: true,
   },
   {
     id: "six_month",
-    title: "6 months plan",
-    totalPrice: "19.99 US$",
-    period: "every 6 months",
-    breakdownPrice: "3.33 US$",
-    breakdownPeriod: "per month",
+    title: "6 MONTHS",
+    totalPrice: "$19.99",
+    period: "PER 6 MONTHS",
+    breakdownPrice: "$3.33",
+    breakdownPeriod: "PER MONTH",
   },
   {
     id: "monthly",
-    title: "1 month plan",
-    totalPrice: "4.99 US$",
-    period: "every month",
-    breakdownPrice: "1.25 US$",
-    breakdownPeriod: "per week",
+    title: "1 MONTH",
+    totalPrice: "$4.99",
+    period: "PER MONTH",
+    breakdownPrice: "$1.25",
+    breakdownPeriod: "PER WEEK",
   },
 ];
 
@@ -96,12 +100,16 @@ export default function Paywall() {
     if (offeringKey && currentOffering[offeringKey]) {
       return currentOffering[offeringKey];
     }
-    const ids = (PLAN_TO_RC_IDS[selectedPlan] ?? []).map((s) => s.toLowerCase());
-    return currentOffering.availablePackages?.find((pkg) => {
-      const pkgId = String(pkg.identifier ?? "").toLowerCase();
-      const productId = String(pkg.product?.identifier ?? "").toLowerCase();
-      return ids.some((id) => pkgId === id || productId === id);
-    }) ?? null;
+    const ids = (PLAN_TO_RC_IDS[selectedPlan] ?? []).map((s) =>
+      s.toLowerCase(),
+    );
+    return (
+      currentOffering.availablePackages?.find((pkg) => {
+        const pkgId = String(pkg.identifier ?? "").toLowerCase();
+        const productId = String(pkg.product?.identifier ?? "").toLowerCase();
+        return ids.some((id) => pkgId === id || productId === id);
+      }) ?? null
+    );
   };
 
   const handleSubscribe = async () => {
@@ -110,18 +118,30 @@ export default function Paywall() {
       return;
     }
     if (!isRevenueCatReady) {
-      Alert.alert("Not ready", "RevenueCat is still initializing. Try again in a moment.");
+      Alert.alert(
+        "NOT READY",
+        "RevenueCat is still initializing. Try again in a moment.",
+      );
       return;
     }
     if (!currentOffering) {
-      Alert.alert("Plans unavailable", "Subscription plans failed to load. Please try again.");
+      Alert.alert(
+        "PLANS UNAVAILABLE",
+        "Subscription plans failed to load. Please try again.",
+      );
       return;
     }
     const pkg = getSelectedPackage();
     if (!pkg) {
-      const ids = currentOffering.availablePackages?.map((p) => p.identifier).join(", ") || "none";
+      const ids =
+        currentOffering.availablePackages
+          ?.map((p) => p.identifier)
+          .join(", ") || "none";
       console.warn("RC: no package for", selectedPlan, "available:", ids);
-      Alert.alert("Plan unavailable", "This plan is not configured in RevenueCat yet.");
+      Alert.alert(
+        "PLAN UNAVAILABLE",
+        "This plan is not configured in RevenueCat yet.",
+      );
       return;
     }
     haptics.medium();
@@ -130,7 +150,7 @@ export default function Paywall() {
       await purchasePackage(pkg);
     } catch (e) {
       if (!e.userCancelled) {
-        Alert.alert("Purchase failed", e?.message || "Unknown error");
+        Alert.alert("PURCHASE FAILED", e?.message || "Unknown error");
       }
     } finally {
       setBusy(false);
@@ -147,23 +167,33 @@ export default function Paywall() {
     try {
       const isPro = await restorePurchases();
       if (!isPro) {
-        Alert.alert("Nothing found", "No active subscription found to restore.");
+        Alert.alert(
+          "NOTHING FOUND",
+          "No active subscription found to restore.",
+        );
       }
     } catch (e) {
-      Alert.alert("Restore failed", e?.message || "Unknown error");
+      Alert.alert("RESTORE FAILED", e?.message || "Unknown error");
     } finally {
       setBusy(false);
     }
   };
 
   const isDisabled = busy || loading || !isRevenueCatReady;
-  const ctaLabel = !isRevenueCatReady || loading ? "Preparing checkout..." : "Subscribe & Continue";
+  const ctaLabel =
+    !isRevenueCatReady || loading ? "INITIALIZING..." : "SUBSCRIBE & CONTINUE";
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFBBD0" />
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={theme.colors.accent}
+      />
 
-      <View style={styles.scrollContainer}>
+      <ScrollView
+        style={styles.scrollContainer}
+        contentContainerStyle={{ paddingBottom: 160 }}
+      >
         {/* ── Pink Header ── */}
         <Animated.View entering={FadeIn.duration(500)} style={styles.header}>
           <View style={[styles.headerContent, { paddingTop: insets.top + 20 }]}>
@@ -171,7 +201,7 @@ export default function Paywall() {
               entering={FadeInDown.delay(100).duration(500)}
               style={styles.headerTitle}
             >
-              Choose your{"\n"}Forge plan:
+              UPGRADE{"\n"}YOUR FORGE.
             </Animated.Text>
             <Animated.View
               entering={FadeInDown.delay(240).duration(500)}
@@ -179,8 +209,14 @@ export default function Paywall() {
             >
               {FEATURES.map((feat, i) => (
                 <View key={i} style={styles.featureItem}>
-                  <feat.icon size={20} color="#000" fill="#000" />
-                  <Text style={styles.featureText}>{feat.text}</Text>
+                  <feat.icon
+                    size={18}
+                    color={theme.colors.textPrimary}
+                    strokeWidth={3}
+                  />
+                  <Text style={styles.featureText}>
+                    {feat.text.toUpperCase()}
+                  </Text>
                 </View>
               ))}
             </Animated.View>
@@ -201,8 +237,14 @@ export default function Paywall() {
               >
                 <TouchableOpacity
                   activeOpacity={0.8}
-                  onPress={() => { haptics.selection(); setSelectedPlan(plan.id); }}
-                  style={[styles.planCard, isSelected && styles.planCardSelected]}
+                  onPress={() => {
+                    haptics.selection();
+                    setSelectedPlan(plan.id);
+                  }}
+                  style={[
+                    styles.planCard,
+                    isSelected && styles.planCardSelected,
+                  ]}
                 >
                   {plan.isBestOffer && (
                     <View style={styles.bestOfferBadge}>
@@ -216,12 +258,27 @@ export default function Paywall() {
                       <Text style={styles.periodText}>{plan.period}</Text>
                     </View>
                     <View style={styles.cardRight}>
-                      <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]}>
-                        {isSelected && <Check size={14} color="#FFF" strokeWidth={4} />}
+                      <View
+                        style={[
+                          styles.radioCircle,
+                          isSelected && styles.radioCircleSelected,
+                        ]}
+                      >
+                        {isSelected && (
+                          <Check
+                            size={14}
+                            color={theme.colors.surface}
+                            strokeWidth={4}
+                          />
+                        )}
                       </View>
                       <View style={styles.breakdownArea}>
-                        <Text style={styles.breakdownPrice}>{plan.breakdownPrice}</Text>
-                        <Text style={styles.periodText}>{plan.breakdownPeriod}</Text>
+                        <Text style={styles.breakdownPrice}>
+                          {plan.breakdownPrice}
+                        </Text>
+                        <Text style={styles.periodText}>
+                          {plan.breakdownPeriod}
+                        </Text>
                       </View>
                     </View>
                   </View>
@@ -230,12 +287,12 @@ export default function Paywall() {
             );
           })}
         </Animated.View>
-      </View>
+      </ScrollView>
 
       {/* ── Footer CTA ── */}
       <Animated.View
         entering={FadeInUp.delay(700).duration(500)}
-        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 24) }]}
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
       >
         <TouchableOpacity
           style={[styles.primaryButton, isDisabled && { opacity: 0.6 }]}
@@ -244,7 +301,7 @@ export default function Paywall() {
           disabled={isDisabled}
         >
           {busy ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={theme.colors.surface} />
           ) : (
             <Text style={styles.primaryButtonText}>{ctaLabel}</Text>
           )}
@@ -254,8 +311,9 @@ export default function Paywall() {
           onPress={handleRestore}
           style={styles.restoreButton}
           disabled={isDisabled}
+          activeOpacity={0.8}
         >
-          <Text style={styles.restoreText}>Restore Purchases</Text>
+          <Text style={styles.restoreText}>RESTORE PURCHASES</Text>
         </TouchableOpacity>
       </Animated.View>
     </View>
@@ -263,90 +321,148 @@ export default function Paywall() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#F3F4F6" },
+  root: { flex: 1, backgroundColor: theme.colors.background },
   scrollContainer: { flex: 1 },
 
-  header: { backgroundColor: "#FFBBD0", paddingBottom: 60 },
-  headerContent: { paddingHorizontal: 32, paddingBottom: 20 },
+  header: { backgroundColor: theme.colors.accent, paddingBottom: 40 },
+  headerContent: { paddingHorizontal: 24, paddingBottom: 20 },
   headerTitle: {
-    fontSize: 42,
+    fontSize: 40,
     fontWeight: "900",
-    color: "#000",
-    lineHeight: 46,
-    letterSpacing: -1,
-    marginBottom: 24,
+    color: theme.colors.textPrimary,
+    lineHeight: 40,
+    letterSpacing: -1.5,
+    marginBottom: 20,
   },
-  featureList: { gap: 14 },
-  featureItem: { flexDirection: "row", alignItems: "center", gap: 12 },
-  featureText: { fontSize: 18, fontWeight: "500", color: "#000" },
+  featureList: { gap: 10 },
+  featureItem: { flexDirection: "row", alignItems: "center", gap: 10 },
+  featureText: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
+  },
 
   sheetContainer: {
-    backgroundColor: "#F3F4F6",
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
-    marginTop: -40,
+    backgroundColor: theme.colors.background,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    marginTop: 0,
     paddingHorizontal: 20,
-    paddingTop: 32,
+    paddingTop: 24,
     gap: 12,
+    borderTopWidth: 4,
+    borderColor: theme.colors.textPrimary,
   },
   planCard: {
-    backgroundColor: "#FFF",
-    borderRadius: 24,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 14,
     padding: 16,
-    borderWidth: 2,
-    borderColor: "#E5E7EB",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
-  planCardSelected: { borderColor: "#000" },
+  planCardSelected: {
+    backgroundColor: theme.colors.primaryBg,
+    borderColor: theme.colors.primary,
+  },
   bestOfferBadge: {
     position: "absolute",
-    top: -14,
-    left: 20,
-    backgroundColor: "#FFD700",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "#000",
+    top: -12,
+    left: 16,
+    backgroundColor: theme.colors.warning,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
     zIndex: 10,
+    transform: [{ rotate: "-2deg" }],
   },
-  bestOfferText: { fontSize: 11, fontWeight: "900", color: "#000", letterSpacing: 0.5 },
+  bestOfferText: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
+  },
   cardContent: { flexDirection: "row", justifyContent: "space-between" },
   cardLeft: { flex: 1, justifyContent: "center" },
-  planTitle: { fontSize: 20, fontWeight: "800", color: "#000", marginBottom: 8, letterSpacing: -0.5 },
-  totalPrice: { fontSize: 20, fontWeight: "700", color: "#000", marginBottom: 2 },
-  periodText: { fontSize: 13, color: "#6B7280", fontWeight: "500" },
+  planTitle: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    marginBottom: 6,
+    letterSpacing: 0.5,
+  },
+  totalPrice: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    marginBottom: 2,
+    letterSpacing: -1,
+  },
+  periodText: {
+    fontSize: 11,
+    color: theme.colors.textSecondary,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
   cardRight: { alignItems: "flex-end", justifyContent: "space-between" },
   radioCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: "#E5E7EB",
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF",
+    backgroundColor: theme.colors.surface,
   },
-  radioCircleSelected: { backgroundColor: "#000", borderColor: "#000" },
+  radioCircleSelected: {
+    backgroundColor: theme.colors.textPrimary,
+    borderColor: theme.colors.textPrimary,
+  },
   breakdownArea: { alignItems: "flex-end", marginTop: 12 },
-  breakdownPrice: { fontSize: 16, fontWeight: "600", color: "#000", marginBottom: 2 },
+  breakdownPrice: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    marginBottom: 2,
+    letterSpacing: -0.5,
+  },
 
   footer: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: theme.colors.background,
     paddingHorizontal: 20,
     paddingTop: 16,
+    borderTopWidth: 3,
+    borderColor: theme.colors.textPrimary,
   },
   primaryButton: {
-    backgroundColor: "#000",
-    paddingVertical: 20,
-    borderRadius: 30,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 16,
+    borderRadius: 14,
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 12,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
-  primaryButtonText: { color: "#FFF", fontSize: 18, fontWeight: "800", letterSpacing: -0.2 },
-  restoreButton: { alignItems: "center", marginBottom: 8 },
-  restoreText: { color: "#6B7280", fontSize: 13, fontWeight: "600" },
+  primaryButtonText: {
+    color: theme.colors.textPrimary,
+    fontSize: 15,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  restoreButton: { alignItems: "center", marginBottom: 4, paddingVertical: 8 },
+  restoreText: {
+    color: theme.colors.textSecondary,
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
 });

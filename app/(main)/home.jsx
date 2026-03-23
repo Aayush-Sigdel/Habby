@@ -19,6 +19,8 @@ import Animated, {
   withSequence,
   withTiming,
   Easing,
+  interpolate,
+  Extrapolation
 } from "react-native-reanimated";
 import LottieView from "lottie-react-native";
 import {
@@ -30,6 +32,16 @@ import {
   Settings,
   Target,
   Timer,
+  CheckSquare,
+  Flame,
+  Zap,
+  TrendingUp,
+  LayoutGrid,
+  Calendar,
+  CheckCircle2,
+  Trophy,
+  Activity,
+  BarChart2
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { getWeekKey, useAppContext } from "../../contexts/AppContext";
@@ -43,34 +55,9 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-const DAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+const STREAK_FIRE_ANIMATION = require("../../assets/animations/fire.json");
 
 const WEEKDAY_SHORT = ["M", "T", "W", "T", "F", "S", "S"];
-const MAX_TASK_PREVIEW = 4;
-const STREAK_FIRE_ANIMATION = require("../../assets/animations/fire.json");
 
 const startOfDay = (value) => {
   const date = new Date(value);
@@ -87,21 +74,10 @@ const isSameDay = (left, right) =>
   left.getMonth() === right.getMonth() &&
   left.getDate() === right.getDate();
 
-const pluralize = (count, label) =>
-  `${count} ${label}${count === 1 ? "" : "s"}`;
-
 const formatDuration = (hours = 0, minutes = 25) => {
-  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
-  if (hours > 0) return `${hours}h`;
-  return `${minutes}m`;
-};
-
-const withOpacity = (color, hexOpacity, fallback) => {
-  if (typeof color === "string" && color.startsWith("#") && color.length === 7) {
-    return `${color}${hexOpacity}`;
-  }
-
-  return fallback;
+  if (hours > 0 && minutes > 0) return `${hours}H ${minutes}M`;
+  if (hours > 0) return `${hours}H`;
+  return `${minutes}M`;
 };
 
 const getCounterCountForDate = (habit, date) => {
@@ -140,118 +116,154 @@ const getWeekDates = (referenceDate) => {
 
 const calculateDailyStreak = (habits, today) => {
   if (!habits.length) return 0;
-
   let streak = 0;
   const cursor = startOfDay(today);
-
   while (habits.every((habit) => isHabitCompleteOnDate(habit, cursor))) {
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
   }
-
   return streak;
 };
 
-const getHeroAnimationSource = (habitCount, remainingCount, streak) => {
-  if (!habitCount) {
-    return require("../../assets/animations/habits.json");
+const calculatePerfectDaysEver = (habits) => {
+  if (!habits.length) return 0;
+  
+  let perfectDays = 0;
+  const today = startOfDay(new Date());
+  
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    if (habits.every((habit) => isHabitCompleteOnDate(habit, d))) {
+      perfectDays++;
+    }
   }
-
-  if (remainingCount === 0) {
-    return require("../../assets/animations/trophy.json");
-  }
-
-  if (streak >= 3) {
-    return require("../../assets/animations/trophy.json");
-  }
-
-  return require("../../assets/animations/habits.json");
+  return perfectDays;
 };
 
-const SectionHeader = ({ title, actionLabel, onPress }) => (
-  <View style={styles.sectionHeader}>
-    <Text style={styles.sectionTitle}>{title}</Text>
-    {actionLabel && onPress ? (
-      <TouchableOpacity style={styles.sectionAction} onPress={onPress} activeOpacity={0.7}>
-        <Text style={styles.sectionActionText}>{actionLabel}</Text>
-        <ChevronRight size={14} color={theme.colors.textSecondary} strokeWidth={2.4} />
-      </TouchableOpacity>
-    ) : null}
-  </View>
-);
-
-const SummaryCard = ({ icon: Icon, value, label, tint, delay = 0 }) => (
-  <Animated.View entering={FadeInDown.duration(280).delay(delay)} style={styles.summaryCard}>
-    <View style={[styles.summaryIconWrap, { backgroundColor: tint.bg }]}>
-      <Icon size={16} color={tint.fg} strokeWidth={2.6} />
-    </View>
-    <Text style={styles.summaryValue}>{value}</Text>
-    <Text style={styles.summaryLabel} numberOfLines={2}>
-      {label}
-    </Text>
-  </Animated.View>
-);
-
-const AnimatedStreakCard = ({ streak, delay = 0 }) => {
-  const flameScale = useSharedValue(1);
-  const glowOpacity = useSharedValue(0.35);
+const DynamicFire = ({ streak }) => {
+  // Fire grows based on streak. Caps visually at 14 days for the scaling logic.
+  const scaleValue = useSharedValue(0);
 
   useEffect(() => {
-    flameScale.value = withRepeat(
-      withSequence(
-        withTiming(1.18, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.95, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-      ),
-      -1,
-      true,
-    );
-    glowOpacity.value = withRepeat(
-      withSequence(
-        withTiming(0.65, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.25, { duration: 700, easing: Easing.inOut(Easing.ease) }),
-      ),
-      -1,
-      true,
-    );
-  }, []);
+    // Base scale is 0.7. Every day adds 0.05. Caps at 1.4 scale.
+    const targetScale = Math.min(0.6 + (streak * 0.08), 1.5);
+    scaleValue.value = withTiming(streak > 0 ? targetScale : 0, { duration: 1000, easing: Easing.elastic(1.2) });
+  }, [streak]);
 
-  const flameStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: flameScale.value }],
-  }));
-
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: glowOpacity.value,
-  }));
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        { scale: scaleValue.value },
+        // Add a slight vertical offset so it grows "upwards" from the bottom
+        { translateY: interpolate(scaleValue.value, [0.6, 1.5], [10, -5], Extrapolation.CLAMP) }
+      ],
+      opacity: scaleValue.value > 0 ? 1 : 0
+    };
+  });
 
   return (
-    <Animated.View entering={FadeInDown.duration(280).delay(delay)} style={styles.streakCard}>
-      <Animated.View style={[styles.streakGlow, glowStyle]} />
-      <Animated.View style={[styles.streakFlameWrap, flameStyle]}>
-        <LottieView
-          source={STREAK_FIRE_ANIMATION}
-          autoPlay
-          loop
-          style={styles.streakFlameAnimation}
-        />
-      </Animated.View>
-      <Text style={styles.streakValue}>{streak}d</Text>
-      <Text style={styles.streakLabel}>Daily streak</Text>
+    <Animated.View style={[styles.dynamicFireContainer, animatedStyle]}>
+      <LottieView source={STREAK_FIRE_ANIMATION} style={styles.dynamicFireAnim} autoPlay loop speed={1 + (streak * 0.05)} />
     </Animated.View>
   );
 };
 
-const EmptyStateCard = ({ animationSource, title, description, actionLabel, onPress }) => (
-  <View style={styles.emptyCard}>
-    <LottieView source={animationSource} autoPlay loop style={styles.emptyAnimation} />
-    <Text style={styles.emptyTitle}>{title}</Text>
-    <Text style={styles.emptyDescription}>{description}</Text>
-    {actionLabel && onPress ? (
-      <TouchableOpacity style={styles.emptyAction} onPress={onPress} activeOpacity={0.8}>
-        <Text style={styles.emptyActionText}>{actionLabel}</Text>
+const ProgressBar = ({ current, total }) => {
+  const pct = total > 0 ? (current / total) * 100 : 0;
+  const widthVal = useSharedValue(0);
+
+  useEffect(() => {
+    widthVal.value = withTiming(pct, { duration: 800, easing: Easing.out(Easing.exp) });
+  }, [pct]);
+
+  const style = useAnimatedStyle(() => ({
+    width: `${widthVal.value}%`
+  }));
+
+  return (
+    <View style={styles.healthBarTrack}>
+      <Animated.View style={[styles.healthBarFill, style]} />
+    </View>
+  );
+};
+
+const HabitRow = ({ habit, onAction, today, index }) => {
+  const habitType = habit.habitType || "check";
+  const accentColor = habit.color || theme.colors.primary;
+  const Icon = habit.icon || Flower2;
+  const counterCount = getCounterCountForDate(habit, today);
+  const counterTarget = habit.counterTarget || 1;
+  const counterProgress = Math.min((counterCount / counterTarget) * 100, 100);
+  
+  const isCompleted = isHabitCompleteOnDate(habit, today);
+  
+  return (
+    <Animated.View 
+      entering={FadeInDown.duration(300).delay(index * 50)} 
+      style={[
+        styles.habitRowItem, 
+        isCompleted && styles.habitRowItemDone,
+        { borderColor: theme.colors.textPrimary }
+      ]}
+    >
+      <View style={[styles.habitRowIconWrap, { backgroundColor: isCompleted ? theme.colors.surfaceMuted : accentColor }]}>
+        <Icon size={24} color={isCompleted ? theme.colors.textSecondary : theme.colors.textPrimary} strokeWidth={3} />
+      </View>
+
+      <View style={styles.habitRowBody}>
+        <Text style={[styles.habitRowTitle, isCompleted && styles.habitRowTitleDone]} numberOfLines={1}>
+          {habit.title.toUpperCase()}
+        </Text>
+        <View style={styles.habitRowTags}>
+           {habitType === 'timer' && (
+             <View style={styles.tagPill}>
+               <Timer size={12} color={theme.colors.textPrimary} strokeWidth={3}/>
+               <Text style={styles.tagText}>{formatDuration(habit.timerHours, habit.timerMinutes)}</Text>
+             </View>
+           )}
+           {habitType === 'counter' && (
+             <View style={styles.tagPill}>
+               <Target size={12} color={theme.colors.textPrimary} strokeWidth={3}/>
+               <Text style={styles.tagText}>{counterCount} / {counterTarget}</Text>
+             </View>
+           )}
+           {habitType === 'check' && (
+             <View style={styles.tagPill}>
+               <CheckSquare size={12} color={theme.colors.textPrimary} strokeWidth={3}/>
+               <Text style={styles.tagText}>DAILY</Text>
+             </View>
+           )}
+        </View>
+      </View>
+
+      <TouchableOpacity 
+        style={[
+          styles.habitRowAction, 
+          isCompleted ? styles.habitRowActionDone : { backgroundColor: theme.colors.textPrimary }
+        ]}
+        activeOpacity={0.8}
+        onPress={() => onAction(habit)}
+      >
+        {isCompleted ? (
+          <Check size={24} color={theme.colors.textSecondary} strokeWidth={4} />
+        ) : habitType === 'counter' ? (
+          <Plus size={24} color={theme.colors.surface} strokeWidth={4} />
+        ) : habitType === 'timer' ? (
+          <Timer size={24} color={theme.colors.surface} strokeWidth={3} />
+        ) : (
+          <Check size={24} color={theme.colors.surface} strokeWidth={4} />
+        )}
       </TouchableOpacity>
-    ) : null}
-  </View>
-);
+      
+      {habitType === 'counter' && !isCompleted && (
+        <View style={styles.habitRowBarBg}>
+           <View style={[styles.habitRowBarFill, { backgroundColor: accentColor, width: `${counterProgress}%` }]} />
+        </View>
+      )}
+    </Animated.View>
+  );
+};
 
 export default function HomeScreen() {
   const { habits, setHabits, widgets, setWidgets, homePreferences, activeTimer } = useAppContext();
@@ -260,42 +272,27 @@ export default function HomeScreen() {
   const todayKey = getWeekKey(today);
   const todayIndex = getDayIndex(today);
 
-  const listWidgets = useMemo(
-    () => widgets.filter((widget) => widget.type === "list"),
-    [widgets],
-  );
+  const listWidgets = useMemo(() => widgets.filter((widget) => widget.type === "list"), [widgets]);
 
   const pinnedWidget = useMemo(() => {
-    return (
-      listWidgets.find((widget) => widget.id === homePreferences?.pinnedTaskWidgetId) ||
-      listWidgets[0] ||
-      null
-    );
+    return listWidgets.find((widget) => widget.id === homePreferences?.pinnedTaskWidgetId) || listWidgets[0] || null;
   }, [homePreferences?.pinnedTaskWidgetId, listWidgets]);
 
   const pinnedTasks = pinnedWidget?.items || [];
-  const pendingPinnedTasks = useMemo(
-    () => pinnedTasks.filter((item) => !item.completed),
-    [pinnedTasks],
-  );
-
-  const previewTasks = pendingPinnedTasks.slice(0, MAX_TASK_PREVIEW);
+  const pendingPinnedTasks = useMemo(() => pinnedTasks.filter((item) => !item.completed), [pinnedTasks]);
   const completedPinnedTasks = pinnedTasks.length - pendingPinnedTasks.length;
 
-  const completedHabitsCount = useMemo(
-    () => habits.filter((habit) => isHabitCompleteOnDate(habit, today)).length,
-    [habits, today],
-  );
+  const completedHabitsCount = useMemo(() => habits.filter((habit) => isHabitCompleteOnDate(habit, today)).length, [habits, today]);
+  const dailyStreak = useMemo(() => calculateDailyStreak(habits, today), [habits, today]);
+  const perfectDaysEver = useMemo(() => calculatePerfectDaysEver(habits), [habits]);
 
-  const remainingHabits = useMemo(
-    () => habits.filter((habit) => !isHabitCompleteOnDate(habit, today)),
-    [habits, today],
-  );
+  const totalTasksEver = useMemo(() => {
+    return listWidgets.reduce((acc, widget) => acc + (widget.items?.length || 0), 0);
+  }, [listWidgets]);
 
-  const dailyStreak = useMemo(
-    () => calculateDailyStreak(habits, today),
-    [habits, today],
-  );
+  const completedTasksEver = useMemo(() => {
+    return listWidgets.reduce((acc, widget) => acc + (widget.items?.filter(i => i.completed)?.length || 0), 0);
+  }, [listWidgets]);
 
   const weekProgress = useMemo(() => {
     return getWeekDates(today).map((date, index) => {
@@ -314,26 +311,21 @@ export default function HomeScreen() {
     });
   }, [habits, today]);
 
-  const perfectDaysThisWeek = weekProgress.filter((day) => day.isPerfect).length;
-
-  const heroTitle = !habits.length
-    ? "Build your first rhythm"
-    : remainingHabits.length === 0
-      ? "Everything is cleared"
-      : `${remainingHabits.length} ${remainingHabits.length === 1 ? "habit" : "habits"} left`;
-
-  const heroSubtitle = !habits.length
-    ? "Add habits and a task widget to turn Home into your daily board."
-    : remainingHabits.length === 0
-      ? "Today is done. Keep the streak alive again tomorrow."
-      : pinnedWidget && pendingPinnedTasks.length > 0
-        ? `${pluralize(pendingPinnedTasks.length, "task")} waiting in ${pinnedWidget.title}.`
-        : "Finish the remaining habits and lock in the streak.";
-
-  const heroAnimationSource = useMemo(
-    () => getHeroAnimationSource(habits.length, remainingHabits.length, dailyStreak),
-    [habits.length, remainingHabits.length, dailyStreak],
-  );
+  const productivityScore = useMemo(() => {
+    if (habits.length === 0 && !pinnedWidget) return 0;
+    let score = 0;
+    if (habits.length > 0) {
+      score += (completedHabitsCount / habits.length) * 70;
+    } else {
+      score += 35;
+    }
+    if (pinnedTasks.length > 0) {
+      score += (completedPinnedTasks / pinnedTasks.length) * 30;
+    } else if (pinnedWidget && pinnedTasks.length === 0) {
+      score += 30;
+    }
+    return Math.min(Math.round(score), 100);
+  }, [completedHabitsCount, habits.length, completedPinnedTasks, pinnedTasks.length, pinnedWidget]);
 
   const openSettings = useCallback(() => {
     haptics.selection();
@@ -345,459 +337,298 @@ export default function HomeScreen() {
     router.push("/(main)/habbit");
   }, [router]);
 
-  const handleCheckHabitDone = useCallback(
-    (habitId) => {
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-      haptics.success();
-
-      setHabits((prev) =>
-        prev.map((habit) => {
-          if (habit.id !== habitId) return habit;
-
-          const checkedDays = habit.checkedDays?.[todayKey] || [];
-          if (checkedDays.includes(todayIndex)) return habit;
-
-          return {
-            ...habit,
-            checkedDays: {
-              ...habit.checkedDays,
-              [todayKey]: [...checkedDays, todayIndex],
-            },
-          };
-        }),
-      );
-    },
-    [setHabits, todayIndex, todayKey],
-  );
-
-  const handleCounterIncrement = useCallback(
-    (habitId) => {
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-
-      let completedNow = false;
-
-      setHabits((prev) =>
-        prev.map((habit) => {
-          if (habit.id !== habitId) return habit;
-
-          const target = habit.counterTarget || 1;
-          const current = habit.counters?.[todayKey]?.[todayIndex] || 0;
-          const nextCount = Math.min(target, current + 1);
-          const checkedDays = habit.checkedDays?.[todayKey] || [];
-          const nextCheckedDays =
-            nextCount >= target && !checkedDays.includes(todayIndex)
-              ? [...checkedDays, todayIndex]
-              : checkedDays;
-
-          if (nextCount >= target && current < target) {
-            completedNow = true;
-          }
-
-          return {
-            ...habit,
-            counters: {
-              ...habit.counters,
-              [todayKey]: {
-                ...(habit.counters?.[todayKey] || {}),
-                [todayIndex]: nextCount,
-              },
-            },
-            checkedDays: {
-              ...habit.checkedDays,
-              [todayKey]: nextCheckedDays,
-            },
-          };
-        }),
-      );
-
-      if (completedNow) haptics.success();
-      else haptics.selection();
-    },
-    [setHabits, todayIndex, todayKey],
-  );
-
-  const handleStartTimerHabit = useCallback(
-    (habit) => {
+  const handleHabitAction = useCallback((habit) => {
+    const habitType = habit.habitType || "check";
+    
+    if (habitType === "timer") {
       haptics.medium();
-
       const targetMinutes = (habit.timerHours || 0) * 60 + (habit.timerMinutes || 25);
       const params = [
         `habitId=${habit.id}`,
         `targetMinutes=${targetMinutes}`,
         `habitTitle=${encodeURIComponent(habit.title)}`,
-        habit.linkedRoutineName
-          ? `routineName=${encodeURIComponent(habit.linkedRoutineName)}`
-          : "",
-      ]
-        .filter(Boolean)
-        .join("&");
-
+        habit.linkedRoutineName ? `routineName=${encodeURIComponent(habit.linkedRoutineName)}` : "",
+      ].filter(Boolean).join("&");
       router.push(`/(main)/focus?${params}`);
-    },
-    [router],
-  );
+      return;
+    }
 
-  const handleTogglePinnedTask = useCallback(
-    (taskId) => {
-      if (!pinnedWidget?.id) return;
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
 
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (habitType === "counter") {
+      let completedNow = false;
+      setHabits((prev) => prev.map((h) => {
+        if (h.id !== habit.id) return h;
+        const target = h.counterTarget || 1;
+        const current = h.counters?.[todayKey]?.[todayIndex] || 0;
+        const nextCount = Math.min(target, current + 1);
+        const checkedDays = h.checkedDays?.[todayKey] || [];
+        const nextCheckedDays = nextCount >= target && !checkedDays.includes(todayIndex) ? [...checkedDays, todayIndex] : checkedDays;
+        
+        if (nextCount >= target && current < target) completedNow = true;
+        
+        return {
+          ...h,
+          counters: { ...h.counters, [todayKey]: { ...(h.counters?.[todayKey] || {}), [todayIndex]: nextCount } },
+          checkedDays: { ...h.checkedDays, [todayKey]: nextCheckedDays },
+        };
+      }));
+      if (completedNow) haptics.success(); else haptics.selection();
+    } else {
+      haptics.success();
+      setHabits((prev) => prev.map((h) => {
+        if (h.id !== habit.id) return h;
+        const checkedDays = h.checkedDays?.[todayKey] || [];
+        if (checkedDays.includes(todayIndex)) return h;
+        return { ...h, checkedDays: { ...h.checkedDays, [todayKey]: [...checkedDays, todayIndex] } };
+      }));
+    }
+  }, [router, setHabits, todayIndex, todayKey]);
 
-      let markedComplete = false;
-
-      setWidgets((prev) =>
-        prev.map((widget) => {
-          if (widget.id !== pinnedWidget.id) return widget;
-
-          return {
-            ...widget,
-            items: (widget.items || []).map((item) => {
-              if (item.id !== taskId) return item;
-              const nextCompleted = !item.completed;
-              markedComplete = nextCompleted;
-              return { ...item, completed: nextCompleted };
-            }),
-          };
+  const handleTogglePinnedTask = useCallback((taskId) => {
+    if (!pinnedWidget?.id) return;
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    let markedComplete = false;
+    setWidgets((prev) => prev.map((widget) => {
+      if (widget.id !== pinnedWidget.id) return widget;
+      return {
+        ...widget,
+        items: (widget.items || []).map((item) => {
+          if (item.id !== taskId) return item;
+          const nextCompleted = !item.completed;
+          markedComplete = nextCompleted;
+          return { ...item, completed: nextCompleted };
         }),
-      );
+      };
+    }));
+    if (markedComplete) haptics.success(); else haptics.selection();
+  }, [pinnedWidget?.id, setWidgets]);
 
-      if (markedComplete) haptics.success();
-      else haptics.selection();
-    },
-    [pinnedWidget?.id, setWidgets],
-  );
+  const sortedHabits = useMemo(() => {
+    const incomplete = habits.filter(h => !isHabitCompleteOnDate(h, today));
+    const complete = habits.filter(h => isHabitCompleteOnDate(h, today));
+    return [...incomplete, ...complete];
+  }, [habits, today]);
 
-  const formattedDate = `${DAY_NAMES[today.getDay()]}, ${MONTH_NAMES[today.getMonth()]} ${today.getDate()}`;
-  const timerLabel = activeTimer
-    ? `${Math.floor(activeTimer.remainingSeconds / 60)}:${String(
-        activeTimer.remainingSeconds % 60,
-      ).padStart(2, "0")}`
-    : null;
+  const activeTimerPill = activeTimer ? (
+    <Animated.View entering={FadeInDown.duration(300)} style={styles.activeTimerBar}>
+      <View style={styles.activeTimerLeft}>
+        <Timer size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+        <Text style={styles.activeTimerText}>ACTIVE FOCUS</Text>
+      </View>
+      <Text style={styles.activeTimerClock}>
+        {`${Math.floor(activeTimer.remainingSeconds / 60)}:${String(activeTimer.remainingSeconds % 60).padStart(2, "0")}`}
+      </Text>
+    </Animated.View>
+  ) : null;
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        
+        {/* Giant Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.headerLabel}>Home</Text>
-            <Text style={styles.headerDate}>{formattedDate}</Text>
+            <Text style={styles.headerGreeting}>TODAY</Text>
+            <View style={styles.headerDateBox}>
+              <Text style={styles.headerDateText}>
+                {today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}
+              </Text>
+            </View>
           </View>
-          <TouchableOpacity
-            onPress={openSettings}
-            style={styles.headerButton}
-            activeOpacity={0.8}
-            hitSlop={10}
-          >
-            <Settings size={20} color={theme.colors.textPrimary} strokeWidth={2} />
+          <TouchableOpacity onPress={openSettings} style={styles.headerButton} activeOpacity={0.8}>
+            <Settings size={24} color={theme.colors.textPrimary} strokeWidth={3} />
           </TouchableOpacity>
         </View>
 
-        <Animated.View entering={FadeInDown.duration(320)} style={styles.heroCard}>
-          <View style={styles.heroGlowPrimary} />
-          <View style={styles.heroGlowAccent} />
-
-          <View style={styles.heroTopRow}>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroEyebrow}>Daily board</Text>
-              <Text style={styles.heroTitle}>{heroTitle}</Text>
-              <Text style={styles.heroSubtitle}>{heroSubtitle}</Text>
+        {/* --- ULTIMATE DASHBOARD BOARD --- */}
+        <Animated.View entering={FadeInDown.duration(400)} style={styles.masterBoard}>
+          
+          {/* Top Strip: System Status & Power */}
+          <View style={styles.boardHeaderStrip}>
+            <View style={styles.boardHeaderLeft}>
+               <Activity size={16} color={theme.colors.surface} strokeWidth={3} />
+               <Text style={styles.boardHeaderText}>WEEKLY OVERVIEW</Text>
             </View>
-
-            <Animated.View entering={FadeInRight.duration(360).delay(120)} style={styles.heroAnimationWrap}>
-              <LottieView
-                source={heroAnimationSource}
-                autoPlay
-                loop
-                style={styles.heroAnimation}
-              />
-            </Animated.View>
+            <View style={styles.powerScoreBadge}>
+               <Zap size={12} color={theme.colors.textPrimary} strokeWidth={3} />
+               <Text style={styles.powerScoreText}>{productivityScore} SCORE</Text>
+            </View>
           </View>
 
-          <View style={styles.heroFooter}>
-            <TouchableOpacity style={styles.heroAction} onPress={openPlanner} activeOpacity={0.82}>
-              <Text style={styles.heroActionText}>Open planner</Text>
-              <ChevronRight size={14} color={theme.colors.textInverse} strokeWidth={2.5} />
+          {/* Middle Section: Big Stats */}
+          <View style={styles.boardMiddleRow}>
+            
+            {/* Completion Block */}
+            <View style={styles.completionBlock}>
+              <View style={styles.completionHeader}>
+                <Target size={14} color={theme.colors.textSecondary} strokeWidth={3} />
+                <Text style={styles.completionLabel}>DAILY HABITS</Text>
+              </View>
+              <View style={styles.completionValues}>
+                <Text style={styles.completionHuge}>{completedHabitsCount}</Text>
+                <Text style={styles.completionDivider}>/</Text>
+                <Text style={styles.completionSmall}>{habits.length}</Text>
+              </View>
+              <ProgressBar current={completedHabitsCount} total={habits.length} />
+            </View>
+
+            <View style={styles.verticalDivider} />
+
+            {/* Streak & Tasks Mini Stack */}
+            <View style={styles.miniStatsStack}>
+              <View style={styles.miniStatItem}>
+                <View style={[styles.miniStatIcon, { backgroundColor: theme.colors.accent, overflow: 'hidden' }]}>
+                  {dailyStreak > 0 ? (
+                    <DynamicFire streak={dailyStreak} />
+                  ) : (
+                    <Flame size={20} color={theme.colors.surface} strokeWidth={3} />
+                  )}
+                </View>
+                <View style={styles.miniStatCopy}>
+                  <Text style={styles.miniStatValue}>{dailyStreak}</Text>
+                  <Text style={styles.miniStatLabel}>DAY STREAK</Text>
+                </View>
+              </View>
+              
+              <View style={styles.miniStatDivider} />
+
+              <View style={styles.miniStatItem}>
+                <View style={[styles.miniStatIcon, { backgroundColor: theme.colors.primary }]}>
+                   <CheckSquare size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+                </View>
+                <View style={styles.miniStatCopy}>
+                  <Text style={styles.miniStatValue}>{pendingPinnedTasks.length}</Text>
+                  <Text style={styles.miniStatLabel}>OPEN TASKS</Text>
+                </View>
+              </View>
+            </View>
+
+          </View>
+
+          <View style={styles.horizontalDivider} />
+
+          {/* Row 2: Analytics Grid */}
+          <View style={styles.analyticsRow}>
+            
+            <View style={styles.analyticsMatrix}>
+               <View style={styles.analyticsMatrixHeader}>
+                 <BarChart2 size={14} color={theme.colors.textSecondary} strokeWidth={3} />
+                 <Text style={styles.analyticsMatrixLabel}>7-DAY PULSE</Text>
+               </View>
+
+               <View style={styles.weekGraph}>
+                 {weekProgress.map((day) => (
+                   <View key={day.key} style={styles.weekCol}>
+                     <View style={styles.weekBarTrack}>
+                       <View 
+                         style={[
+                           styles.weekBarFill, 
+                           { height: `${Math.max(day.ratio * 100, 15)}%` },
+                           day.isPerfect ? { backgroundColor: theme.colors.accent } :
+                           day.ratio > 0 ? { backgroundColor: theme.colors.primary } :
+                           { backgroundColor: theme.colors.surfaceMuted }
+                         ]} 
+                       />
+                     </View>
+                     <Text style={[styles.weekDayLabel, day.isToday && styles.weekDayLabelActive]}>{day.label}</Text>
+                   </View>
+                 ))}
+               </View>
+            </View>
+
+          </View>
+
+          {/* Bottom Strip: Lifetime Tally */}
+          <View style={styles.boardFooterStrip}>
+             <View style={styles.footerStat}>
+                <Trophy size={14} color={theme.colors.textSecondary} strokeWidth={3} />
+                <Text style={styles.footerStatText}>
+                  {perfectDaysEver} PERFECT DAYS
+                </Text>
+             </View>
+             
+             <View style={styles.footerDivider} />
+             
+             <View style={styles.footerStat}>
+                <CheckCircle2 size={14} color={theme.colors.textSecondary} strokeWidth={3} />
+                <Text style={styles.footerStatText}>
+                  {completedTasksEver} TASKS DONE
+                </Text>
+             </View>
+          </View>
+          
+        </Animated.View>
+
+        {activeTimerPill}
+
+        {/* Bold Habit List */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>HABITS BOARD</Text>
+            <TouchableOpacity onPress={openPlanner} activeOpacity={0.7} style={styles.manageBtn}>
+              <Text style={styles.manageBtnText}>MANAGE</Text>
             </TouchableOpacity>
-
-            {activeTimer ? (
-              <View style={styles.timerPill}>
-                <Timer size={14} color={theme.colors.textInverse} strokeWidth={2.4} />
-                <Text style={styles.timerPillText}>{timerLabel}</Text>
-              </View>
-            ) : null}
           </View>
-        </Animated.View>
-
-        <View style={styles.summaryRow}>
-          <AnimatedStreakCard streak={dailyStreak} delay={40} />
-          <SummaryCard
-            icon={Target}
-            value={habits.length ? `${completedHabitsCount}/${habits.length}` : "0/0"}
-            label="Habits done"
-            tint={{ fg: theme.colors.primary, bg: theme.colors.primaryBg }}
-            delay={90}
-          />
-          <SummaryCard
-            icon={ListChecks}
-            value={`${pendingPinnedTasks.length}`}
-            label="Open tasks"
-            tint={{ fg: theme.colors.secondary, bg: theme.colors.surfaceMuted }}
-            delay={140}
-          />
-        </View>
-
-        <Animated.View entering={FadeInDown.duration(320).delay(100)} style={styles.panelCard}>
-          <View style={styles.panelHeader}>
-            <View>
-              <Text style={styles.panelEyebrow}>This week</Text>
-              <Text style={styles.panelTitle}>Consistency pulse</Text>
-            </View>
-            <Text style={styles.panelMeta}>{perfectDaysThisWeek}/7 perfect</Text>
-          </View>
-
-          {habits.length === 0 ? (
-            <Text style={styles.panelHint}>Add habits to start tracking a real streak.</Text>
-          ) : (
-            <View style={styles.weekRow}>
-              {weekProgress.map((day) => {
-                const fillHeight = day.ratio === 0 ? "10%" : `${Math.max(day.ratio * 100, 22)}%`;
-
-                return (
-                  <View key={day.key} style={styles.weekCell}>
-                    <Text style={[styles.weekLabel, day.isToday && styles.weekLabelActive]}>
-                      {day.label}
-                    </Text>
-                    <View style={[styles.weekTrack, day.isToday && styles.weekTrackActive]}>
-                      <View
-                        style={[
-                          styles.weekFill,
-                          {
-                            height: fillHeight,
-                            backgroundColor: day.isPerfect ? theme.colors.accent : theme.colors.primary,
-                          },
-                        ]}
-                      />
-                    </View>
-                    <Text style={[styles.weekCount, day.isToday && styles.weekCountActive]}>
-                      {day.done}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </Animated.View>
-
-        <View style={styles.sectionBlock}>
-          <SectionHeader title="Remaining Habits" actionLabel="Manage" onPress={openPlanner} />
-
+          
           {!habits.length ? (
-            <Animated.View entering={FadeInDown.duration(260)}>
-              <EmptyStateCard
-                animationSource={require("../../assets/animations/habits.json")}
-                title="No habits yet"
-                description="Create a few habits first. Home will keep the unfinished ones front and center."
-                actionLabel="Open planner"
-                onPress={openPlanner}
-              />
-            </Animated.View>
-          ) : remainingHabits.length === 0 ? (
-            <Animated.View entering={FadeInDown.duration(260)}>
-              <EmptyStateCard
-                animationSource={require("../../assets/animations/trophy.json")}
-                title="All habits cleared"
-                description="You closed every habit planned for today."
-              />
-            </Animated.View>
+            <TouchableOpacity style={styles.emptyTape} onPress={openPlanner} activeOpacity={0.8}>
+              <Text style={styles.emptyTapeTitle}>NO HABITS DEPLOYED</Text>
+              <Text style={styles.emptyTapeSub}>TAP HERE TO INITIALIZE YOUR FIRST HABIT.</Text>
+            </TouchableOpacity>
           ) : (
-            remainingHabits.map((habit, index) => {
-              const habitType = habit.habitType || "check";
-              const accentColor = habit.color || theme.colors.primary;
-              const accentTint = withOpacity(accentColor, "18", theme.colors.primaryBg);
-              const accentBorder = withOpacity(accentColor, "30", theme.colors.borderLight);
-              const Icon = habit.icon || Flower2;
-              const counterCount = getCounterCountForDate(habit, today);
-              const counterTarget = habit.counterTarget || 1;
-              const counterProgress = Math.min((counterCount / counterTarget) * 100, 100);
-              const actionLabel =
-                habitType === "timer"
-                  ? "Start"
-                  : habitType === "counter"
-                    ? "+1"
-                    : "Done";
-              const metaText =
-                habitType === "timer"
-                  ? `${formatDuration(habit.timerHours || 0, habit.timerMinutes || 25)} focus`
-                  : habitType === "counter"
-                    ? `${counterCount}/${counterTarget} ${habit.counterUnit || "times"}`
-                    : habit.subtitle || "Ready for today";
-              const footnote =
-                habitType === "timer"
-                  ? habit.linkedRoutineName || "Launch a focus session"
-                  : habitType === "counter"
-                    ? `${Math.max(counterTarget - counterCount, 0)} left today`
-                    : habit.subtitle || "Single check habit";
-
-              return (
-                <Animated.View
-                  key={habit.id}
-                  entering={FadeInDown.duration(260).delay(110 + index * 55)}
-                  style={styles.habitCard}
-                >
-                  <View
-                    style={[
-                      styles.habitAccent,
-                      { backgroundColor: accentColor },
-                    ]}
-                  />
-
-                  <View style={styles.habitTopRow}>
-                    <View style={[styles.habitIconWrap, { backgroundColor: accentTint, borderColor: accentBorder }]}>
-                      <Icon size={18} color={accentColor} strokeWidth={2.2} />
-                    </View>
-
-                    <View style={styles.habitCopy}>
-                      <Text style={styles.habitTitle} numberOfLines={1}>
-                        {habit.title}
-                      </Text>
-                      <Text style={styles.habitMeta}>{metaText}</Text>
-                    </View>
-
-                    <View style={[styles.habitTypeBadge, { backgroundColor: accentTint }]}>
-                      <Text style={[styles.habitTypeText, { color: accentColor }]}>
-                        {habitType === "timer"
-                          ? "Focus"
-                          : habitType === "counter"
-                            ? "Counter"
-                            : "Check"}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {habitType === "counter" ? (
-                    <View style={styles.counterProgressWrap}>
-                      <View style={styles.counterTrack}>
-                        <View
-                          style={[
-                            styles.counterFill,
-                            { width: `${counterProgress}%`, backgroundColor: accentColor },
-                          ]}
-                        />
-                      </View>
-                    </View>
-                  ) : null}
-
-                  <View style={styles.habitFooterRow}>
-                    <Text style={styles.habitFootnote}>{footnote}</Text>
-
-                    <TouchableOpacity
-                      style={[styles.habitActionButton, { backgroundColor: accentColor }]}
-                      activeOpacity={0.82}
-                      onPress={() => {
-                        if (habitType === "timer") handleStartTimerHabit(habit);
-                        else if (habitType === "counter") handleCounterIncrement(habit.id);
-                        else handleCheckHabitDone(habit.id);
-                      }}
-                    >
-                      {habitType === "counter" ? (
-                        <Plus size={14} color={theme.colors.textInverse} strokeWidth={3} />
-                      ) : habitType === "timer" ? (
-                        <Timer size={14} color={theme.colors.textInverse} strokeWidth={2.6} />
-                      ) : (
-                        <Check size={14} color={theme.colors.textInverse} strokeWidth={3} />
-                      )}
-                      <Text style={styles.habitActionText}>{actionLabel}</Text>
-                    </TouchableOpacity>
-                  </View>
-                </Animated.View>
-              );
-            })
+            <View style={styles.habitsStack}>
+              {sortedHabits.map((habit, index) => (
+                <HabitRow 
+                  key={habit.id} 
+                  habit={habit} 
+                  onAction={handleHabitAction} 
+                  today={today}
+                  index={index}
+                />
+              ))}
+            </View>
           )}
         </View>
 
+        {/* Task Tape */}
         <View style={styles.sectionBlock}>
-          <SectionHeader
-            title={pinnedWidget ? pinnedWidget.title : "Pinned Tasks"}
-            actionLabel={listWidgets.length ? "Settings" : "Planner"}
-            onPress={listWidgets.length ? openSettings : openPlanner}
-          />
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{pinnedWidget ? pinnedWidget.title.toUpperCase() : "PINNED TASKS"}</Text>
+          </View>
 
-          {!pinnedWidget ? (
-            <Animated.View entering={FadeInDown.duration(260)}>
-              <EmptyStateCard
-                animationSource={require("../../assets/animations/Daily tasks.json")}
-                title="No list widget yet"
-                description="Create a task widget in the planner, then pin it from Settings for quick access here."
-                actionLabel="Open planner"
-                onPress={openPlanner}
-              />
-            </Animated.View>
-          ) : previewTasks.length === 0 ? (
-            <Animated.View entering={FadeInDown.duration(260)}>
-              <EmptyStateCard
-                animationSource={require("../../assets/animations/Daily tasks.json")}
-                title={`${pinnedWidget.title} is clear`}
-                description={
-                  pinnedTasks.length
-                    ? `All ${pinnedTasks.length} tasks from this widget are done.`
-                    : "This widget is pinned, but it does not have any tasks yet."
-                }
-                actionLabel={pinnedTasks.length ? "Change widget" : "Open planner"}
-                onPress={pinnedTasks.length ? openSettings : openPlanner}
-              />
-            </Animated.View>
+          {!pinnedWidget || !pendingPinnedTasks.length ? (
+            <TouchableOpacity style={styles.emptyTape} onPress={openPlanner} activeOpacity={0.8}>
+              <Text style={styles.emptyTapeTitle}>ALL CLEAR</Text>
+              <Text style={styles.emptyTapeSub}>NO PENDING TASKS IN THIS LIST.</Text>
+            </TouchableOpacity>
           ) : (
-            <Animated.View entering={FadeInDown.duration(260)} style={styles.taskPanel}>
-              <View style={styles.taskPanelHeader}>
-                <View>
-                  <Text style={styles.panelEyebrow}>Pinned widget</Text>
-                  <Text style={styles.panelTitle}>{pinnedWidget.title}</Text>
-                </View>
-                <Text style={styles.panelMeta}>{pendingPinnedTasks.length} open</Text>
+            <Animated.View entering={FadeInDown.duration(400)} style={styles.taskTape}>
+              <View style={styles.taskTapeHeader}>
+                 <Text style={styles.taskTapeHeaderLabel}>STATUS: ACTIVE</Text>
+                 <Text style={styles.taskTapeHeaderCount}>{completedPinnedTasks}/{pinnedTasks.length} DONE</Text>
               </View>
-
-              <View style={styles.taskStatsRow}>
-                <Text style={styles.taskStatsText}>{completedPinnedTasks} done</Text>
-                <View style={styles.taskStatsDot} />
-                <Text style={styles.taskStatsText}>{pinnedTasks.length} total</Text>
-              </View>
-
-              {previewTasks.map((task, index) => (
-                <Animated.View
-                  key={`${pinnedWidget.id}-${task.id}`}
-                  entering={FadeInDown.duration(220).delay(70 + index * 45)}
+              {pendingPinnedTasks.slice(0, homePreferences?.maxPinnedTasks || 5).map((task, index) => (
+                <TouchableOpacity 
+                  key={task.id} 
+                  style={[styles.taskItem, index !== 0 && styles.taskItemBorder]}
+                  onPress={() => handleTogglePinnedTask(task.id)}
+                  activeOpacity={0.7}
                 >
-                  <TouchableOpacity
-                    style={styles.taskRow}
-                    activeOpacity={0.82}
-                    onPress={() => handleTogglePinnedTask(task.id)}
-                  >
-                    <View style={styles.taskCheckWrap}>
-                      <Check size={14} color={theme.colors.primary} strokeWidth={3} />
-                    </View>
-                    <View style={styles.taskCopy}>
-                      <Text style={styles.taskTitle} numberOfLines={2}>
-                        {task.title}
-                      </Text>
-                      <Text style={styles.taskSubtitle}>Tap to mark complete</Text>
-                    </View>
-                    <ChevronRight size={16} color={theme.colors.textSecondary} strokeWidth={2.2} />
-                  </TouchableOpacity>
-                </Animated.View>
+                  <View style={styles.taskItemCheck}>
+                    <Check size={16} color={theme.colors.surface} strokeWidth={4} />
+                  </View>
+                  <Text style={styles.taskItemText} numberOfLines={1}>{task.title.toUpperCase()}</Text>
+                  <ChevronRight size={20} color={theme.colors.surface} strokeWidth={3} />
+                </TouchableOpacity>
               ))}
-
-              {pendingPinnedTasks.length > MAX_TASK_PREVIEW ? (
-                <View style={styles.moreTasksRow}>
-                  <Text style={styles.moreTasksText}>
-                    {pluralize(pendingPinnedTasks.length - MAX_TASK_PREVIEW, "more task")} waiting
-                  </Text>
+              {pendingPinnedTasks.length > (homePreferences?.maxPinnedTasks || 5) && (
+                <View style={styles.taskMoreRow}>
+                  <Text style={styles.taskMoreText}>+ {pendingPinnedTasks.length - (homePreferences?.maxPinnedTasks || 5)} MORE SECURE IN VAULT</Text>
                 </View>
-              ) : null}
+              )}
             </Animated.View>
           )}
         </View>
@@ -814,8 +645,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   scrollContent: {
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 14 : 56,
-    paddingBottom: 132,
+    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
+    paddingBottom: 120,
   },
 
   header: {
@@ -823,570 +654,555 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 18,
+    marginBottom: 20,
+    borderBottomWidth: 4,
+    borderColor: theme.colors.textPrimary,
+    paddingBottom: 20,
   },
-  headerLabel: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: theme.colors.textSecondary,
-    letterSpacing: 0.3,
-  },
-  headerDate: {
-    fontSize: 26,
-    fontWeight: "800",
+  headerGreeting: {
+    fontSize: 42,
+    fontWeight: "900",
     color: theme.colors.textPrimary,
-    marginTop: 2,
-    letterSpacing: -0.6,
+    letterSpacing: -1.5,
+    lineHeight: 42,
+  },
+  headerDateBox: {
+    backgroundColor: theme.colors.textPrimary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    transform: [{ rotate: '-1.5deg' }],
+  },
+  headerDateText: {
+    color: theme.colors.surface,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 1,
   },
   headerButton: {
-    width: 42,
-    height: 42,
+    width: 48,
+    height: 48,
     borderRadius: 14,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 20,
-    elevation: 3,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
   },
 
-  heroCard: {
+  // --- Master Board ---
+  masterBoard: {
     marginHorizontal: 16,
-    backgroundColor: theme.colors.secondary,
-    borderRadius: 28,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 4,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 10,
+    borderRadius: 12,
+    marginBottom: 28,
+    overflow: 'hidden',
+  },
+  boardHeaderStrip: {
+    backgroundColor: theme.colors.textPrimary,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 4,
+    borderColor: theme.colors.textPrimary,
+  },
+  boardHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  boardHeaderText: {
+    color: theme.colors.surface,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
+  powerScoreBadge: {
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+  },
+  powerScoreText: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+
+  boardMiddleRow: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.surfaceMuted,
+  },
+  completionBlock: {
+    flex: 1.2,
     padding: 20,
-    overflow: "hidden",
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    elevation: 6,
+    backgroundColor: theme.colors.surface,
   },
-  heroGlowPrimary: {
-    position: "absolute",
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: "rgba(63, 193, 201, 0.25)",
-    top: -40,
-    right: -24,
-  },
-  heroGlowAccent: {
-    position: "absolute",
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: "rgba(252, 81, 133, 0.18)",
-    bottom: -46,
-    left: -30,
-  },
-  heroTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  heroCopy: {
-    flex: 1,
-    minWidth: 0,
-  },
-  heroEyebrow: {
-    color: "rgba(255, 255, 255, 0.72)",
-    fontSize: 13,
-    fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 1.1,
+  completionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 10,
   },
-  heroTitle: {
-    fontSize: 28,
-    lineHeight: 32,
-    fontWeight: "800",
-    color: theme.colors.textInverse,
-    letterSpacing: -0.8,
-  },
-  heroSubtitle: {
+  completionLabel: {
     fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: "rgba(255, 255, 255, 0.78)",
-    marginTop: 10,
-    maxWidth: 220,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 1,
   },
-  heroAnimationWrap: {
-    width: 118,
-    height: 118,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroAnimation: {
-    width: 118,
-    height: 118,
-  },
-  heroFooter: {
-    marginTop: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  heroAction: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.16)",
-  },
-  heroActionText: {
-    color: theme.colors.textInverse,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  timerPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.14)",
-  },
-  timerPillText: {
-    color: theme.colors.textInverse,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-
-  summaryRow: {
-    flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 16,
-    marginTop: 14,
-  },
-  summaryCard: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 16,
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 18,
-    elevation: 2,
-  },
-  summaryIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
+  completionValues: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
     marginBottom: 12,
   },
-  summaryValue: {
-    fontSize: 20,
-    fontWeight: "800",
+  completionHuge: {
+    fontSize: 56,
+    fontWeight: "900",
     color: theme.colors.textPrimary,
-    letterSpacing: -0.4,
+    letterSpacing: -3,
+    lineHeight: 56,
   },
-  summaryLabel: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: "700",
+  completionDivider: {
+    fontSize: 28,
+    fontWeight: "900",
     color: theme.colors.textSecondary,
-    marginTop: 6,
+    marginHorizontal: 8,
   },
-
-  streakCard: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 16,
-    shadowColor: theme.colors.accent,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 3,
-    overflow: "hidden",
-  },
-  streakGlow: {
-    position: "absolute",
-    top: -12,
-    left: -12,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: theme.colors.accent,
-  },
-  streakFlameWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: theme.colors.accentBg,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  streakFlameAnimation: {
-    width: 52,
-    height: 52,
-  },
-  streakValue: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: theme.colors.textPrimary,
-    letterSpacing: -0.4,
-  },
-  streakLabel: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: "700",
-    color: theme.colors.accent,
-    marginTop: 6,
-  },
-
-  panelCard: {
-    marginHorizontal: 16,
-    marginTop: 16,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 24,
-    padding: 18,
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 18,
-    elevation: 2,
-  },
-  panelHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  panelEyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: theme.colors.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.9,
-    marginBottom: 4,
-  },
-  panelTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: theme.colors.textPrimary,
-    letterSpacing: -0.3,
-  },
-  panelMeta: {
-    fontSize: 13,
-    fontWeight: "700",
+  completionSmall: {
+    fontSize: 28,
+    fontWeight: "900",
     color: theme.colors.textSecondary,
   },
-  panelHint: {
-    marginTop: 14,
-    fontSize: 13,
-    lineHeight: 19,
-    color: theme.colors.textSecondary,
-  },
-  weekRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 18,
-  },
-  weekCell: {
-    alignItems: "center",
-    flex: 1,
-  },
-  weekLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: theme.colors.textSecondary,
-    marginBottom: 8,
-  },
-  weekLabelActive: {
-    color: theme.colors.textPrimary,
-  },
-  weekTrack: {
-    width: 24,
-    height: 76,
-    borderRadius: 12,
+  
+  healthBarTrack: {
+    height: 16,
     backgroundColor: theme.colors.surfaceMuted,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    padding: 3,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderRadius: 8,
+    overflow: 'hidden',
   },
-  weekTrackActive: {
-    backgroundColor: theme.colors.primaryBg,
+  healthBarFill: {
+    height: '100%',
+    backgroundColor: theme.colors.primary,
+    borderRightWidth: 3,
+    borderColor: theme.colors.textPrimary,
   },
-  weekFill: {
-    width: "100%",
-    borderRadius: 9,
+
+  verticalDivider: {
+    width: 4,
+    backgroundColor: theme.colors.textPrimary,
   },
-  weekCount: {
-    marginTop: 8,
+
+  miniStatsStack: {
+    flex: 1,
+    padding: 16,
+    justifyContent: 'center',
+    backgroundColor: theme.colors.surface,
+  },
+  miniStatItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  miniStatDivider: {
+    height: 4,
+    backgroundColor: theme.colors.textPrimary,
+    marginVertical: 12,
+  },
+  miniStatIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dynamicFireContainer: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'absolute',
+  },
+  dynamicFireAnim: {
+    width: 48,
+    height: 48,
+  },
+  miniStatCopy: {
+    flex: 1,
+  },
+  miniStatValue: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: -1,
+    lineHeight: 20,
+    marginBottom: 2,
+  },
+  miniStatLabel: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: theme.colors.textSecondary,
+    letterSpacing: 0.5,
+  },
+
+  horizontalDivider: {
+    height: 3,
+    backgroundColor: theme.colors.textPrimary,
+  },
+
+  // Analytics Row
+  analyticsRow: {
+    flexDirection: 'row',
+    height: 140,
+  },
+  analyticsMatrix: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: theme.colors.surface,
+  },
+  analyticsMatrixHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 16,
+  },
+  analyticsMatrixLabel: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 1,
+  },
+  weekGraph: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+  },
+  weekCol: {
+    alignItems: 'center',
+    gap: 8,
+    width: '12%',
+  },
+  weekBarTrack: {
+    width: '100%',
+    height: 50,
+    backgroundColor: theme.colors.surfaceMuted,
+    justifyContent: 'flex-end',
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+  },
+  weekBarFill: {
+    width: '100%',
+    backgroundColor: theme.colors.primary,
+    borderTopWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+  },
+  weekDayLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "900",
     color: theme.colors.textSecondary,
   },
-  weekCountActive: {
+  weekDayLabelActive: {
     color: theme.colors.textPrimary,
+  },
+
+  boardFooterStrip: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderTopWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-evenly',
+  },
+  footerStat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  footerDivider: {
+    width: 2,
+    height: 14,
+    backgroundColor: theme.colors.textSecondary,
+    opacity: 0.5,
+  },
+  footerStatText: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: theme.colors.textSecondary,
+    letterSpacing: 1,
+  },
+
+
+  activeTimerBar: {
+    marginHorizontal: 16,
+    backgroundColor: theme.colors.accent,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+  },
+  activeTimerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  activeTimerText: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 1,
+  },
+  activeTimerClock: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    fontVariant: ["tabular-nums"],
   },
 
   sectionBlock: {
     paddingHorizontal: 16,
-    marginTop: 20,
+    marginBottom: 28,
   },
   sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    marginBottom: 16,
   },
   sectionTitle: {
+    fontSize: 26,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: -1,
+  },
+  manageBtn: {
+    backgroundColor: theme.colors.textPrimary,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 10,
+    transform: [{ rotate: '2deg' }]
+  },
+  manageBtnText: {
+    color: theme.colors.surface,
+    fontWeight: "900",
+    fontSize: 12,
+    letterSpacing: 1,
+  },
+
+  emptyTape: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderStyle: 'dashed',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+  },
+  emptyTapeTitle: {
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: "900",
     color: theme.colors.textPrimary,
-    letterSpacing: -0.4,
+    marginBottom: 6,
+    textAlign: 'center',
   },
-  sectionAction: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-  },
-  sectionActionText: {
-    fontSize: 13,
-    fontWeight: "700",
+  emptyTapeSub: {
+    fontSize: 12,
+    fontWeight: "800",
     color: theme.colors.textSecondary,
+    textAlign: 'center',
   },
 
-  emptyCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 22,
-    alignItems: "center",
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 18,
-    elevation: 2,
-  },
-  emptyAnimation: {
-    width: 92,
-    height: 92,
-    marginBottom: 10,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: theme.colors.textPrimary,
-    textAlign: "center",
-  },
-  emptyDescription: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: theme.colors.textSecondary,
-    textAlign: "center",
-    marginTop: 8,
-    maxWidth: 280,
-  },
-  emptyAction: {
-    marginTop: 14,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 999,
-  },
-  emptyActionText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: theme.colors.textInverse,
-  },
-
-  habitCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: 24,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 18,
-    elevation: 2,
-    overflow: "hidden",
-  },
-  habitAccent: {
-    position: "absolute",
-    top: 16,
-    left: 0,
-    bottom: 16,
-    width: 4,
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
-  },
-  habitTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  habitsStack: {
     gap: 12,
   },
-  habitIconWrap: {
-    width: 46,
-    height: 46,
+  habitRowItem: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.surface,
+    borderWidth: 3,
+    borderBottomWidth: 6,
     borderRadius: 16,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    padding: 14,
+    alignItems: 'center',
+    gap: 14,
+    overflow: 'hidden',
   },
-  habitCopy: {
+  habitRowItemDone: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderColor: theme.colors.textSecondary,
+    borderBottomWidth: 3,
+    transform: [{ translateY: 3 }],
+  },
+  habitRowIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  habitRowBody: {
     flex: 1,
     minWidth: 0,
+    justifyContent: 'center',
   },
-  habitTitle: {
-    fontSize: 16,
-    fontWeight: "800",
+  habitRowTitle: {
+    fontSize: 18,
+    fontWeight: "900",
     color: theme.colors.textPrimary,
-    letterSpacing: -0.2,
+    letterSpacing: -0.5,
+    marginBottom: 6,
   },
-  habitMeta: {
-    fontSize: 12,
-    fontWeight: "600",
+  habitRowTitleDone: {
     color: theme.colors.textSecondary,
-    marginTop: 4,
+    textDecorationLine: 'line-through',
   },
-  habitTypeBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  habitTypeText: {
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 0.3,
-    textTransform: "uppercase",
-  },
-  counterProgressWrap: {
-    marginTop: 14,
-  },
-  counterTrack: {
-    height: 7,
-    borderRadius: 999,
-    backgroundColor: theme.colors.surfaceMuted,
-    overflow: "hidden",
-  },
-  counterFill: {
-    height: "100%",
-    borderRadius: 999,
-  },
-  habitFooterRow: {
-    marginTop: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  habitFootnote: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 17,
-    color: theme.colors.textSecondary,
-  },
-  habitActionButton: {
-    flexDirection: "row",
-    alignItems: "center",
+  habitRowTags: {
+    flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 999,
   },
-  habitActionText: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: theme.colors.textInverse,
+  tagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  tagText: {
+    fontSize: 10,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+  },
+  habitRowAction: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  habitRowActionDone: {
+    backgroundColor: 'transparent',
+    borderColor: theme.colors.textSecondary,
+    borderStyle: 'dashed',
+  },
+  habitRowBarBg: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 5,
+    backgroundColor: 'transparent',
+  },
+  habitRowBarFill: {
+    height: '100%',
+    borderTopRightRadius: 5,
+    borderRightWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
   },
 
-  taskPanel: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: 24,
-    padding: 18,
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 18,
-    elevation: 2,
+  taskTape: {
+    backgroundColor: theme.colors.textPrimary,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    padding: 20,
+    paddingBottom: 12,
   },
-  taskPanelHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+  taskTapeHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 2.5,
+    borderBottomColor: 'rgba(255,255,255,0.15)',
+    paddingBottom: 12,
+    marginBottom: 12,
   },
-  taskStatsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 10,
-    marginBottom: 8,
+  taskTapeHeaderLabel: {
+    color: theme.colors.accent,
+    fontWeight: "900",
+    fontSize: 11,
+    letterSpacing: 1,
   },
-  taskStatsText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: theme.colors.textSecondary,
+  taskTapeHeaderCount: {
+    color: theme.colors.surface,
+    fontWeight: "900",
+    fontSize: 11,
+    letterSpacing: 1,
+    opacity: 0.8,
   },
-  taskStatsDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: theme.colors.border,
+  taskItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginBottom: 12,
   },
-  taskRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: theme.colors.background,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    marginTop: 10,
+  taskItemBorder: {
+    borderTopWidth: 2.5,
+    borderTopColor: 'rgba(255,255,255,0.1)',
+    paddingTop: 12,
   },
-  taskCheckWrap: {
+  taskItemCheck: {
     width: 28,
     height: 28,
-    borderRadius: 10,
-    backgroundColor: theme.colors.primaryBg,
-    alignItems: "center",
-    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: theme.colors.surface,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  taskCopy: {
+  taskItemText: {
     flex: 1,
-    minWidth: 0,
-  },
-  taskTitle: {
     fontSize: 14,
-    lineHeight: 19,
-    fontWeight: "700",
-    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    color: theme.colors.surface,
+    letterSpacing: 1,
   },
-  taskSubtitle: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: theme.colors.textSecondary,
-    marginTop: 4,
+  taskMoreRow: {
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderTopWidth: 2.5,
+    borderTopColor: 'rgba(255,255,255,0.1)',
   },
-  moreTasksRow: {
-    marginTop: 14,
-    paddingTop: 2,
-  },
-  moreTasksText: {
+  taskMoreText: {
     fontSize: 12,
-    fontWeight: "700",
-    color: theme.colors.textSecondary,
+    fontWeight: "900",
+    color: theme.colors.surface,
+    letterSpacing: 1,
   },
+
   footerSpacer: {
-    height: 12,
+    height: 40,
   },
 });

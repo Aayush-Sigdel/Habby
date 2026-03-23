@@ -1,9 +1,11 @@
 import { Redirect } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { useSubscription } from "../contexts/SubscriptionContext";
+import { useAppContext } from "../contexts/AppContext";
 
 const index = () => {
   const { isProActive, loading } = useSubscription();
+  const { homePreferences, habits } = useAppContext();
 
   if (loading) {
     return (
@@ -13,7 +15,9 @@ const index = () => {
     );
   }
 
-  if (isProActive) return <Redirect href="/(main)/home" />;
+  const isValid = isProActive || homePreferences?.onboardingCompleted || habits?.length > 0;
+
+  if (isValid) return <Redirect href="/(main)/home" />;
   return <Redirect href="/(onboarding)/welcome" />;
 };
 

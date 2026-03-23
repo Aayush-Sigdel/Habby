@@ -7,6 +7,7 @@ import {
   Dimensions,
   Image,
   Platform,
+  StatusBar
 } from "react-native";
 
 import Animated, {
@@ -19,12 +20,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
-import { ArrowArcLeftIcon } from "phosphor-react-native";
-import {
-  Sparkles,
-  Image as ImageIcon,
-  CheckCircle2,
-} from "lucide-react-native";
+import { ArrowLeft, Sparkles, Image as ImageIcon, CheckCircle2 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../../contexts/AppContext";
 import { WALLPAPERS } from "../../constants/wallpapers";
@@ -33,9 +29,9 @@ import theme from "../../constants/theme";
 const { width } = Dimensions.get("window");
 
 // Card Dimensions & Spacing
-const ITEM_WIDTH = width * 0.68;
-const ITEM_HEIGHT = ITEM_WIDTH * 1.6;
-const SPACING = 20;
+const ITEM_WIDTH = width * 0.70;
+const ITEM_HEIGHT = ITEM_WIDTH * 1.5;
+const SPACING = 24;
 const FULL_ITEM_WIDTH = ITEM_WIDTH + SPACING;
 
 // Duplicate array to fake an infinite loop
@@ -60,7 +56,7 @@ const WallpaperCard = ({ item, index, scrollX }) => {
     const rotateZ = interpolate(
       scrollX.value,
       inputRange,
-      [-12, 0, 12],
+      [-10, 0, 10],
       "clamp",
     );
 
@@ -68,7 +64,7 @@ const WallpaperCard = ({ item, index, scrollX }) => {
     const translateY = interpolate(
       scrollX.value,
       inputRange,
-      [60, 0, 60],
+      [40, 0, 40],
       "clamp",
     );
 
@@ -105,17 +101,14 @@ const WallpaperCard = ({ item, index, scrollX }) => {
       <Animated.View style={[styles.cardWrapper, animStyle]}>
         <Image source={item.source} style={styles.cardImage} />
 
-        {/* Gradient Overlay for Text Readability */}
-        <View style={styles.cardOverlay} />
-
         {/* Badge: Animated vs Static */}
         <View style={styles.badgeContainer}>
           {item.type === "Animated" ? (
-            <Sparkles color={theme.colors.warning} size={14} weight="fill" />
+            <Sparkles color={theme.colors.accent} size={16} strokeWidth={3} />
           ) : (
-            <ImageIcon color={theme.colors.dark.iconMuted} size={14} />
+            <ImageIcon color={theme.colors.textPrimary} size={16} strokeWidth={3} />
           )}
-          <Text style={styles.badgeText}>{item.type}</Text>
+          <Text style={styles.badgeText}>{item.type.toUpperCase()}</Text>
         </View>
       </Animated.View>
     </View>
@@ -178,6 +171,7 @@ const WallpaperSelector = () => {
 
   return (
     <ScreenWrapper>
+      <StatusBar barStyle="dark-content" />
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
@@ -185,9 +179,9 @@ const WallpaperSelector = () => {
             style={styles.headerIconButton}
             onPress={() => router.back()}
           >
-            <ArrowArcLeftIcon color={theme.colors.dark.textPrimary} size={22} />
+            <ArrowLeft color={theme.colors.textPrimary} size={24} strokeWidth={3} />
           </Pressable>
-          <Text style={styles.headerTitle}>Wallpapers</Text>
+          <Text style={styles.headerTitle}>WALLPAPER</Text>
           <View style={{ width: 44 }} />
         </View>
 
@@ -228,9 +222,9 @@ const WallpaperSelector = () => {
             entering={FadeInDown.duration(400).springify()}
             style={styles.detailsContainer}
           >
-            <Text style={styles.wallpaperTitle}>{activeWallpaper.title}</Text>
+            <Text style={styles.wallpaperTitle}>{activeWallpaper.title.toUpperCase()}</Text>
             <Text style={styles.wallpaperAuthor}>
-              By {activeWallpaper.author}
+              BY {activeWallpaper.author.toUpperCase()}
             </Text>
           </Animated.View>
 
@@ -243,14 +237,14 @@ const WallpaperSelector = () => {
             onPress={handleApply}
           >
             {isApplying ? (
-              <Text style={styles.applyButtonText}>Applying...</Text>
+              <Text style={styles.applyButtonText}>DEPLOYING...</Text>
             ) : selectedId === activeWallpaper.id ? (
               <>
-                <CheckCircle2 color={theme.colors.dark.buttonText} size={20} />
-                <Text style={styles.applyButtonText}>Current Background</Text>
+                <CheckCircle2 color={theme.colors.textSecondary} size={24} strokeWidth={3} />
+                <Text style={styles.applyButtonTextActive}>ACTIVE</Text>
               </>
             ) : (
-              <Text style={styles.applyButtonText}>Set as Background</Text>
+              <Text style={styles.applyButtonText}>SET BACKGROUND</Text>
             )}
           </Pressable>
         </View>
@@ -264,8 +258,7 @@ export default WallpaperSelector;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 10,
-    backgroundColor: theme.colors.dark.background,
+    backgroundColor: theme.colors.background,
   },
 
   /* Header Styles */
@@ -274,21 +267,29 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
+    marginTop: 10,
     marginBottom: 20,
     zIndex: 10,
+    borderBottomWidth: 4,
+    borderColor: theme.colors.textPrimary,
+    paddingBottom: 20,
   },
   headerTitle: {
-    color: theme.colors.dark.textPrimary,
-    fontSize: 20,
-    fontWeight: "800",
-    letterSpacing: 0.5,
+    color: theme.colors.textPrimary,
+    fontSize: 24,
+    fontWeight: "900",
+    letterSpacing: 1,
   },
   headerIconButton: {
-    backgroundColor: theme.colors.dark.surface,
-    padding: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
+    backgroundColor: theme.colors.surface,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
 
   /* Carousel Styles */
@@ -304,47 +305,39 @@ const styles = StyleSheet.create({
   cardWrapper: {
     width: ITEM_WIDTH,
     height: ITEM_HEIGHT,
-    borderRadius: 32,
+    borderRadius: 24,
     overflow: "hidden",
-    backgroundColor: theme.colors.dark.modalBg,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderMedium,
-    shadowColor: theme.colors.black,
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 15,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 4,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 12,
+    borderRightWidth: 8,
   },
   cardImage: {
     width: "100%",
     height: "100%",
     resizeMode: "cover",
   },
-  cardOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.2)",
-  },
   badgeContainer: {
     position: "absolute",
-    top: 20,
-    left: 20,
+    top: 16,
+    left: 16,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingVertical: 8,
+    gap: 8,
+    backgroundColor: theme.colors.surface,
+    paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 20,
-    backdropFilter: "blur(10px)", // Web primarily, simulated via rgba on mobile
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
+    borderRadius: 12,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
   },
   badgeText: {
-    color: theme.colors.white,
+    color: theme.colors.textPrimary,
     fontSize: 12,
-    fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontWeight: "900",
+    letterSpacing: 1,
   },
 
   /* Bottom Details Section */
@@ -359,44 +352,48 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   wallpaperTitle: {
-    color: theme.colors.dark.textPrimary,
+    color: theme.colors.textPrimary,
     fontSize: 28,
-    fontWeight: "800",
+    fontWeight: "900",
     marginBottom: 4,
-    letterSpacing: 0.5,
+    letterSpacing: -0.5,
   },
   wallpaperAuthor: {
-    color: theme.colors.dark.textSecondary,
-    fontSize: 15,
-    fontWeight: "600",
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
+    color: theme.colors.textSecondary,
+    fontSize: 14,
+    fontWeight: "800",
+    letterSpacing: 1,
   },
   applyButton: {
-    backgroundColor: theme.colors.accent,
+    backgroundColor: theme.colors.primary,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 18,
-    borderRadius: 24,
+    borderRadius: 16,
     gap: 10,
-    shadowColor: theme.colors.accent,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 5,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
   },
   applyButtonPressed: {
-    transform: [{ scale: 0.98 }],
-    opacity: 0.9,
+    transform: [{ translateY: 3 }],
+    borderBottomWidth: 3,
   },
   applyButtonActive: {
-    backgroundColor: theme.colors.success,
-    shadowColor: theme.colors.success,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderStyle: 'dashed',
   },
   applyButtonText: {
-    color: theme.colors.dark.buttonText,
-    fontSize: 17,
-    fontWeight: "800",
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  applyButtonTextActive: {
+    color: theme.colors.textSecondary,
+    fontSize: 16,
+    fontWeight: "900",
+    letterSpacing: 1,
   },
 });

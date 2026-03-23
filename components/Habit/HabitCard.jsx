@@ -38,9 +38,9 @@ import {
 } from "../../utils/notifications";
 
 const TYPE_META = {
-  check: { Icon: CheckSquare, color: theme.colors.accent, label: "Check" },
-  timer: { Icon: Timer, color: "#3FC1C9", label: "Timer" },
-  counter: { Icon: Hash, color: "#9B59B6", label: "Counter" },
+  check: { Icon: CheckSquare, color: theme.colors.accent, label: "CHECK" },
+  timer: { Icon: Timer, color: theme.colors.primary, label: "TIMER" },
+  counter: { Icon: Hash, color: "#9B59B6", label: "COUNTER" },
 };
 
 const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -79,22 +79,22 @@ const WeekCell = ({
       <Animated.View
         style={[
           styles.weekCell,
-          today && { borderColor: `${accentColor}66` },
+          today && { borderColor: accentColor },
           checked && {
             backgroundColor: accentColor,
-            borderColor: accentColor,
+            borderColor: theme.colors.textPrimary,
           },
           disabled && !checked && styles.weekCellDisabled,
           animatedStyle,
         ]}
       >
         {checked ? (
-          <Check color={theme.colors.white} size={11} strokeWidth={3} />
+          <Check color={theme.colors.surface} size={14} strokeWidth={4} />
         ) : (
           <View
             style={[
               styles.weekCellDot,
-              today && { backgroundColor: `${accentColor}B3` },
+              today && { backgroundColor: accentColor },
             ]}
           />
         )}
@@ -107,7 +107,7 @@ const WeekCell = ({
           disabled && !today && styles.weekCellLabelMuted,
         ]}
       >
-        {label}
+        {label.toUpperCase()}
       </Text>
     </Pressable>
   );
@@ -240,7 +240,7 @@ const HabitCard = ({
   const renderRightActions = () => (
     <View style={styles.swipeActions}>
       <Pressable style={styles.editBtn} onPress={handleEdit}>
-        <Edit2 color={theme.colors.dark.textPrimary} size={16} />
+        <Edit2 color={theme.colors.surface} size={18} strokeWidth={3} />
       </Pressable>
       <Pressable
         style={styles.deleteBtn}
@@ -249,7 +249,7 @@ const HabitCard = ({
           onDelete(habit.id);
         }}
       >
-        <Trash2 color={theme.colors.dark.textPrimary} size={16} />
+        <Trash2 color={theme.colors.surface} size={18} strokeWidth={3} />
       </Pressable>
     </View>
   );
@@ -262,34 +262,35 @@ const HabitCard = ({
     >
       <Animated.View style={styles.card}>
         <View style={styles.header}>
-          <View style={[styles.iconBadge, { backgroundColor: `${typeColor}20` }]}>
-            <Icon size={12} color={typeColor} strokeWidth={1.9} />
+          <View style={[styles.iconBadge, { backgroundColor: typeColor }]}>
+            <Icon size={18} color={theme.colors.surface} strokeWidth={2.5} />
           </View>
 
           <View style={styles.headerContent}>
             <View style={styles.titleRow}>
               <Text style={styles.title} numberOfLines={1}>
-                {habit.title}
+                {habit.title.toUpperCase()}
               </Text>
 
               <Pressable onPress={toggleReminder} hitSlop={10} style={styles.reminderToggleBtn}>
                 <Bell
-                  size={12}
-                  color={reminderOpen || reminderEnabled ? typeColor : theme.colors.dark.textHint}
+                  size={14}
+                  color={reminderOpen || reminderEnabled ? typeColor : theme.colors.textSecondary}
+                  strokeWidth={2.5}
                 />
                 <Animated.View style={chevronStyle}>
                   <ChevronDown
-                    size={14}
-                    color={reminderOpen || reminderEnabled ? typeColor : theme.colors.dark.textHint}
-                    strokeWidth={2.4}
+                    size={16}
+                    color={reminderOpen || reminderEnabled ? typeColor : theme.colors.textSecondary}
+                    strokeWidth={3}
                   />
                 </Animated.View>
               </Pressable>
             </View>
 
             <View style={styles.metaRow}>
-              <View style={[styles.typePill, { borderColor: `${typeColor}44` }]}> 
-                <TypeIcon size={10} color={typeColor} strokeWidth={2} />
+              <View style={[styles.typePill, { borderColor: typeColor }]}> 
+                <TypeIcon size={12} color={typeColor} strokeWidth={2.5} />
                 <Text style={[styles.typePillText, { color: typeColor }]}> 
                   {TYPE_META[habitType].label}
                 </Text>
@@ -329,7 +330,7 @@ const HabitCard = ({
           <>
             <View style={styles.reminderRow}>
               <View style={styles.reminderLeft}>
-                <Bell size={12} color={reminderEnabled ? typeColor : theme.colors.dark.textHint} />
+                <Bell size={16} color={reminderEnabled ? typeColor : theme.colors.textSecondary} strokeWidth={2.5} />
                 <View>
                   <Text
                     style={[
@@ -337,7 +338,7 @@ const HabitCard = ({
                       reminderEnabled && { color: typeColor },
                     ]}
                   >
-                    Reminder
+                    REMINDER
                   </Text>
                 </View>
               </View>
@@ -349,10 +350,10 @@ const HabitCard = ({
                   setReminderEnabled(value);
                 }}
                 trackColor={{
-                  false: theme.colors.dark.trackInactive,
+                  false: theme.colors.surfaceMuted,
                   true: typeColor,
                 }}
-                thumbColor={theme.colors.white}
+                thumbColor={theme.colors.surface}
                 style={styles.switch}
               />
             </View>
@@ -365,28 +366,28 @@ const HabitCard = ({
                       style={styles.timeArrowBtn}
                       onPress={() => setReminderHour((h) => (h === 1 ? 12 : h - 1))}
                     >
-                      <ChevronDown color={theme.colors.dark.iconMuted} size={12} />
+                      <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
                     </Pressable>
                     <Text style={styles.timeNum}>{String(reminderHour).padStart(2, "0")}</Text>
                     <Pressable
                       style={styles.timeArrowBtn}
                       onPress={() => setReminderHour((h) => (h === 12 ? 1 : h + 1))}
                     >
-                      <ChevronUp color={theme.colors.dark.iconMuted} size={12} />
+                      <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
                     </Pressable>
                     <Text style={styles.timeDot}>:</Text>
                     <Pressable
                       style={styles.timeArrowBtn}
                       onPress={() => setReminderMinute((m) => (m - 5 + 60) % 60)}
                     >
-                      <ChevronDown color={theme.colors.dark.iconMuted} size={12} />
+                      <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
                     </Pressable>
                     <Text style={styles.timeNum}>{String(reminderMinute).padStart(2, "0")}</Text>
                     <Pressable
                       style={styles.timeArrowBtn}
                       onPress={() => setReminderMinute((m) => (m + 5) % 60)}
                     >
-                      <ChevronUp color={theme.colors.dark.iconMuted} size={12} />
+                      <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
                     </Pressable>
                     <Pressable
                       style={styles.ampm}
@@ -407,13 +408,13 @@ const HabitCard = ({
                           styles.scheduleChip,
                           active && {
                             backgroundColor: typeColor,
-                            borderColor: typeColor,
+                            borderColor: theme.colors.textPrimary,
                           },
                         ]}
                         onPress={() => toggleSchedule(opt)}
                       >
                         <Text style={[styles.scheduleChipText, active && styles.scheduleChipTextActive]}>
-                          {opt}
+                          {opt.toUpperCase()}
                         </Text>
                       </Pressable>
                     );
@@ -434,25 +435,29 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: theme.colors.surface,
     borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    marginBottom: 12,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
 
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
-    marginBottom: 10,
+    gap: 12,
+    marginBottom: 12,
   },
   iconBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 3,
   },
   headerContent: {
     flex: 1,
@@ -464,46 +469,46 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
-    color: theme.colors.dark.textBright,
-    fontSize: 13,
-    fontWeight: "700",
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
     flex: 1,
-    letterSpacing: 0.1,
+    letterSpacing: 0.5,
   },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    marginTop: 5,
+    gap: 8,
+    marginTop: 6,
   },
   typePill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    gap: 4,
+    borderWidth: 2,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   typePillText: {
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 0.2,
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.5,
   },
   reminderToggleBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 10,
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
 
   weekPanel: {
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.dark.surfaceSubtle,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 2,
+    borderTopColor: theme.colors.surfaceMuted,
   },
   weekRow: {
     flexDirection: "row",
@@ -511,158 +516,164 @@ const styles = StyleSheet.create({
   },
   weekItem: {
     alignItems: "center",
-    width: 36,
+    width: 40,
   },
   weekCell: {
-    width: 32,
-    height: 32,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
-    backgroundColor: theme.colors.dark.surfaceElevated,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: theme.colors.surfaceMuted,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
+    borderBottomWidth: 3,
   },
   weekCellDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: theme.colors.dark.textHint,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: theme.colors.surfaceMuted,
   },
   weekCellDisabled: {
-    opacity: 0.86,
+    opacity: 0.6,
   },
   weekCellLabel: {
-    color: theme.colors.dark.textHint,
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 0.2,
-    marginTop: 5,
+    color: theme.colors.textSecondary,
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    marginTop: 6,
   },
   weekCellLabelActive: {
-    color: theme.colors.dark.textSecondary,
+    color: theme.colors.textPrimary,
   },
   weekCellLabelMuted: {
-    opacity: 0.55,
+    opacity: 0.5,
   },
 
   reminderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingTop: 10,
-    marginTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.dark.surfaceSubtle,
+    paddingTop: 12,
+    marginTop: 12,
+    borderTopWidth: 2,
+    borderTopColor: theme.colors.surfaceMuted,
   },
   reminderLeft: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 7,
+    alignItems: "center",
+    gap: 8,
     flex: 1,
   },
   reminderLabel: {
-    color: theme.colors.dark.textHint,
-    fontSize: 11,
-    fontWeight: "600",
+    color: theme.colors.textSecondary,
+    fontSize: 13,
+    fontWeight: "900",
+    letterSpacing: 0.5,
   },
   reminderTimeRow: {
-    marginTop: 10,
+    marginTop: 12,
   },
   timePill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: theme.colors.dark.divider,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
+    gap: 6,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
     alignSelf: "flex-start",
   },
   timeArrowBtn: {
-    width: 22,
-    height: 22,
-    borderRadius: 7,
+    width: 28,
+    height: 28,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.dark.surfaceElevated,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
   },
   timeNum: {
-    color: theme.colors.dark.textBright,
-    fontSize: 12,
-    fontWeight: "700",
-    minWidth: 16,
+    color: theme.colors.textPrimary,
+    fontSize: 18,
+    fontWeight: "900",
+    minWidth: 24,
     textAlign: "center",
   },
   timeDot: {
-    color: theme.colors.dark.textHint,
-    fontSize: 12,
-    fontWeight: "700",
+    color: theme.colors.textPrimary,
+    fontSize: 18,
+    fontWeight: "900",
   },
   ampm: {
-    backgroundColor: theme.colors.dark.border,
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    marginLeft: 2,
+    backgroundColor: theme.colors.textPrimary,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginLeft: 6,
+    transform: [{ rotate: "2deg" }],
   },
   ampmText: {
-    color: theme.colors.dark.iconMuted,
-    fontSize: 9,
-    fontWeight: "800",
+    color: theme.colors.surface,
+    fontSize: 12,
+    fontWeight: "900",
   },
   switch: {
-    transform: [{ scaleX: 0.78 }, { scaleY: 0.78 }],
+    transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }],
     marginLeft: 4,
   },
 
   scheduleRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
-    marginTop: 10,
+    gap: 8,
+    marginTop: 12,
   },
   scheduleChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.border,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.surfaceMuted,
   },
   scheduleChipText: {
-    color: theme.colors.dark.textHint,
-    fontSize: 10,
-    fontWeight: "700",
+    color: theme.colors.textSecondary,
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.5,
   },
   scheduleChipTextActive: {
-    color: theme.colors.white,
-    fontWeight: "700",
+    color: theme.colors.surface,
+    fontWeight: "900",
   },
 
   swipeActions: {
     flexDirection: "row",
     alignItems: "stretch",
-    marginBottom: 8,
-    marginLeft: 6,
-    borderRadius: 14,
+    marginBottom: 12,
+    marginLeft: 10,
+    borderRadius: 16,
     overflow: "hidden",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
   editBtn: {
-    backgroundColor: theme.colors.dark.border,
+    backgroundColor: theme.colors.textPrimary,
     justifyContent: "center",
     alignItems: "center",
-    width: 50,
+    width: 60,
   },
   deleteBtn: {
-    backgroundColor: theme.colors.dark.surfaceSubtle,
+    backgroundColor: theme.colors.danger,
     justifyContent: "center",
     alignItems: "center",
-    width: 50,
+    width: 60,
   },
 });
-
-
-

@@ -35,19 +35,18 @@ export default function MainLayout() {
     >
       <TopTabs.Screen name="home" options={{ title: "Home" }} />
       <TopTabs.Screen
-        name="habbit"
-        options={{ title: "Habbit" }}
+        name="habits"
+        options={{ title: "Habits" }}
+        swipeEnabled={false}
+      />
+      <TopTabs.Screen
+        name="tasks"
+        options={{ title: "Tasks" }}
         swipeEnabled={false}
       />
       <TopTabs.Screen
         name="focus"
         options={{ title: "Focus" }}
-        swipeEnabled={false}
-      />
-
-      <TopTabs.Screen
-        name="journal"
-        options={{ title: "Journal" }}
         swipeEnabled={false}
       />
     </TopTabs>

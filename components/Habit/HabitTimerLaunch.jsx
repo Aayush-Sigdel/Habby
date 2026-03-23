@@ -17,9 +17,9 @@ import { haptics } from "../../utils/haptics";
 const TIMER_COLOR = "#3FC1C9";
 
 const fmtDuration = (hours = 0, minutes = 25) => {
-  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
-  if (hours > 0) return `${hours}h`;
-  return `${minutes}m`;
+  if (hours > 0 && minutes > 0) return `${hours}H ${minutes}M`;
+  if (hours > 0) return `${hours}H`;
+  return `${minutes}M`;
 };
 
 const HabitTimerLaunch = ({ habit }) => {
@@ -49,13 +49,13 @@ const HabitTimerLaunch = ({ habit }) => {
       <View style={styles.cardDone}>
         <View style={styles.leftBlock}>
           <View style={styles.statusBadgeDone}>
-            <CheckCircle2 size={14} color={theme.colors.white} strokeWidth={2.5} />
+            <CheckCircle2 size={16} color={theme.colors.surface} strokeWidth={3} />
           </View>
           <View>
-            <Text style={styles.titleDone}>Completed Today</Text>
+            <Text style={styles.titleDone}>COMPLETED TODAY</Text>
             {!!linkedRoutineName && (
               <Text style={styles.subTextDone} numberOfLines={1}>
-                {linkedRoutineName}
+                {linkedRoutineName.toUpperCase()}
               </Text>
             )}
           </View>
@@ -71,11 +71,11 @@ const HabitTimerLaunch = ({ habit }) => {
     <Pressable style={styles.cardLaunch} onPress={handleLaunch}>
       <View style={styles.leftBlock}>
         <View style={styles.statusBadge}>
-          <Timer size={13} color={TIMER_COLOR} strokeWidth={2.5} />
+          <Timer size={16} color={theme.colors.textPrimary} strokeWidth={3} />
         </View>
         <View>
           <Text style={styles.title} numberOfLines={1}>
-            {linkedRoutineName || "Start Focus Session"}
+            {linkedRoutineName ? linkedRoutineName.toUpperCase() : "START FOCUS SESSION"}
           </Text>
         </View>
       </View>
@@ -83,7 +83,7 @@ const HabitTimerLaunch = ({ habit }) => {
         <View style={styles.durationPill}>
           <Text style={styles.durationPillText}>{label}</Text>
         </View>
-        <ChevronRight size={14} color={TIMER_COLOR + "80"} strokeWidth={2.5} />
+        <ChevronRight size={18} color={theme.colors.textPrimary} strokeWidth={3} />
       </View>
     </Pressable>
   );
@@ -96,104 +96,103 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    backgroundColor: TIMER_COLOR + "0E",
+    gap: 12,
+    backgroundColor: TIMER_COLOR,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: TIMER_COLOR + "26",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 4,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 8,
   },
   cardDone: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    backgroundColor: TIMER_COLOR + "12",
+    gap: 12,
+    backgroundColor: theme.colors.surfaceMuted,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: TIMER_COLOR + "2F",
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 4,
+    borderWidth: 2,
+    borderColor: theme.colors.textSecondary,
+    borderBottomWidth: 3,
+    borderStyle: 'dashed',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 8,
   },
   leftBlock: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     flex: 1,
     minWidth: 0,
   },
   rightBlock: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
   },
   statusBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: TIMER_COLOR + "1E",
-    borderWidth: 1,
-    borderColor: TIMER_COLOR + "30",
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
   },
   statusBadgeDone: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: TIMER_COLOR,
+    backgroundColor: theme.colors.textSecondary,
   },
   title: {
-    color: theme.colors.dark.textBright,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.2,
+    color: theme.colors.textPrimary,
+    fontSize: 13,
+    fontWeight: "900",
+    letterSpacing: 0.5,
     maxWidth: 170,
   },
-  subText: {
-    color: theme.colors.dark.textHint,
-    fontSize: 10,
-    fontWeight: "600",
-    marginTop: 1,
-  },
   titleDone: {
-    color: TIMER_COLOR,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0.1,
+    color: theme.colors.textSecondary,
+    fontSize: 13,
+    fontWeight: "900",
+    letterSpacing: 0.5,
   },
   subTextDone: {
-    color: TIMER_COLOR + "C0",
+    color: theme.colors.textSecondary,
     fontSize: 10,
-    fontWeight: "600",
+    fontWeight: "800",
     marginTop: 2,
     maxWidth: 170,
   },
   durationPill: {
-    backgroundColor: TIMER_COLOR + "20",
+    backgroundColor: theme.colors.surface,
     borderRadius: 8,
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 6,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
   },
   durationPillDone: {
-    backgroundColor: TIMER_COLOR + "24",
+    backgroundColor: theme.colors.textSecondary,
     borderRadius: 8,
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   durationPillText: {
-    color: TIMER_COLOR,
-    fontSize: 10,
-    fontWeight: "800",
+    color: theme.colors.textPrimary,
+    fontSize: 11,
+    fontWeight: "900",
   },
   durationPillTextDone: {
-    color: TIMER_COLOR + "D9",
-    fontSize: 10,
-    fontWeight: "800",
+    color: theme.colors.surface,
+    fontSize: 11,
+    fontWeight: "900",
   },
 });

@@ -94,13 +94,13 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
           disabled={count === 0}
         >
           <Minus
-            size={16}
+            size={18}
             color={
               count === 0
-                ? theme.colors.dark.textHint
-                : theme.colors.dark.textSecondary
+                ? theme.colors.textSecondary
+                : theme.colors.textPrimary
             }
-            strokeWidth={2.5}
+            strokeWidth={3}
           />
         </Pressable>
 
@@ -109,7 +109,7 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
             <Text
               style={[
                 styles.countValue,
-                { color: isComplete ? COUNTER_COLOR : theme.colors.dark.textBright },
+                { color: isComplete ? COUNTER_COLOR : theme.colors.textPrimary },
               ]}
             >
               {count}
@@ -117,23 +117,23 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
             <Text style={styles.countSlash}>/</Text>
             <Text style={styles.targetValue}>{target}</Text>
           </View>
-          <Text style={styles.unitLabel}>{unit}</Text>
+          <Text style={styles.unitLabel}>{unit.toUpperCase()}</Text>
           <ProgressBar pct={pct} />
         </View>
 
         <Pressable
           style={[
             styles.btn,
-            { backgroundColor: COUNTER_COLOR + "15" },
+            { backgroundColor: COUNTER_COLOR + "15", borderColor: COUNTER_COLOR },
             isComplete && styles.btnDisabled,
           ]}
           onPress={() => adjust(1)}
           disabled={isComplete}
         >
           <Plus
-            size={16}
-            color={isComplete ? theme.colors.dark.textHint : COUNTER_COLOR}
-            strokeWidth={2.5}
+            size={18}
+            color={isComplete ? theme.colors.textSecondary : COUNTER_COLOR}
+            strokeWidth={3}
           />
         </Pressable>
       </View>
@@ -141,11 +141,11 @@ const HabitCounterBody = ({ habit, onComplete, onUncomplete, onCountUpdate }) =>
       <View style={styles.metaRow}>
         {isComplete ? (
           <Animated.View entering={FadeIn.duration(220)} style={styles.chip}>
-            <Check size={10} color={COUNTER_COLOR} strokeWidth={3} />
-            <Text style={styles.chipText}>Target done</Text>
+            <Check size={12} color={COUNTER_COLOR} strokeWidth={4} />
+            <Text style={styles.chipText}>TARGET DONE</Text>
           </Animated.View>
         ) : (
-          <Text style={styles.remainingText}>{Math.max(target - count, 0)} left today</Text>
+          <Text style={styles.remainingText}>{Math.max(target - count, 0)} LEFT TODAY</Text>
         )}
       </View>
     </Animated.View>
@@ -160,19 +160,20 @@ const styles = StyleSheet.create({
   counterRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
   },
   btn: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderWidth: 1,
-    borderColor: theme.colors.dark.borderLight,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
     justifyContent: "center",
     alignItems: "center",
   },
-  btnDisabled: { opacity: 0.35 },
+  btnDisabled: { opacity: 0.5 },
 
   display: { flex: 1 },
   countRow: {
@@ -181,50 +182,55 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   countValue: {
-    fontSize: 22,
-    fontWeight: "800",
-    lineHeight: 24,
+    fontSize: 24,
+    fontWeight: "900",
+    lineHeight: 26,
+    letterSpacing: -0.5,
   },
   countSlash: {
-    fontSize: 14,
-    color: theme.colors.dark.textHint,
-    fontWeight: "700",
-    marginBottom: 1,
+    fontSize: 16,
+    color: theme.colors.textSecondary,
+    fontWeight: "900",
+    marginBottom: 2,
   },
   targetValue: {
-    fontSize: 14,
-    color: theme.colors.dark.textMuted,
-    fontWeight: "700",
-    marginBottom: 1,
+    fontSize: 16,
+    color: theme.colors.textSecondary,
+    fontWeight: "900",
+    marginBottom: 2,
   },
   unitLabel: {
     fontSize: 10,
-    color: theme.colors.dark.textHint,
-    fontWeight: "600",
-    marginTop: 1,
+    color: theme.colors.textSecondary,
+    fontWeight: "900",
+    marginTop: 2,
+    letterSpacing: 0.5,
   },
 
   /* Progress */
   progressTrack: {
-    height: 5,
-    backgroundColor: theme.colors.dark.surfaceElevated,
-    borderRadius: 3,
+    height: 8,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderRadius: 4,
     overflow: "hidden",
-    marginTop: 6,
+    marginTop: 8,
+    borderWidth: 1.5,
+    borderColor: theme.colors.textPrimary,
   },
-  progressFill: { height: "100%", borderRadius: 3 },
+  progressFill: { height: "100%", borderRadius: 0, borderRightWidth: 1.5, borderColor: theme.colors.textPrimary },
 
   metaRow: {
-    marginTop: 7,
+    marginTop: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
   },
   remainingText: {
-    color: theme.colors.dark.textHint,
+    color: theme.colors.textSecondary,
     fontSize: 10,
-    fontWeight: "600",
+    fontWeight: "900",
+    letterSpacing: 0.5,
   },
 
   /* Complete chip */
@@ -236,7 +242,7 @@ const styles = StyleSheet.create({
   chipText: {
     color: COUNTER_COLOR,
     fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.3,
+    fontWeight: "900",
+    letterSpacing: 0.5,
   },
 });

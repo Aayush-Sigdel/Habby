@@ -65,20 +65,27 @@ private struct StreakWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("STREAK")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundColor(.gray)
+                .font(.system(size: 14, weight: .black))
+                .foregroundColor(Color.black)
+                .tracking(1.5)
 
-            Text("\(entry.snapshot.streakDays) day\(entry.snapshot.streakDays == 1 ? "" : "s")")
-                .font(.system(size: 24, weight: .heavy))
-                .foregroundColor(.white)
+            Text("\(entry.snapshot.streakDays) DAY\(entry.snapshot.streakDays == 1 ? "" : "S")")
+                .font(.system(size: 26, weight: .black))
+                .foregroundColor(Color.black)
+                .tracking(-0.5)
 
-            Text("\(entry.snapshot.habitsDoneToday)/\(entry.snapshot.habitsTotalToday) habits")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.white.opacity(0.88))
+            Text("\(entry.snapshot.habitsDoneToday)/\(entry.snapshot.habitsTotalToday) HABITS")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(Color.black)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Color(red: 0.12, green: 0.16, blue: 0.21))
+        .padding(16)
+        .background(Color(red: 1.0, green: 0.85, blue: 0.4)) // Accent/Warning color
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.black, lineWidth: 4)
+        )
+        .cornerRadius(16)
     }
 }
 
@@ -87,22 +94,29 @@ private struct HabitWidgetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("HABBIT")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundColor(.gray)
+            Text("HABIT")
+                .font(.system(size: 14, weight: .black))
+                .foregroundColor(Color.black)
+                .tracking(1.5)
 
-            Text(entry.snapshot.nextHabitTitle)
-                .font(.system(size: 16, weight: .bold))
+            Text(entry.snapshot.nextHabitTitle.uppercased())
+                .font(.system(size: 18, weight: .black))
                 .lineLimit(2)
-                .foregroundColor(.black)
+                .foregroundColor(Color.black)
+                .tracking(-0.5)
 
-            Text("\(entry.snapshot.habitsDoneToday)/\(entry.snapshot.habitsTotalToday) completed")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.gray)
+            Text("\(entry.snapshot.habitsDoneToday)/\(entry.snapshot.habitsTotalToday) COMPLETED")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(Color.black)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(16)
         .background(Color.white)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.black, lineWidth: 4)
+        )
+        .cornerRadius(16)
     }
 }
 
@@ -111,31 +125,39 @@ private struct TaskWidgetView: View {
 
     private var rows: [String] {
         let items = Array(entry.snapshot.nextTasks.prefix(3))
-        return items.isEmpty ? ["No pending tasks"] : items
+        return items.isEmpty ? ["NO PENDING TASKS"] : items
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(entry.snapshot.taskWidgetTitle.uppercased())
-                    .font(.system(size: 11, weight: .heavy))
-                    .foregroundColor(Color(red: 0.11, green: 0.25, blue: 0.69))
+                    .font(.system(size: 14, weight: .black))
+                    .foregroundColor(Color.black)
+                    .tracking(1.5)
                 Spacer()
                 Text("\(entry.snapshot.pendingTaskCount)")
-                    .font(.system(size: 14, weight: .heavy))
-                    .foregroundColor(Color(red: 0.11, green: 0.25, blue: 0.69))
+                    .font(.system(size: 16, weight: .black))
+                    .foregroundColor(Color.black)
             }
 
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, item in
-                Text("• \(item)")
-                    .font(.system(size: 13, weight: .medium))
-                    .lineLimit(1)
-                    .foregroundColor(.black)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, item in
+                    Text("• \(item.uppercased())")
+                        .font(.system(size: 13, weight: .bold))
+                        .lineLimit(1)
+                        .foregroundColor(Color.black)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(12)
-        .background(Color(red: 0.94, green: 0.97, blue: 1.0))
+        .padding(16)
+        .background(Color(red: 0.25, green: 0.76, blue: 0.79)) // Primary cyan
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.black, lineWidth: 4)
+        )
+        .cornerRadius(16)
     }
 }
 

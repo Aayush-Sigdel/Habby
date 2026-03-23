@@ -1,0 +1,908 @@
+import React, { useEffect, useState, useRef } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+  Alert,
+  ScrollView,
+  Platform,
+  UIManager,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Switch,
+  TouchableOpacity,
+  StatusBar,
+} from "react-native";
+
+import Animated, {
+  FadeIn,
+  FadeOut,
+  FadeInDown,
+} from "react-native-reanimated";
+
+import ScreenWrapper from "../../components/Common/ScreenWrapper";
+import HabitCard from "../../components/Habit/HabitCard";
+import { useAppContext } from "../../contexts/AppContext";
+
+import { Flower2, Plus, Bell, ChevronUp, ChevronDown, Timer, Hash, Check, Settings } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
+import {
+  cancelScheduledNotifications,
+  defaultReminder,
+  normaliseReminder,
+  scheduleReminderNotifications,
+} from "../../utils/notifications";
+
+const REMINDER_WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+const buildScheduleFromTimesPerWeek = (count) => {
+  const safeCount = Math.max(1, Math.min(7, count || 7));
+  return safeCount === 7 ? ["Daily"] : REMINDER_WEEKDAYS.slice(0, safeCount);
+};
+
+if (
+  Platform.OS === "android" &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+export default function HabitsScreen() {
+  const router = useRouter();
+  const { habits, setHabits, focusTasks, setFocusTasks } = useAppContext();
+
+  const reminderNotificationIdsRef = useRef({});
+  const reminderSyncVersionRef = useRef({});
+
+  useEffect(() => {
+    const nextIds = {};
+    habits.forEach((habit) => {
+      const ids = habit.reminder?.notificationIds || [];
+      if (ids.length > 0) nextIds[`habit:${habit.id}`] = ids;
+    });
+    reminderNotificationIdsRef.current = nextIds;
+  }, [habits]);
+
+  const showNotificationPermissionAlert = () => {
+    Alert.alert(
+      "Notifications are off",
+      "Enable notification permission in system settings to receive reminders.",
+    );
+  };
+
+  const syncReminderForItem = async ({ entityKey, title, body, reminder, previousIds = [] }) => {
+    const nextVersion = (reminderSyncVersionRef.current[entityKey] || 0) + 1;
+    reminderSyncVersionRef.current[entityKey] = nextVersion;
+
+    const nextReminder = normaliseReminder(reminder);
+    const idsToCancel = reminderNotificationIdsRef.current[entityKey] || previousIds;
+
+    await cancelScheduledNotifications(idsToCancel);
+
+    if (reminderSyncVersionRef.current[entityKey] !== nextVersion) {
+      return null;
+    }
+
+    delete reminderNotificationIdsRef.current[entityKey];
+
+    if (!nextReminder.enabled) {
+      return { ...nextReminder, notificationIds: [] };
+    }
+
+    const result = await scheduleReminderNotifications({
+      title,
+      body,
+      reminder: nextReminder,
+    });
+
+    if (reminderSyncVersionRef.current[entityKey] !== nextVersion) {
+      await cancelScheduledNotifications(result.notificationIds || []);
+      return null;
+    }
+
+    if (!result.granted) {
+      showNotificationPermissionAlert();
+      return { ...nextReminder, enabled: false, notificationIds: [] };
+    }
+
+    reminderNotificationIdsRef.current[entityKey] = result.notificationIds;
+    return { ...nextReminder, notificationIds: result.notificationIds };
+  };
+
+  // Habit type state
+  const [habitType, setHabitType] = useState("check");
+  const [timerHours, setTimerHours] = useState(0);
+  const [timerMinutes, setTimerMinutes] = useState(25);
+  const [counterTarget, setCounterTarget] = useState(8);
+  const [counterUnit, setCounterUnit] = useState("glasses");
+
+  const [selectedRoutineId, setSelectedRoutineId] = useState(null);
+  const [newRoutineFocusMin, setNewRoutineFocusMin] = useState(25);
+  const [newRoutineBreakMin, setNewRoutineBreakMin] = useState(5);
+
+  const [habitReminderEnabled, setHabitReminderEnabled] = useState(false);
+  const [habitReminderHour, setHabitReminderHour] = useState(9);
+  const [habitReminderMinute, setHabitReminderMinute] = useState(0);
+  const [habitReminderAmPm, setHabitReminderAmPm] = useState("AM");
+  const [habitReminderDays, setHabitReminderDays] = useState(7);
+
+  const [modalConfig, setModalConfig] = useState({
+    visible: false,
+    mode: "add",
+    type: "habit",
+    id: null,
+  });
+  const [itemTitle, setItemTitle] = useState("");
+
+  const deleteHabit = async (id) => {
+    const habitToDelete = habits.find((habit) => habit.id === id);
+    await cancelScheduledNotifications(habitToDelete?.reminder?.notificationIds || []);
+    delete reminderNotificationIdsRef.current[`habit:${id}`];
+    setHabits((prev) => prev.filter((h) => h.id !== id));
+  };
+
+  const openHabitAddModal = () => {
+    setItemTitle("");
+    setHabitType("check");
+    setTimerHours(0);
+    setTimerMinutes(25);
+    setSelectedRoutineId(null);
+    setNewRoutineFocusMin(25);
+    setNewRoutineBreakMin(5);
+    setCounterTarget(8);
+    setCounterUnit("glasses");
+    setHabitReminderEnabled(false);
+    setHabitReminderHour(9);
+    setHabitReminderMinute(0);
+    setHabitReminderAmPm("AM");
+    setHabitReminderDays(7);
+    setModalConfig({ visible: true, mode: "add", type: "habits", id: null });
+  };
+
+  const openEditModal = (item) => {
+    setItemTitle(item.title);
+    setHabitType(item.habitType || "check");
+    setSelectedRoutineId(item.linkedRoutineId || null);
+    setCounterTarget(item.counterTarget || 8);
+    setCounterUnit(item.counterUnit || "glasses");
+    
+    const rem = normaliseReminder(item.reminder);
+    setHabitReminderEnabled(rem.enabled);
+    setHabitReminderHour(rem.hour);
+    setHabitReminderMinute(rem.minute);
+    setHabitReminderAmPm(rem.ampm);
+    setHabitReminderDays(rem.schedule[0] === 'Daily' ? 7 : rem.schedule.length);
+
+    setModalConfig({ visible: true, mode: "edit", type: "habits", id: item.id });
+  };
+
+  const handleCountUpdate = (habitId, weekKey, dayIndex, count) => {
+    setHabits((prev) =>
+      prev.map((h) =>
+        h.id !== habitId ? h : {
+          ...h,
+          counters: {
+            ...h.counters,
+            [weekKey]: { ...(h.counters?.[weekKey] || {}), [dayIndex]: count },
+          },
+        }
+      )
+    );
+  };
+
+  const handleSaveHabit = async () => {
+    const title = itemTitle.trim();
+    if (!title) return;
+
+    if (modalConfig.mode === "add") {
+      let linkedRoutineId = undefined;
+      let linkedRoutineName = undefined;
+      let resolvedFocusMin = timerMinutes;
+
+      if (habitType === "timer") {
+        if (selectedRoutineId) {
+          const existingRoutine = focusTasks.find((t) => t.id === selectedRoutineId);
+          if (existingRoutine) {
+            linkedRoutineId = existingRoutine.id;
+            linkedRoutineName = existingRoutine.name;
+            resolvedFocusMin = existingRoutine.focus;
+          }
+        } else {
+          const newRoutine = {
+            id: Date.now().toString(),
+            name: title,
+            focus: newRoutineFocusMin,
+            break: newRoutineBreakMin,
+          };
+          setFocusTasks((prev) => [...prev, newRoutine]);
+          linkedRoutineId = newRoutine.id;
+          linkedRoutineName = newRoutine.name;
+          resolvedFocusMin = newRoutineFocusMin;
+        }
+      }
+
+      const habitId = Date.now().toString();
+      const reminder = habitReminderEnabled
+        ? {
+            enabled: true,
+            hour: habitReminderHour,
+            minute: habitReminderMinute,
+            ampm: habitReminderAmPm,
+            schedule: buildScheduleFromTimesPerWeek(habitReminderDays),
+            notificationIds: [],
+          }
+        : defaultReminder;
+
+      const syncedReminder = await syncReminderForItem({
+        entityKey: `habit:${habitId}`,
+        title,
+        body: "Time for your habit reminder.",
+        reminder,
+      });
+
+      if (!syncedReminder) return;
+
+      setHabits((prev) => [
+        ...prev,
+        {
+          id: habitId,
+          title,
+          subtitle: "Everyday",
+          icon: Flower2,
+          color: theme.colors.primary,
+          checkedDays: {},
+          habitType,
+          timerHours: habitType === "timer" ? 0 : undefined,
+          timerMinutes: habitType === "timer" ? resolvedFocusMin : undefined,
+          linkedRoutineId,
+          linkedRoutineName,
+          timerElapsed: {},
+          counterTarget: habitType === "counter" ? counterTarget : undefined,
+          counterUnit: habitType === "counter" ? counterUnit : undefined,
+          counters: {},
+          reminder: syncedReminder,
+        },
+      ]);
+    } else {
+      const currentHabit = habits.find((habit) => habit.id === modalConfig.id);
+      
+      const reminder = habitReminderEnabled
+        ? {
+            enabled: true,
+            hour: habitReminderHour,
+            minute: habitReminderMinute,
+            ampm: habitReminderAmPm,
+            schedule: buildScheduleFromTimesPerWeek(habitReminderDays),
+            notificationIds: [],
+          }
+        : defaultReminder;
+
+      const syncedReminder = await syncReminderForItem({
+        entityKey: `habit:${modalConfig.id}`,
+        title,
+        body: "Time for your habit reminder.",
+        reminder: reminder,
+        previousIds: currentHabit?.reminder?.notificationIds || [],
+      });
+
+      if (!syncedReminder) return;
+
+      setHabits((prev) =>
+        prev.map((h) =>
+          h.id === modalConfig.id
+            ? { ...h, title, habitType, reminder: syncedReminder }
+            : h,
+        ),
+      );
+    }
+    setItemTitle("");
+    setModalConfig((prev) => ({ ...prev, visible: false }));
+  };
+
+  const handleHabitReminderChange = async (habitId, reminder) => {
+    const currentHabit = habits.find((habit) => habit.id === habitId);
+    if (!currentHabit) return;
+
+    const syncedReminder = await syncReminderForItem({
+      entityKey: `habit:${habitId}`,
+      title: currentHabit.title,
+      body: "Time for your habit reminder.",
+      reminder,
+      previousIds: currentHabit.reminder?.notificationIds || [],
+    });
+    if (!syncedReminder) return;
+
+    setHabits((prev) =>
+      prev.map((habit) =>
+        habit.id === habitId ? { ...habit, reminder: syncedReminder } : habit,
+      ),
+    );
+  };
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        
+        {/* Giant Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.headerGreeting}>HABITS</Text>
+            <View style={styles.headerCountBox}>
+              <Text style={styles.headerCountText}>
+                {habits.length} ACTIVE
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity onPress={openHabitAddModal} style={styles.headerButton} activeOpacity={0.8}>
+            <Plus size={32} color={theme.colors.textPrimary} strokeWidth={3} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Habit List */}
+        <View style={styles.sectionBlock}>
+          {habits.length === 0 ? (
+            <Animated.View entering={FadeInDown.duration(400)} style={styles.emptyTape}>
+              <Text style={styles.emptyTapeTitle}>NO HABITS DEPLOYED</Text>
+              <Text style={styles.emptyTapeSub}>TAP THE + BUTTON TO ADD YOUR FIRST HABIT.</Text>
+            </Animated.View>
+          ) : (
+            <Animated.View entering={FadeInDown.duration(400)} style={styles.habitsStack}>
+              {habits.map((habit) => (
+                <HabitCard
+                  key={habit.id}
+                  habit={habit}
+                  onDelete={deleteHabit}
+                  onEdit={(item) => openEditModal(item)}
+                  onToggleDay={(habitId, weekKey, newDays) => {
+                    setHabits((prev) =>
+                      prev.map((h) =>
+                        h.id === habitId
+                          ? { ...h, checkedDays: { ...h.checkedDays, [weekKey]: newDays } }
+                          : h
+                      )
+                    );
+                  }}
+                  onCountUpdate={handleCountUpdate}
+                  onReminderChange={handleHabitReminderChange}
+                />
+              ))}
+            </Animated.View>
+          )}
+        </View>
+
+        <View style={styles.footerSpacer} />
+      </ScrollView>
+
+      {/* Habit Add / Edit Modal */}
+      <Modal transparent visible={modalConfig.visible} animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>
+              {modalConfig.mode === "add" ? "CREATE HABIT" : "EDIT HABIT"}
+            </Text>
+            <ScrollView
+              style={styles.modalScroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              bounces={false}
+            >
+              <TextInput
+                style={styles.modalInput}
+                placeholder="E.G. DRINK WATER"
+                placeholderTextColor={theme.colors.textSecondary}
+                value={itemTitle}
+                onChangeText={setItemTitle}
+                autoFocus
+              />
+
+              {/* ── Habit Type Selector ───────────────────────────────────── */}
+              <View style={styles.typeRow}>
+                {[
+                  { key: "check", Icon: Check, label: "CHECK", color: theme.colors.accent },
+                  { key: "timer", Icon: Timer, label: "TIMER", color: theme.colors.primary },
+                  { key: "counter", Icon: Hash, label: "COUNT", color: "#9B59B6" },
+                ].map(({ key, Icon: TIcon, label, color }) => {
+                  const active = habitType === key;
+                  return (
+                    <Pressable
+                      key={key}
+                      onPress={() => setHabitType(active ? "check" : key)}
+                      style={[
+                        styles.typeChip, 
+                        active ? { backgroundColor: color, borderColor: theme.colors.textPrimary } : {}
+                      ]}
+                    >
+                      <TIcon size={14} color={active ? theme.colors.surface : theme.colors.textSecondary} strokeWidth={3} />
+                      <Text style={[styles.typeChipText, active ? { color: theme.colors.surface } : {}]}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {/* ── Timer routine picker ────────────────────────────────────── */}
+              {habitType === "timer" && (
+                <View style={styles.configRow}>
+                  <Text style={styles.configLabel}>FOCUS ROUTINE</Text>
+
+                  <View style={styles.routineChips}>
+                    {focusTasks.map((routine) => {
+                      const active = selectedRoutineId === routine.id;
+                      return (
+                        <Pressable
+                          key={routine.id}
+                          style={[styles.routineChip, active && styles.routineChipActive]}
+                          onPress={() => setSelectedRoutineId(routine.id)}
+                        >
+                          <Timer size={12} color={active ? theme.colors.textPrimary : theme.colors.textSecondary} strokeWidth={3} />
+                          <Text style={[styles.routineChipText, active && styles.routineChipTextActive]}>
+                            {routine.name.toUpperCase()}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+
+                    <Pressable
+                      style={[styles.routineChip, selectedRoutineId === null && styles.routineChipActive]}
+                      onPress={() => setSelectedRoutineId(null)}
+                    >
+                      <Plus size={12} color={selectedRoutineId === null ? theme.colors.textPrimary : theme.colors.textSecondary} strokeWidth={3} />
+                      <Text style={[styles.routineChipText, selectedRoutineId === null && styles.routineChipTextActive]}>
+                        NEW
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {selectedRoutineId === null && (
+                    <View style={styles.configSpinners}>
+                      <View style={styles.spinnerBlock}>
+                        <Text style={styles.spinnerUnit}>FOCUS</Text>
+                        <View style={styles.spinner}>
+                          <Pressable onPress={() => setNewRoutineFocusMin((m) => Math.max(5, m - 5))}>
+                            <ChevronDown color={theme.colors.textPrimary} size={20} strokeWidth={3} />
+                          </Pressable>
+                          <Text style={styles.spinnerVal}>{String(newRoutineFocusMin).padStart(2, "0")}</Text>
+                          <Pressable onPress={() => setNewRoutineFocusMin((m) => Math.min(120, m + 5))}>
+                            <ChevronUp color={theme.colors.textPrimary} size={20} strokeWidth={3} />
+                          </Pressable>
+                        </View>
+                      </View>
+                      
+                      <View style={styles.spinnerBlock}>
+                        <Text style={styles.spinnerUnit}>BREAK</Text>
+                        <View style={styles.spinner}>
+                          <Pressable onPress={() => setNewRoutineBreakMin((m) => Math.max(1, m - 1))}>
+                            <ChevronDown color={theme.colors.textPrimary} size={20} strokeWidth={3} />
+                          </Pressable>
+                          <Text style={styles.spinnerVal}>{String(newRoutineBreakMin).padStart(2, "0")}</Text>
+                          <Pressable onPress={() => setNewRoutineBreakMin((m) => Math.min(30, m + 1))}>
+                            <ChevronUp color={theme.colors.textPrimary} size={20} strokeWidth={3} />
+                          </Pressable>
+                        </View>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              )}
+
+              {/* ── Counter config ───────────────────────────────────────────── */}
+              {habitType === "counter" && (
+                <View style={styles.configRow}>
+                  <Text style={styles.configLabel}>TARGET COUNT</Text>
+                  <View style={styles.configSpinners}>
+                    <View style={styles.spinnerRowBlock}>
+                      <Pressable onPress={() => setCounterTarget((t) => Math.max(1, t - 1))}>
+                        <ChevronDown color={theme.colors.textPrimary} size={20} strokeWidth={3} />
+                      </Pressable>
+                      <Text style={styles.spinnerVal}>{counterTarget}</Text>
+                      <Pressable onPress={() => setCounterTarget((t) => Math.min(999, t + 1))}>
+                        <ChevronUp color={theme.colors.textPrimary} size={20} strokeWidth={3} />
+                      </Pressable>
+                    </View>
+                    <TextInput
+                      style={styles.unitInput}
+                      value={counterUnit}
+                      onChangeText={setCounterUnit}
+                      placeholder="UNIT (E.G. GLASSES)"
+                      placeholderTextColor={theme.colors.textSecondary}
+                    />
+                  </View>
+                </View>
+              )}
+
+              {/* Reminder Config */}
+              <View style={styles.modalReminderSection}>
+                <View style={styles.modalReminderRow}>
+                  <View style={styles.modalReminderLeft}>
+                    <Bell color={theme.colors.textPrimary} size={18} strokeWidth={3} />
+                    <Text style={styles.modalReminderLabel}>REMINDER</Text>
+                  </View>
+                  <Switch
+                      value={habitReminderEnabled}
+                      onValueChange={setHabitReminderEnabled}
+                      trackColor={{ false: theme.colors.surfaceMuted, true: theme.colors.primary }}
+                      thumbColor={theme.colors.surface}
+                    />
+                </View>
+
+                {habitReminderEnabled && (
+                  <View style={styles.reminderDetails}>
+                    <View style={styles.modalTimeRow}>
+                      <View style={styles.timeCol}>
+                        <Pressable onPress={() => setHabitReminderHour((h) => h === 12 ? 1 : h + 1)}>
+                          <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                        </Pressable>
+                        <Text style={styles.modalTimeValue}>
+                          {String(habitReminderHour).padStart(2, "0")}
+                        </Text>
+                        <Pressable onPress={() => setHabitReminderHour((h) => h === 1 ? 12 : h - 1)}>
+                          <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                        </Pressable>
+                      </View>
+                      
+                      <Text style={styles.modalTimeSep}>:</Text>
+                      
+                      <View style={styles.timeCol}>
+                        <Pressable onPress={() => setHabitReminderMinute((m) => (m + 5) % 60)}>
+                          <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                        </Pressable>
+                        <Text style={styles.modalTimeValue}>
+                          {String(habitReminderMinute).padStart(2, "0")}
+                        </Text>
+                        <Pressable onPress={() => setHabitReminderMinute((m) => (m - 5 + 60) % 60)}>
+                          <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                        </Pressable>
+                      </View>
+                      
+                      <Pressable
+                        style={styles.modalAmPmBtn}
+                        onPress={() => setHabitReminderAmPm((v) => v === "AM" ? "PM" : "AM")}
+                      >
+                        <Text style={styles.modalAmPmText}>{habitReminderAmPm}</Text>
+                      </Pressable>
+                    </View>
+
+                    <View style={styles.modalFreqRow}>
+                      <Text style={styles.configLabel}>TIMES / WEEK</Text>
+                      <View style={styles.modalFreqChips}>
+                        {[1,2,3,4,5,6,7].map((n) => (
+                          <Pressable
+                            key={n}
+                            style={[styles.modalFreqChip, habitReminderDays === n && styles.modalFreqChipActive]}
+                            onPress={() => setHabitReminderDays(n)}
+                          >
+                            <Text style={[styles.modalFreqChipText, habitReminderDays === n && styles.modalFreqChipTextActive]}>
+                              {n}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                  </View>
+                )}
+              </View>
+
+            </ScrollView>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                onPress={() => setModalConfig((prev) => ({ ...prev, visible: false }))}
+                style={styles.cancelButton}
+              >
+                <Text style={styles.cancelButtonText}>CANCEL</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleSaveHabit}
+                style={styles.saveButton}
+              >
+                <Text style={styles.saveButtonText}>{modalConfig.mode === "add" ? "DEPLOY" : "SAVE"}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  scrollContent: {
+    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
+    paddingBottom: 120,
+  },
+
+  header: {
+    paddingHorizontal: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+    borderBottomWidth: 4,
+    borderColor: theme.colors.textPrimary,
+    paddingBottom: 20,
+  },
+  headerGreeting: {
+    fontSize: 42,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: -1.5,
+    lineHeight: 42,
+  },
+  headerCountBox: {
+    backgroundColor: theme.colors.textPrimary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    transform: [{ rotate: '-1.5deg' }],
+  },
+  headerCountText: {
+    color: theme.colors.surface,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  headerButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: theme.colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
+  },
+
+  sectionBlock: {
+    paddingHorizontal: 16,
+  },
+  
+  emptyTape: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderStyle: 'dashed',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    marginTop: 24,
+  },
+  emptyTapeTitle: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  emptyTapeSub: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+  },
+
+  habitsStack: {
+    gap: 12,
+  },
+
+  footerSpacer: {
+    height: 40,
+  },
+
+  /* Modal Styles - Brutalist */
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    padding: 16,
+  },
+  modalCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 8,
+    maxHeight: "88%",
+  },
+  modalScroll: {
+    flexGrow: 0,
+  },
+  modalTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 24,
+    fontWeight: "900",
+    marginBottom: 16,
+    textAlign: "center",
+    letterSpacing: -0.5,
+  },
+  modalInput: {
+    backgroundColor: theme.colors.surfaceMuted,
+    color: theme.colors.textPrimary,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginBottom: 16,
+    fontSize: 16,
+    fontWeight: "900",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  
+  typeRow: { flexDirection: "row", gap: 10, marginBottom: 20 },
+  typeChip: { 
+    flex: 1, 
+    flexDirection: "row", 
+    alignItems: "center", 
+    justifyContent: "center", 
+    gap: 6, 
+    borderWidth: 2.5, 
+    borderColor: theme.colors.surfaceMuted,
+    borderRadius: 12, 
+    paddingVertical: 12,
+    borderBottomWidth: 4,
+  },
+  typeChipText: { fontSize: 12, fontWeight: "900", color: theme.colors.textSecondary },
+
+  configRow: { marginBottom: 20, backgroundColor: theme.colors.surfaceMuted, padding: 14, borderRadius: 14, borderWidth: 2.5, borderColor: theme.colors.textPrimary, borderBottomWidth: 5 },
+  configLabel: { color: theme.colors.textPrimary, fontSize: 13, fontWeight: "900", marginBottom: 10, letterSpacing: 0.5 },
+  
+  routineChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  routineChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 2.5, borderColor: theme.colors.textPrimary, backgroundColor: theme.colors.surface },
+  routineChipActive: { backgroundColor: theme.colors.textPrimary },
+  routineChipText: { color: theme.colors.textPrimary, fontSize: 11, fontWeight: "900" },
+  routineChipTextActive: { color: theme.colors.surface },
+
+  configSpinners: { flexDirection: "row", gap: 12, alignItems: "center" },
+  spinnerBlock: { flex: 1, alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: 10, borderWidth: 2.5, borderColor: theme.colors.textPrimary, padding: 10 },
+  spinnerRowBlock: { flexDirection: "row", alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: 10, borderWidth: 2.5, borderColor: theme.colors.textPrimary, paddingHorizontal: 12, paddingVertical: 6, gap: 12 },
+  spinner: { alignItems: "center", gap: 6 },
+  spinnerVal: { color: theme.colors.textPrimary, fontSize: 20, fontWeight: "900" },
+  spinnerUnit: { color: theme.colors.textSecondary, fontSize: 11, fontWeight: "900", marginBottom: 6, letterSpacing: 0.5 },
+  unitInput: { flex: 1, backgroundColor: theme.colors.surface, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, color: theme.colors.textPrimary, fontSize: 14, fontWeight: "900", borderWidth: 2.5, borderColor: theme.colors.textPrimary },
+
+  modalReminderSection: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 20,
+  },
+  modalReminderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  modalReminderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  modalReminderLabel: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  reminderDetails: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+  },
+  modalTimeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingBottom: 6,
+  },
+  timeCol: { alignItems: 'center', gap: 4 },
+  modalTimeValue: {
+    color: theme.colors.textPrimary,
+    fontSize: 28,
+    fontWeight: "900",
+  },
+  modalTimeSep: {
+    color: theme.colors.textPrimary,
+    fontSize: 28,
+    fontWeight: "900",
+    marginBottom: 4,
+  },
+  modalAmPmBtn: {
+    backgroundColor: theme.colors.textPrimary,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginLeft: 8,
+    transform: [{ rotate: '2deg' }]
+  },
+  modalAmPmText: {
+    color: theme.colors.surface,
+    fontSize: 13,
+    fontWeight: "900",
+  },
+  modalFreqRow: {
+    marginTop: 6,
+  },
+  modalFreqChips: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  modalFreqChip: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: 8,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 3,
+  },
+  modalFreqChipActive: {
+    backgroundColor: theme.colors.textPrimary,
+  },
+  modalFreqChipText: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  modalFreqChipTextActive: {
+    color: theme.colors.surface,
+  },
+
+  modalActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 20,
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: theme.colors.surfaceMuted,
+    alignItems: "center",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  cancelButtonText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 14,
+  },
+  saveButton: {
+    flex: 1,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: "center",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  saveButtonText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 14,
+  },
+});

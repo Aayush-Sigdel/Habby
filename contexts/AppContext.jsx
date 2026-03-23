@@ -8,7 +8,6 @@ import React, {
 } from "react";
 import { Flower2, Droplets, Dumbbell } from "lucide-react-native";
 import { getItem, setItem, clearAll } from "../utils/database";
-import { INITIAL_DATA as INITIAL_JOURNAL_DATA } from "../constants/journalData";
 import { WALLPAPER_MAP } from "../constants/wallpapers";
 import { cancelScheduledNotifications } from "../utils/notifications";
 import {
@@ -95,18 +94,6 @@ const buildCounterHistory = (entries, target) =>
     { counters: {}, checkedDays: {} },
   );
 
-const cloneJournalFolders = (folders) =>
-  folders.map((folder) => ({
-    ...folder,
-    isLocked: false,
-    password: "",
-    pages: (folder.pages || []).map((page) => ({
-      ...page,
-      tags: [...(page.tags || [])],
-      bullets: [...(page.bullets || [])],
-    })),
-  }));
-
 const DEFAULT_FOCUS_TASKS = [
   { id: "focus-deep-work", name: "Deep Work", focus: 50, break: 10 },
   { id: "focus-study", name: "Study", focus: 25, break: 5 },
@@ -186,8 +173,6 @@ const createInitialHomePreferences = () => ({});
 
 const createInitialSelectedBackground = () => null;
 
-const createInitialJournalFolders = () => cloneJournalFolders(INITIAL_JOURNAL_DATA);
-
 const buildInitialState = () => ({
   habits: createInitialHabits(),
   widgets: createInitialWidgets(),
@@ -195,8 +180,6 @@ const buildInitialState = () => ({
   focusPreferences: createInitialFocusPreferences(),
   homePreferences: createInitialHomePreferences(),
   selectedBackground: createInitialSelectedBackground(),
-  journalFolders: createInitialJournalFolders(),
-  journalCategories: [],
 });
 
 // ==========================================
@@ -244,8 +227,6 @@ function loadInitialState() {
     const focusPrefs   = getItem("focusPreferences");
     const homePrefs    = getItem("homePreferences");
     const bg           = getItem("selectedBackground");
-    const journalFolders = getItem("journalFolders");
-    const journalCategories = getItem("journalCategories");
 
     return {
       habits: habits ? deserialiseHabits(habits) : defaults.habits,
@@ -257,8 +238,6 @@ function loadInitialState() {
       ),
       homePreferences: homePrefs ?? defaults.homePreferences,
       selectedBackground: bg ? deserialiseBg(bg) ?? defaults.selectedBackground : defaults.selectedBackground,
-      journalFolders: journalFolders ?? defaults.journalFolders,
-      journalCategories: journalCategories ?? defaults.journalCategories,
     };
   } catch (e) {
     console.warn("[AppContext] loadInitialState failed, using defaults:", e);
@@ -289,9 +268,6 @@ export const AppProvider = ({ children }) => {
   const [focusPreferences, setFocusPreferences]  = useState(initial.focusPreferences);
   const [homePreferences, setHomePreferences]    = useState(initial.homePreferences);
   const [selectedBackground, setSelectedBackground] = useState(initial.selectedBackground);
-
-  const [journalFolders, setJournalFolders]      = useState(initial.journalFolders);
-  const [journalCategories, setJournalCategories] = useState(initial.journalCategories);
 
   // Transient — not persisted
   const [activeTimer, setActiveTimer]            = useState(null);
@@ -332,16 +308,6 @@ export const AppProvider = ({ children }) => {
     if (!mounted.current) return;
     setItem("selectedBackground", serialiseBg(selectedBackground));
   }, [selectedBackground]);
-
-  useEffect(() => {
-    if (!mounted.current) return;
-    setItem("journalFolders", journalFolders);
-  }, [journalFolders]);
-
-  useEffect(() => {
-    if (!mounted.current) return;
-    setItem("journalCategories", journalCategories);
-  }, [journalCategories]);
 
   useEffect(() => {
     const snapshot = buildHomeWidgetSnapshotFromState({
@@ -413,8 +379,6 @@ export const AppProvider = ({ children }) => {
     setFocusPreferences(defaults.focusPreferences);
     setHomePreferences(defaults.homePreferences);
     setSelectedBackground(defaults.selectedBackground);
-    setJournalFolders(defaults.journalFolders);
-    setJournalCategories(defaults.journalCategories);
     setActiveTimer(null);
   }, [habits, widgets]);
 
@@ -433,10 +397,6 @@ export const AppProvider = ({ children }) => {
         setHomePreferences,
         selectedBackground,
         setSelectedBackground,
-        journalFolders,
-        setJournalFolders,
-        journalCategories,
-        setJournalCategories,
         activeTimer,
         startTimer,
         updateTimerRemaining,

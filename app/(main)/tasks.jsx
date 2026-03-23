@@ -1,0 +1,819 @@
+import React, { useState, useRef, useEffect } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+  Alert,
+  ScrollView,
+  Platform,
+  UIManager,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Switch,
+  TouchableOpacity,
+  StatusBar,
+} from "react-native";
+
+import Animated, {
+  FadeInDown,
+} from "react-native-reanimated";
+
+import { WidgetCard, TaskOptionsModal, WIDGET_ICONS } from "../../components/WidgetComponents";
+import { useAppContext } from "../../contexts/AppContext";
+
+import { Plus, Bell, ChevronUp, ChevronDown, Settings, ListChecks } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
+import {
+  cancelScheduledNotifications,
+  defaultReminder,
+  normaliseReminder,
+  scheduleReminderNotifications,
+} from "../../utils/notifications";
+
+const to12HourReminder = (hour24, minute) => ({
+  hour: hour24 % 12 === 0 ? 12 : hour24 % 12,
+  minute,
+  ampm: hour24 >= 12 ? "PM" : "AM",
+});
+
+if (
+  Platform.OS === "android" &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+export default function TasksScreen() {
+  const router = useRouter();
+  const { widgets, setWidgets } = useAppContext();
+
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [activeWidgetId, setActiveWidgetId] = useState(null);
+  const taskSheetRef = useRef(null);
+  const reminderNotificationIdsRef = useRef({});
+  const reminderSyncVersionRef = useRef({});
+
+  useEffect(() => {
+    const nextIds = {};
+    widgets.forEach((widget) => {
+      widget.items?.forEach((task) => {
+        const ids = task.reminder?.notificationIds || [];
+        if (ids.length > 0) nextIds[`task:${task.id}`] = ids;
+      });
+    });
+    reminderNotificationIdsRef.current = nextIds;
+  }, [widgets]);
+
+  const showNotificationPermissionAlert = () => {
+    Alert.alert(
+      "Notifications are off",
+      "Enable notification permission in system settings to receive reminders.",
+    );
+  };
+
+  const syncReminderForItem = async ({ entityKey, title, body, reminder, previousIds = [] }) => {
+    const nextVersion = (reminderSyncVersionRef.current[entityKey] || 0) + 1;
+    reminderSyncVersionRef.current[entityKey] = nextVersion;
+
+    const nextReminder = normaliseReminder(reminder);
+    const idsToCancel = reminderNotificationIdsRef.current[entityKey] || previousIds;
+
+    await cancelScheduledNotifications(idsToCancel);
+
+    if (reminderSyncVersionRef.current[entityKey] !== nextVersion) {
+      return null;
+    }
+
+    delete reminderNotificationIdsRef.current[entityKey];
+
+    if (!nextReminder.enabled) {
+      return { ...nextReminder, notificationIds: [] };
+    }
+
+    const result = await scheduleReminderNotifications({
+      title,
+      body,
+      reminder: nextReminder,
+    });
+
+    if (reminderSyncVersionRef.current[entityKey] !== nextVersion) {
+      await cancelScheduledNotifications(result.notificationIds || []);
+      return null;
+    }
+
+    if (!result.granted) {
+      showNotificationPermissionAlert();
+      return { ...nextReminder, enabled: false, notificationIds: [] };
+    }
+
+    reminderNotificationIdsRef.current[entityKey] = result.notificationIds;
+    return { ...nextReminder, notificationIds: result.notificationIds };
+  };
+
+  // Modal: add task to list widget
+  const [isAddTaskModalOpen, setIsAddTaskModalOpen] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+
+  // Modal: create new widget
+  const [isCreateWidgetModalOpen, setIsCreateWidgetModalOpen] = useState(false);
+  const [newWidgetTitle, setNewWidgetTitle] = useState("");
+  const [newWidgetIconName, setNewWidgetIconName] = useState("list");
+  const [newWidgetType, setNewWidgetType] = useState("list");
+
+  // Modal: edit existing widget
+  const [editWidgetConfig, setEditWidgetConfig] = useState(null);
+
+  // Reminder state
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderHour, setReminderHour] = useState(9);
+  const [reminderMinute, setReminderMinute] = useState(0);
+
+  const handleToggleWidgetTask = (widgetId, taskId) => {
+    setWidgets((prev) =>
+      prev.map((w) => {
+        if (w.id !== widgetId) return w;
+        return {
+          ...w,
+          items: w.items.map((t) =>
+            t.id === taskId ? { ...t, completed: !t.completed } : t,
+          ),
+        };
+      }),
+    );
+  };
+
+  const handleTaskPress = (widgetId, task) => {
+    setActiveWidgetId(widgetId);
+    setSelectedTask(task);
+    setTimeout(() => taskSheetRef.current?.present(), 80);
+  };
+
+  const handleDeleteWidgetTask = async (taskId) => {
+    const currentTask = widgets.flatMap((widget) => widget.items || []).find((task) => task.id === taskId);
+    await cancelScheduledNotifications(currentTask?.reminder?.notificationIds || []);
+    delete reminderNotificationIdsRef.current[`task:${taskId}`];
+    setWidgets((prev) =>
+      prev.map((w) => {
+        if (w.id !== activeWidgetId) return w;
+        return { ...w, items: w.items.filter((t) => t.id !== taskId) };
+      }),
+    );
+    setSelectedTask(null);
+  };
+
+  const handleSaveTask = async (updatedTask) => {
+    const title = updatedTask.title.trim();
+    if (!title) return;
+
+    const currentTask = widgets.flatMap((widget) => widget.items || []).find((task) => task.id === updatedTask.id);
+    const syncedReminder = await syncReminderForItem({
+      entityKey: `task:${updatedTask.id}`,
+      title,
+      body: "Task reminder.",
+      reminder: updatedTask.reminder,
+      previousIds: currentTask?.reminder?.notificationIds || [],
+    });
+    if (!syncedReminder) return;
+
+    setWidgets((prev) =>
+      prev.map((w) => {
+        if (w.id !== activeWidgetId) return w;
+        return {
+          ...w,
+          items: w.items.map((t) =>
+            t.id === updatedTask.id
+              ? { ...t, ...updatedTask, title, reminder: syncedReminder }
+              : t
+          ),
+        };
+      })
+    );
+    setSelectedTask(null);
+  };
+
+  const handleUpdateNote = (widgetId, text) => {
+    setWidgets((prev) =>
+      prev.map((w) => (w.id === widgetId ? { ...w, content: text } : w)),
+    );
+  };
+
+  const openAddTaskModal = (widgetId) => {
+    setActiveWidgetId(widgetId);
+    setNewTaskTitle("");
+    setReminderEnabled(false);
+    setReminderHour(9);
+    setReminderMinute(0);
+    setIsAddTaskModalOpen(true);
+  };
+
+  const handleSaveNewTask = async () => {
+    const title = newTaskTitle.trim();
+    if (!title) return;
+
+    const taskId = Date.now().toString();
+    const time12h = to12HourReminder(reminderHour, reminderMinute);
+    const reminder = reminderEnabled
+      ? {
+          enabled: true,
+          hour: time12h.hour,
+          minute: time12h.minute,
+          ampm: time12h.ampm,
+          schedule: ["Daily"],
+          notificationIds: [],
+        }
+      : defaultReminder;
+
+    const syncedReminder = await syncReminderForItem({
+      entityKey: `task:${taskId}`,
+      title,
+      body: "Task reminder.",
+      reminder,
+    });
+    
+    if (!syncedReminder) return;
+
+    setWidgets((prev) =>
+      prev.map((w) => {
+        if (w.id !== activeWidgetId) return w;
+        return {
+          ...w,
+          items: [
+            ...w.items,
+            {
+              id: taskId,
+              title,
+              completed: false,
+              reminder: syncedReminder,
+            },
+          ],
+        };
+      }),
+    );
+    setReminderEnabled(false);
+    setReminderHour(9);
+    setReminderMinute(0);
+    setIsAddTaskModalOpen(false);
+  };
+
+  const handleCreateWidget = () => {
+    if (!newWidgetTitle.trim()) return;
+    const base = {
+      id: Date.now().toString(),
+      iconName: newWidgetIconName,
+      title: newWidgetTitle,
+      type: newWidgetType,
+    };
+    setWidgets((prev) => [
+      ...prev,
+      newWidgetType === "list"
+        ? { ...base, items: [] }
+        : { ...base, content: "", placeholder: "Write something..." },
+    ]);
+    setNewWidgetTitle("");
+    setNewWidgetIconName("list");
+    setNewWidgetType("list");
+    setIsCreateWidgetModalOpen(false);
+  };
+
+  const handleDeleteWidget = async (widgetId) => {
+    const widgetToDelete = widgets.find((widget) => widget.id === widgetId);
+    const ids = widgetToDelete?.items?.flatMap((task) => task.reminder?.notificationIds || []) || [];
+    await cancelScheduledNotifications(ids);
+    widgetToDelete?.items?.forEach((task) => {
+      delete reminderNotificationIdsRef.current[`task:${task.id}`];
+    });
+    setWidgets((prev) => prev.filter((w) => w.id !== widgetId));
+  };
+
+  const handleOpenEditWidget = (widget) => {
+    setEditWidgetConfig({ ...widget });
+  };
+
+  const handleSaveEditWidget = () => {
+    if (!editWidgetConfig) return;
+    setWidgets((prev) =>
+      prev.map((w) =>
+        w.id === editWidgetConfig.id
+          ? { ...w, title: editWidgetConfig.title, iconName: editWidgetConfig.iconName }
+          : w,
+      ),
+    );
+    setEditWidgetConfig(null);
+  };
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        
+        {/* Giant Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.headerGreeting}>TASKS</Text>
+            <View style={styles.headerCountBox}>
+              <Text style={styles.headerCountText}>
+                {widgets.length} WIDGETS
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity onPress={() => setIsCreateWidgetModalOpen(true)} style={styles.headerButton} activeOpacity={0.8}>
+            <Plus size={32} color={theme.colors.textPrimary} strokeWidth={3} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Task Widgets List */}
+        <View style={styles.sectionBlock}>
+          {widgets.length === 0 ? (
+            <Animated.View entering={FadeInDown.duration(400)} style={styles.emptyTape}>
+              <Text style={styles.emptyTapeTitle}>NO TASK LISTS</Text>
+              <Text style={styles.emptyTapeSub}>CREATE A NEW WIDGET TO START TRACKING TASKS.</Text>
+            </Animated.View>
+          ) : (
+            <Animated.View entering={FadeInDown.duration(400)} style={styles.widgetsStack}>
+              {widgets.map((widget) => (
+                <WidgetCard
+                  key={widget.id}
+                  widget={widget}
+                  onToggleTask={handleToggleWidgetTask}
+                  onTaskPress={handleTaskPress}
+                  onAddTask={openAddTaskModal}
+                  onUpdateNote={handleUpdateNote}
+                  onDeleteWidget={handleDeleteWidget}
+                  onEditWidget={handleOpenEditWidget}
+                />
+              ))}
+            </Animated.View>
+          )}
+        </View>
+
+        <View style={styles.footerSpacer} />
+      </ScrollView>
+
+      {/* Add Task to Widget Modal */}
+      <Modal transparent visible={isAddTaskModalOpen} animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>NEW TASK</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="WHAT NEEDS DOING?"
+              placeholderTextColor={theme.colors.textSecondary}
+              value={newTaskTitle}
+              onChangeText={setNewTaskTitle}
+              autoFocus
+            />
+
+            <View style={styles.modalReminderSection}>
+              <View style={styles.modalReminderRow}>
+                <View style={styles.modalReminderLeft}>
+                  <Bell color={theme.colors.textPrimary} size={18} strokeWidth={3} />
+                  <Text style={styles.modalReminderLabel}>REMINDER</Text>
+                </View>
+                <Switch
+                  value={reminderEnabled}
+                  onValueChange={setReminderEnabled}
+                  trackColor={{ false: theme.colors.surfaceMuted, true: theme.colors.primary }}
+                  thumbColor={theme.colors.surface}
+                />
+              </View>
+
+              {reminderEnabled && (
+                <View style={styles.reminderDetails}>
+                  <View style={styles.modalTimeRow}>
+                    <View style={styles.timeCol}>
+                      <Pressable onPress={() => setReminderHour((h) => (h + 1) % 24)}>
+                        <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                      </Pressable>
+                      <Text style={styles.modalTimeValue}>
+                        {String(reminderHour).padStart(2, "0")}
+                      </Text>
+                      <Pressable onPress={() => setReminderHour((h) => (h - 1 + 24) % 24)}>
+                        <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                      </Pressable>
+                    </View>
+                    
+                    <Text style={styles.modalTimeSep}>:</Text>
+                    
+                    <View style={styles.timeCol}>
+                      <Pressable onPress={() => setReminderMinute((m) => (m + 5) % 60)}>
+                        <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                      </Pressable>
+                      <Text style={styles.modalTimeValue}>
+                        {String(reminderMinute).padStart(2, "0")}
+                      </Text>
+                      <Pressable onPress={() => setReminderMinute((m) => (m - 5 + 60) % 60)}>
+                        <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                      </Pressable>
+                    </View>
+                  </View>
+                </View>
+              )}
+            </View>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                onPress={() => { setIsAddTaskModalOpen(false); setReminderEnabled(false); }}
+                style={styles.cancelButton}
+              >
+                <Text style={styles.cancelButtonText}>CANCEL</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleSaveNewTask} style={styles.saveButton}>
+                <Text style={styles.saveButtonText}>ADD</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Create Widget Modal */}
+      <Modal transparent visible={isCreateWidgetModalOpen} animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>NEW WIDGET</Text>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="WIDGET TITLE"
+              placeholderTextColor={theme.colors.textSecondary}
+              value={newWidgetTitle}
+              onChangeText={setNewWidgetTitle}
+              autoFocus
+            />
+
+            <Text style={styles.configLabel}>ICON</Text>
+            <View style={styles.iconPickerRow}>
+              {WIDGET_ICONS.map(({ name, Icon }) => {
+                const active = newWidgetIconName === name;
+                return (
+                  <Pressable
+                    key={name}
+                    style={[styles.iconChip, active && styles.iconChipActive]}
+                    onPress={() => setNewWidgetIconName(name)}
+                  >
+                    <Icon
+                      size={20}
+                      color={active ? theme.colors.surface : theme.colors.textPrimary}
+                      strokeWidth={3}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={styles.configLabel}>TYPE</Text>
+            <View style={styles.typeRow}>
+              <Pressable
+                style={[styles.typeChip, newWidgetType === "list" && { backgroundColor: theme.colors.textPrimary, borderColor: theme.colors.textPrimary }]}
+                onPress={() => setNewWidgetType("list")}
+              >
+                <Text style={[styles.typeChipText, newWidgetType === "list" && { color: theme.colors.surface }]}>
+                  LIST
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.typeChip, newWidgetType === "note" && { backgroundColor: theme.colors.textPrimary, borderColor: theme.colors.textPrimary }]}
+                onPress={() => setNewWidgetType("note")}
+              >
+                <Text style={[styles.typeChipText, newWidgetType === "note" && { color: theme.colors.surface }]}>
+                  NOTE
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                onPress={() => setIsCreateWidgetModalOpen(false)}
+                style={styles.cancelButton}
+              >
+                <Text style={styles.cancelButtonText}>CANCEL</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleCreateWidget} style={styles.saveButton}>
+                <Text style={styles.saveButtonText}>CREATE</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Edit Widget Modal */}
+      <Modal transparent visible={!!editWidgetConfig} animationType="fade">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>EDIT WIDGET</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="WIDGET TITLE"
+              placeholderTextColor={theme.colors.textSecondary}
+              value={editWidgetConfig?.title ?? ""}
+              onChangeText={(v) => setEditWidgetConfig((prev) => ({ ...prev, title: v }))}
+              autoFocus
+            />
+            
+            <Text style={styles.configLabel}>ICON</Text>
+            <View style={styles.iconPickerRow}>
+              {WIDGET_ICONS.map(({ name, Icon }) => {
+                const active = (editWidgetConfig?.iconName ?? "list") === name;
+                return (
+                  <Pressable
+                    key={name}
+                    style={[styles.iconChip, active && styles.iconChipActive]}
+                    onPress={() => setEditWidgetConfig((prev) => ({ ...prev, iconName: name }))}
+                  >
+                    <Icon
+                      size={20}
+                      color={active ? theme.colors.surface : theme.colors.textPrimary}
+                      strokeWidth={3}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity onPress={() => setEditWidgetConfig(null)} style={styles.cancelButton}>
+                <Text style={styles.cancelButtonText}>CANCEL</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleSaveEditWidget} style={styles.saveButton}>
+                <Text style={styles.saveButtonText}>SAVE</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Task Options Bottom Sheet (Edit / Reminder / Delete) */}
+      <TaskOptionsModal
+        ref={taskSheetRef}
+        task={selectedTask}
+        onSave={handleSaveTask}
+        onDelete={handleDeleteWidgetTask}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  scrollContent: {
+    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
+    paddingBottom: 120,
+  },
+
+  header: {
+    paddingHorizontal: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+    borderBottomWidth: 4,
+    borderColor: theme.colors.textPrimary,
+    paddingBottom: 20,
+  },
+  headerGreeting: {
+    fontSize: 42,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: -1.5,
+    lineHeight: 42,
+  },
+  headerCountBox: {
+    backgroundColor: theme.colors.textPrimary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    transform: [{ rotate: '-1.5deg' }],
+  },
+  headerCountText: {
+    color: theme.colors.surface,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 1,
+  },
+  headerButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: theme.colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
+  },
+
+  sectionBlock: {
+    paddingHorizontal: 16,
+  },
+  
+  emptyTape: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderStyle: 'dashed',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    marginTop: 24,
+  },
+  emptyTapeTitle: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  emptyTapeSub: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+  },
+
+  widgetsStack: {
+    gap: 12,
+  },
+
+  footerSpacer: {
+    height: 40,
+  },
+
+  /* Modal Styles - Brutalist */
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    padding: 16,
+  },
+  modalCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 8,
+    maxHeight: "88%",
+  },
+  modalTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 24,
+    fontWeight: "900",
+    marginBottom: 16,
+    textAlign: "center",
+    letterSpacing: -0.5,
+  },
+  modalInput: {
+    backgroundColor: theme.colors.surfaceMuted,
+    color: theme.colors.textPrimary,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginBottom: 16,
+    fontSize: 16,
+    fontWeight: "900",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  
+  configLabel: { color: theme.colors.textPrimary, fontSize: 13, fontWeight: "900", marginBottom: 10, letterSpacing: 0.5 },
+  
+  iconPickerRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginBottom: 20,
+  },
+  iconChip: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  iconChipActive: {
+    backgroundColor: theme.colors.textPrimary,
+  },
+
+  typeRow: { flexDirection: "row", gap: 10, marginBottom: 20 },
+  typeChip: { 
+    flex: 1, 
+    alignItems: "center", 
+    justifyContent: "center", 
+    borderWidth: 2.5, 
+    borderColor: theme.colors.surfaceMuted,
+    borderRadius: 12, 
+    paddingVertical: 12,
+    borderBottomWidth: 4,
+  },
+  typeChipText: { fontSize: 12, fontWeight: "900", color: theme.colors.textSecondary, letterSpacing: 0.5 },
+
+  modalReminderSection: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 20,
+  },
+  modalReminderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  modalReminderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  modalReminderLabel: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  reminderDetails: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+  },
+  modalTimeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingBottom: 6,
+  },
+  timeCol: { alignItems: 'center', gap: 4 },
+  modalTimeValue: {
+    color: theme.colors.textPrimary,
+    fontSize: 28,
+    fontWeight: "900",
+  },
+  modalTimeSep: {
+    color: theme.colors.textPrimary,
+    fontSize: 28,
+    fontWeight: "900",
+    marginBottom: 4,
+  },
+
+  modalActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 20,
+  },
+  cancelButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: theme.colors.surfaceMuted,
+    alignItems: "center",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  cancelButtonText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 14,
+  },
+  saveButton: {
+    flex: 1,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: "center",
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  saveButtonText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 14,
+  },
+});

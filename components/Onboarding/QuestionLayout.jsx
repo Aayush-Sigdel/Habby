@@ -29,7 +29,7 @@ export default function QuestionLayout({
   children,
   onNext,
   nextDisabled = false,
-  nextLabel = "Continue",
+  nextLabel = "CONTINUE",
 }) {
   const router = useRouter();
   const progress = (step || 1) / totalSteps;
@@ -45,21 +45,23 @@ export default function QuestionLayout({
           }}
           activeOpacity={0.75}
         >
-          <ChevronLeft size={20} color={theme.colors.secondary} strokeWidth={2.6} />
+          <ChevronLeft size={24} color={theme.colors.textPrimary} strokeWidth={3} />
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
-          <Text style={styles.stepLabel}>Step {step} of {totalSteps}</Text>
+          <Text style={styles.stepLabel}>STEP {step} OF {totalSteps}</Text>
           <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
           </View>
         </View>
 
-        <Image
-          source={require("../../assets/appLogo.png")}
-          style={styles.headerLogo}
-          resizeMode="cover"
-        />
+        <View style={styles.headerLogoWrap}>
+          <Image
+            source={require("../../assets/appLogo.png")}
+            style={styles.headerLogo}
+            resizeMode="cover"
+          />
+        </View>
       </Animated.View>
 
       {lottieSource ? (
@@ -69,8 +71,8 @@ export default function QuestionLayout({
       ) : null}
 
       <Animated.View entering={FadeInDown.delay(120).duration(420)} style={styles.questionBlock}>
-        <Text style={styles.question}>{question}</Text>
-        {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+        <Text style={styles.question}>{question.toUpperCase()}</Text>
+        {hint ? <Text style={styles.hint}>{hint.toUpperCase()}</Text> : null}
       </Animated.View>
 
       <ScrollView
@@ -94,7 +96,7 @@ export default function QuestionLayout({
           activeOpacity={0.85}
         >
           <Text style={[styles.nextButtonText, nextDisabled && styles.nextButtonTextDisabled]}>
-            {nextLabel}
+            {nextLabel.toUpperCase()}
           </Text>
         </TouchableOpacity>
       </Animated.View>
@@ -110,53 +112,69 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    gap: 16,
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
   },
   headerCenter: {
     flex: 1,
-    gap: 6,
+    gap: 8,
   },
   stepLabel: {
     fontSize: 12,
-    fontWeight: "700",
-    color: theme.colors.textSecondary,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 1,
   },
   progressTrack: {
-    height: 6,
-    borderRadius: 999,
+    height: 12,
+    borderRadius: 6,
     backgroundColor: theme.colors.surfaceMuted,
     overflow: "hidden",
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
   },
   progressFill: {
     height: "100%",
-    borderRadius: 999,
-    backgroundColor: theme.colors.secondary,
+    backgroundColor: theme.colors.textPrimary,
+    borderRightWidth: 2,
+    borderColor: theme.colors.textPrimary,
+  },
+  headerLogoWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    overflow: 'hidden',
   },
   headerLogo: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: "100%",
+    height: "100%",
   },
   heroCard: {
-    marginHorizontal: 18,
-    marginTop: 14,
-    borderRadius: 24,
-    height: 200,
+    marginHorizontal: 20,
+    marginTop: 20,
+    borderRadius: 20,
+    height: 220,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 8,
   },
   heroLottie: {
     width: width * 0.8,
@@ -164,63 +182,58 @@ const styles = StyleSheet.create({
   },
   questionBlock: {
     paddingHorizontal: 24,
-    paddingTop: 18,
-    paddingBottom: 12,
+    paddingTop: 24,
+    paddingBottom: 16,
   },
   question: {
     fontSize: 28,
-    lineHeight: 34,
-    fontWeight: "800",
+    lineHeight: 32,
+    fontWeight: "900",
     color: theme.colors.textPrimary,
-    letterSpacing: -0.8,
+    letterSpacing: -1,
   },
   hint: {
-    marginTop: 8,
-    fontSize: 13,
+    marginTop: 10,
+    fontSize: 14,
     lineHeight: 20,
+    fontWeight: "800",
     color: theme.colors.textSecondary,
+    letterSpacing: 0.5,
   },
   scrollContent: {
-    paddingHorizontal: 18,
-    paddingBottom: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
   },
   optionsCard: {
     backgroundColor: theme.colors.surface,
-    borderRadius: 24,
-    padding: 14,
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    elevation: 3,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 8,
   },
   footer: {
     paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 20,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   nextButton: {
-    borderRadius: 999,
-    backgroundColor: theme.colors.secondary,
-    paddingVertical: 16,
+    borderRadius: 16,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 18,
     alignItems: "center",
-    shadowColor: theme.colors.shadow,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.16,
-    shadowRadius: 16,
-    elevation: 5,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
   },
   nextButtonDisabled: {
     backgroundColor: theme.colors.surfaceMuted,
-    shadowOpacity: 0,
-    elevation: 0,
   },
   nextButtonText: {
-    color: theme.colors.textInverse,
-    fontSize: 13,
-    fontWeight: "800",
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "900",
     letterSpacing: 1,
-    textTransform: "uppercase",
   },
   nextButtonTextDisabled: {
     color: theme.colors.textSecondary,
