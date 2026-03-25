@@ -24,7 +24,7 @@ import Svg, { Circle } from "react-native-svg";
 import {
   Check,
   ChevronRight,
-  Flower2,
+  Flower2, Activity, Heart, Star, Target, Zap, Coffee, Dumbbell, BookOpen, Music, Camera,
   Plus,
   Settings,
   Target,
@@ -42,6 +42,20 @@ import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+const HABIT_ICONS = {
+  flower: Flower2,
+  activity: Activity,
+  heart: Heart,
+  star: Star,
+  target: Target,
+  zap: Zap,
+  coffee: Coffee,
+  dumbbell: Dumbbell,
+  book: BookOpen,
+  music: Music,
+  camera: Camera
+};
 
 if (
   Platform.OS === "android" &&
@@ -161,7 +175,7 @@ const ProgressRing = ({ progress, total, current }) => {
 const HabitCardBrutalist = ({ habit, onAction, today, index }) => {
   const habitType = habit.habitType || "check";
   const accentColor = habit.color || theme.colors.primary;
-  const Icon = habit.icon || Flower2;
+  const Icon = HABIT_ICONS[habit.iconName] || Flower2;
   const counterCount = getCounterCountForDate(habit, today);
   const counterTarget = habit.counterTarget || 1;
   const counterProgress = Math.min((counterCount / counterTarget) * 100, 100);

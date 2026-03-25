@@ -163,9 +163,89 @@ const normaliseFocusPreferences = (prefs, fallbackPrefs) => ({
 const createInitialFocusTasks = () =>
   DEFAULT_FOCUS_TASKS.map((task) => ({ ...task }));
 
-const createInitialHabits = () => [];
+const createInitialHabits = () => [
+  {
+    id: "h_default_1",
+    title: "Read 10 pages",
+    subtitle: "Everyday",
+    icon: "book", // Resolves to fallback if needed, but AppContext mostly passes raw objects
+    color: "#3FC1C9",
+    checkedDays: {},
+    habitType: "check",
+  },
+  {
+    id: "h_default_2",
+    title: "Drink Water",
+    subtitle: "Everyday",
+    icon: "activity",
+    color: "#FC5185",
+    checkedDays: {},
+    habitType: "counter",
+    counterTarget: 8,
+    counterUnit: "glasses",
+    counters: {},
+  },
+  {
+    id: "h_default_3",
+    title: "Deep Work",
+    subtitle: "Everyday",
+    icon: "target",
+    color: "#364F6B",
+    checkedDays: {},
+    habitType: "timer",
+    timerHours: 0,
+    timerMinutes: 45,
+    timerElapsed: {},
+  }
+];
 
-const createInitialWidgets = () => [];
+const createInitialWidgets = () => [
+  {
+    id: "w_default_1",
+    type: "list",
+    title: "Tasks",
+    iconName: "tasks",
+    items: [
+      { id: "t1", title: "Review pull requests", completed: false },
+      { id: "t2", title: "Update documentation", completed: false }
+    ]
+  },
+  {
+    id: "w_default_2",
+    type: "list",
+    title: "Tomorrow",
+    iconName: "calendar",
+    items: [
+      { id: "t3", title: "Team sync meeting", completed: false }
+    ]
+  },
+  {
+    id: "w_default_3",
+    type: "note",
+    title: "Journal",
+    iconName: "note",
+    content: "Reflect on today's progress..."
+  },
+  {
+    id: "w_default_4",
+    type: "list",
+    title: "Movies",
+    iconName: "star",
+    items: [
+      { id: "t4", title: "Inception", completed: false },
+      { id: "t5", title: "Dune", completed: false }
+    ]
+  },
+  {
+    id: "w_default_5",
+    type: "list",
+    title: "Shopping",
+    iconName: "cart",
+    items: [
+      { id: "t6", title: "Coffee beans", completed: false }
+    ]
+  }
+];
 
 const createInitialFocusPreferences = () => ({ ...DEFAULT_FOCUS_PREFERENCES });
 

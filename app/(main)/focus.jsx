@@ -483,7 +483,10 @@ const FocusTimerLayout = () => {
     </View>
   ) : (
     <View style={styles.taskSelectorContainer}>
-      <View style={styles.selectorHighlightBox} pointerEvents="none" />
+      <View style={styles.selectorHighlightBox} pointerEvents="none">
+        <View style={styles.selectorLineLeft} />
+        <View style={styles.selectorLineRight} />
+      </View>
       <Animated.FlatList
         ref={flatListRef}
         data={infiniteTasks}
@@ -713,23 +716,23 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   brutalistIconButton: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     backgroundColor: theme.colors.surface,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 4,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
   },
 
   activeTimerBar: {
     backgroundColor: theme.colors.accent,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 6,
-    borderRadius: 16,
+    borderBottomWidth: 4,
+    borderRadius: 14,
     padding: 12,
     marginHorizontal: 20,
     flexDirection: 'row',
@@ -740,16 +743,16 @@ const styles = StyleSheet.create({
   activeTimerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   activeTimerText: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '900',
     color: theme.colors.textPrimary,
     letterSpacing: 0.5,
   },
   activeTimerClock: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '900',
     color: theme.colors.textPrimary,
     fontVariant: ["tabular-nums"],
@@ -757,7 +760,7 @@ const styles = StyleSheet.create({
 
   topSection: {
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
 
   // Badges & Titles
@@ -766,24 +769,24 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 3,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
     transform: [{ rotate: "-2deg" }],
   },
   habitBadgeText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "900",
     color: theme.colors.textPrimary,
     letterSpacing: 1,
   },
   titleContainer: { alignItems: "center" },
   titleText: {
-    fontSize: 38,
+    fontSize: 28,
     fontWeight: "900",
     color: theme.colors.textPrimary,
-    lineHeight: 38,
-    letterSpacing: -1.5,
+    lineHeight: 30,
+    letterSpacing: -1,
     textTransform: "uppercase",
   },
   breakTitleText: { color: theme.colors.success },
@@ -793,7 +796,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 20,
+    gap: 16,
     paddingVertical: 0,
   },
   timerRow: {
@@ -805,7 +808,7 @@ const styles = StyleSheet.create({
   timerDisplay: {
     flex: 1,
     textAlign: "center",
-    fontSize: 78,
+    fontSize: 64,
     fontWeight: "900",
     color: theme.colors.textPrimary,
     fontVariant: ["tabular-nums"],
@@ -814,26 +817,26 @@ const styles = StyleSheet.create({
 
   // Tactile Adjust Buttons
   adjustBtnWrapper: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
   },
   adjustBtnInner: {
     backgroundColor: theme.colors.surfaceMuted,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderRadius: 14,
+    borderRadius: 12,
   },
 
   // Segmented Progress Bar (LCD)
   lcdBarContainer: {
     flexDirection: "row",
-    width: "90%",
-    height: 28,
+    width: "80%",
+    height: 20,
     backgroundColor: theme.colors.surfaceMuted,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderRadius: 8,
+    borderRadius: 6,
     overflow: 'hidden',
   },
   lsLcdBarContainer: { width: 140, height: 20 },
@@ -841,7 +844,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRightWidth: 2,
     borderColor: theme.colors.textPrimary,
-    padding: 1.5,
+    padding: 1,
   },
   segmentFill: {
     flex: 1,
@@ -851,7 +854,7 @@ const styles = StyleSheet.create({
   // Selector Wheel
   taskSelectorContainer: {
     height: LIST_HEIGHT,
-    width: "85%",
+    width: "80%",
     justifyContent: "center",
     alignItems: "center",
     position: "relative",
@@ -862,18 +865,30 @@ const styles = StyleSheet.create({
     width: "100%",
     height: ITEM_HEIGHT,
     backgroundColor: theme.colors.surface,
-    borderWidth: 4,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderLeftWidth: 10,
-    borderRightWidth: 10,
-    borderRadius: 16,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderRadius: 12,
     zIndex: -1,
-    // Brutalist shadow
     shadowColor: theme.colors.textPrimary,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 4,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  selectorLineLeft: {
+    width: 20,
+    height: 2,
+    backgroundColor: theme.colors.textPrimary,
+  },
+  selectorLineRight: {
+    width: 20,
+    height: 2,
+    backgroundColor: theme.colors.textPrimary,
   },
   taskRow: {
     height: ITEM_HEIGHT,
@@ -883,7 +898,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   taskText: {
-    fontSize: 22,
+    fontSize: 16,
     fontWeight: "900",
     letterSpacing: 0.5,
     textAlign: "center",
@@ -900,13 +915,13 @@ const styles = StyleSheet.create({
   },
   breakLabel: {
     color: theme.colors.success,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
   breakSubLabel: {
     color: theme.colors.textPrimary,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,
   },
@@ -915,49 +930,49 @@ const styles = StyleSheet.create({
   actionAreaContainer: {
     alignItems: "center",
     // Fixed height to absolutely prevent layout shifting when Abort appears
-    height: 125,
+    height: 110,
     justifyContent: 'flex-start',
   },
   mainBtnWrapper: {
     width: '100%',
-    height: 64,
-    borderRadius: 16,
+    height: 56,
+    borderRadius: 14,
   },
   mainBtnInner: {
     backgroundColor: theme.colors.accent,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderRadius: 16,
-    gap: 12,
+    borderRadius: 14,
+    gap: 8,
   },
   mainActionText: {
     color: theme.colors.surface,
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: "900",
-    letterSpacing: 1.5,
+    letterSpacing: 1,
   },
   abortBtnPlaceholder: {
-    height: 48,
+    height: 40,
     width: '100%',
-    marginTop: 12,
+    marginTop: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   abortBtnWrapper: {
     width: '60%',
-    height: 48,
-    borderRadius: 12,
+    height: 40,
+    borderRadius: 10,
   },
   abortBtnInner: {
     backgroundColor: theme.colors.surface,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderRadius: 12,
-    gap: 8,
+    borderRadius: 10,
+    gap: 6,
   },
   abortBtnText: {
     color: theme.colors.textPrimary,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
@@ -972,7 +987,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    transform: [{ translateY: -6 }], // The unpressed elevation
+    transform: [{ translateY: -4 }], // The unpressed elevation
   },
   tactilePressed: {
     transform: [{ translateY: -1 }], // Pushed down state
@@ -989,19 +1004,19 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   brutalistIconButtonSmall: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
     backgroundColor: theme.colors.surface,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 3,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },
   lsTitleRow: { alignItems: "center", gap: 4 },
   lsTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "900",
     color: theme.colors.textPrimary,
     letterSpacing: 0.5,
@@ -1015,43 +1030,43 @@ const styles = StyleSheet.create({
   },
   lsRight: { flex: 1.5, justifyContent: "center", alignItems: "center" },
   lsTimerDisplay: {
-    fontSize: 90,
+    fontSize: 72,
     fontWeight: "900",
     color: theme.colors.textPrimary,
     fontVariant: ["tabular-nums"],
-    letterSpacing: -3,
+    letterSpacing: -2,
     includeFontPadding: false,
   },
   lsDock: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    gap: 10,
     backgroundColor: theme.colors.surface,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
+    borderBottomWidth: 3,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
     alignSelf: "center",
   },
-  lsDockIconBtnWrap: { width: 44, height: 44, borderRadius: 10 },
-  lsDockIconBtn: { backgroundColor: theme.colors.surfaceMuted, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 10, transform: [{translateY: -4}] },
-  lsDockMainBtnWrap: { width: 140, height: 44, borderRadius: 10 },
-  lsDockMainBtn: { backgroundColor: theme.colors.accent, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 10, gap: 6, transform: [{translateY: -4}] },
+  lsDockIconBtnWrap: { width: 36, height: 36, borderRadius: 8 },
+  lsDockIconBtn: { backgroundColor: theme.colors.surfaceMuted, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 8, transform: [{translateY: -3}] },
+  lsDockMainBtnWrap: { width: 120, height: 36, borderRadius: 8 },
+  lsDockMainBtn: { backgroundColor: theme.colors.accent, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 8, gap: 6, transform: [{translateY: -3}] },
   dockMainText: {
     color: theme.colors.surface,
     fontWeight: "900",
-    fontSize: 16,
+    fontSize: 14,
     letterSpacing: 1,
   },
-  lsDockGhostBtnWrap: { width: 90, height: 44, borderRadius: 10 },
-  lsDockGhostBtn: { backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 10, transform: [{translateY: -4}] },
+  lsDockGhostBtnWrap: { width: 80, height: 36, borderRadius: 8 },
+  lsDockGhostBtn: { backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 8, transform: [{translateY: -3}] },
   dockGhostText: {
     color: theme.colors.textPrimary,
     fontWeight: "900",
-    fontSize: 14,
+    fontSize: 12,
     letterSpacing: 0.5,
   },
 });

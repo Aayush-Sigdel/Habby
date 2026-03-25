@@ -26,7 +26,21 @@ import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import HabitCard from "../../components/Habit/HabitCard";
 import { useAppContext } from "../../contexts/AppContext";
 
-import { Flower2, Plus, Bell, ChevronUp, ChevronDown, Timer, Hash, Check, Settings } from "lucide-react-native";
+import { Flower2, Plus, Bell, ChevronUp, ChevronDown, Timer, Hash, Check, Settings, Activity, Heart, Star, Target, Zap, Coffee, Dumbbell, BookOpen, Music, Camera } from "lucide-react-native";
+
+const HABIT_ICONS = [
+  { name: "flower", Icon: Flower2 },
+  { name: "activity", Icon: Activity },
+  { name: "heart", Icon: Heart },
+  { name: "star", Icon: Star },
+  { name: "target", Icon: Target },
+  { name: "zap", Icon: Zap },
+  { name: "coffee", Icon: Coffee },
+  { name: "dumbbell", Icon: Dumbbell },
+  { name: "book", Icon: BookOpen },
+  { name: "music", Icon: Music },
+  { name: "camera", Icon: Camera }
+];
 import { useRouter } from "expo-router";
 import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
@@ -129,6 +143,7 @@ export default function HabitsScreen() {
   const [habitReminderMinute, setHabitReminderMinute] = useState(0);
   const [habitReminderAmPm, setHabitReminderAmPm] = useState("AM");
   const [habitReminderDays, setHabitReminderDays] = useState(7);
+  const [selectedIconName, setSelectedIconName] = useState("flower");
 
   const [modalConfig, setModalConfig] = useState({
     visible: false,
@@ -160,6 +175,7 @@ export default function HabitsScreen() {
     setHabitReminderMinute(0);
     setHabitReminderAmPm("AM");
     setHabitReminderDays(7);
+    setSelectedIconName("flower");
     setModalConfig({ visible: true, mode: "add", type: "habits", id: null });
   };
 
@@ -176,7 +192,7 @@ export default function HabitsScreen() {
     setHabitReminderMinute(rem.minute);
     setHabitReminderAmPm(rem.ampm);
     setHabitReminderDays(rem.schedule[0] === 'Daily' ? 7 : rem.schedule.length);
-
+    setSelectedIconName(item.iconName || "flower");
     setModalConfig({ visible: true, mode: "edit", type: "habits", id: item.id });
   };
 
@@ -252,7 +268,7 @@ export default function HabitsScreen() {
           id: habitId,
           title,
           subtitle: "Everyday",
-          icon: Flower2,
+          iconName: selectedIconName,
           color: theme.colors.primary,
           checkedDays: {},
           habitType,
@@ -294,7 +310,7 @@ export default function HabitsScreen() {
       setHabits((prev) =>
         prev.map((h) =>
           h.id === modalConfig.id
-            ? { ...h, title, habitType, reminder: syncedReminder }
+            ? { ...h, title, habitType, iconName: selectedIconName, reminder: syncedReminder }
             : h,
         ),
       );
@@ -403,6 +419,26 @@ export default function HabitsScreen() {
                 onChangeText={setItemTitle}
                 autoFocus
               />
+
+              {/* ── Icon Selector ───────────────────────────────────── */}
+              <View style={styles.configRow}>
+                <Text style={styles.configLabel}>ICON</Text>
+                <View style={styles.iconPickerRow}>
+                  {HABIT_ICONS.map(({ name, Icon: PickIcon }) => {
+                    const active = selectedIconName === name;
+                    return (
+                      <TouchableOpacity
+                        key={name}
+                        onPress={() => setSelectedIconName(name)}
+                        style={[styles.iconChip, active && styles.iconChipActive]}
+                        activeOpacity={0.7}
+                      >
+                        <PickIcon size={16} color={active ? theme.colors.surface : theme.colors.textPrimary} strokeWidth={2.5} />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
 
               {/* ── Habit Type Selector ───────────────────────────────────── */}
               <View style={styles.typeRow}>
@@ -620,76 +656,76 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
-    paddingBottom: 120,
+    paddingHorizontal: 16,
+    paddingBottom: 100,
   },
 
   header: {
-    paddingHorizontal: 20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 20,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
     borderColor: theme.colors.textPrimary,
-    paddingBottom: 20,
+    paddingBottom: 16,
   },
   headerGreeting: {
-    fontSize: 42,
+    fontSize: 32,
     fontWeight: "900",
     color: theme.colors.textPrimary,
-    letterSpacing: -1.5,
-    lineHeight: 42,
+    letterSpacing: -1,
+    lineHeight: 34,
   },
   headerCountBox: {
     backgroundColor: theme.colors.textPrimary,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 6,
     alignSelf: 'flex-start',
-    marginTop: 6,
+    marginTop: 4,
     transform: [{ rotate: '-1.5deg' }],
   },
   headerCountText: {
     color: theme.colors.surface,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "900",
-    letterSpacing: 1,
+    letterSpacing: 0.5,
   },
   headerButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     backgroundColor: theme.colors.accent,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 6,
+    borderBottomWidth: 4,
   },
 
   sectionBlock: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
   },
   
   emptyTape: {
     backgroundColor: theme.colors.surfaceMuted,
-    borderWidth: 3,
+    borderWidth: 2.5,
     borderColor: theme.colors.textPrimary,
     borderStyle: 'dashed',
-    borderRadius: 16,
-    padding: 24,
+    borderRadius: 14,
+    padding: 20,
     alignItems: 'center',
-    marginTop: 24,
+    marginTop: 16,
   },
   emptyTapeTitle: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: "900",
     color: theme.colors.textPrimary,
     marginBottom: 6,
     textAlign: 'center',
   },
   emptyTapeSub: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "800",
     color: theme.colors.textSecondary,
     textAlign: 'center',
@@ -707,16 +743,16 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: "center",
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     padding: 16,
   },
   modalCard: {
     backgroundColor: theme.colors.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 20,
-    borderWidth: 3,
+    borderWidth: 2.5,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 8,
+    borderBottomWidth: 6,
     maxHeight: "88%",
   },
   modalScroll: {
@@ -724,7 +760,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     color: theme.colors.textPrimary,
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "900",
     marginBottom: 16,
     textAlign: "center",
@@ -733,57 +769,78 @@ const styles = StyleSheet.create({
   modalInput: {
     backgroundColor: theme.colors.surfaceMuted,
     color: theme.colors.textPrimary,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 10,
     marginBottom: 16,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "900",
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 5,
+    borderBottomWidth: 4,
   },
   
-  typeRow: { flexDirection: "row", gap: 10, marginBottom: 20 },
+  iconPickerRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 8,
+  },
+  iconChip: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 3,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  iconChipActive: {
+    backgroundColor: theme.colors.textPrimary,
+  },
+
+  typeRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
   typeChip: { 
     flex: 1, 
     flexDirection: "row", 
     alignItems: "center", 
     justifyContent: "center", 
     gap: 6, 
-    borderWidth: 2.5, 
+    borderWidth: 2, 
     borderColor: theme.colors.surfaceMuted,
-    borderRadius: 12, 
-    paddingVertical: 12,
-    borderBottomWidth: 4,
+    borderRadius: 10, 
+    paddingVertical: 10,
+    borderBottomWidth: 3,
   },
-  typeChipText: { fontSize: 12, fontWeight: "900", color: theme.colors.textSecondary },
+  typeChipText: { fontSize: 11, fontWeight: "900", color: theme.colors.textSecondary },
 
-  configRow: { marginBottom: 20, backgroundColor: theme.colors.surfaceMuted, padding: 14, borderRadius: 14, borderWidth: 2.5, borderColor: theme.colors.textPrimary, borderBottomWidth: 5 },
-  configLabel: { color: theme.colors.textPrimary, fontSize: 13, fontWeight: "900", marginBottom: 10, letterSpacing: 0.5 },
+  configRow: { marginBottom: 16, backgroundColor: theme.colors.surfaceMuted, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: theme.colors.textPrimary, borderBottomWidth: 4 },
+  configLabel: { color: theme.colors.textPrimary, fontSize: 11, fontWeight: "900", marginBottom: 8, letterSpacing: 0.5 },
   
-  routineChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
-  routineChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 2.5, borderColor: theme.colors.textPrimary, backgroundColor: theme.colors.surface },
+  routineChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 },
+  routineChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 2, borderColor: theme.colors.textPrimary, backgroundColor: theme.colors.surface },
   routineChipActive: { backgroundColor: theme.colors.textPrimary },
-  routineChipText: { color: theme.colors.textPrimary, fontSize: 11, fontWeight: "900" },
+  routineChipText: { color: theme.colors.textPrimary, fontSize: 10, fontWeight: "900" },
   routineChipTextActive: { color: theme.colors.surface },
 
-  configSpinners: { flexDirection: "row", gap: 12, alignItems: "center" },
-  spinnerBlock: { flex: 1, alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: 10, borderWidth: 2.5, borderColor: theme.colors.textPrimary, padding: 10 },
-  spinnerRowBlock: { flexDirection: "row", alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: 10, borderWidth: 2.5, borderColor: theme.colors.textPrimary, paddingHorizontal: 12, paddingVertical: 6, gap: 12 },
-  spinner: { alignItems: "center", gap: 6 },
-  spinnerVal: { color: theme.colors.textPrimary, fontSize: 20, fontWeight: "900" },
-  spinnerUnit: { color: theme.colors.textSecondary, fontSize: 11, fontWeight: "900", marginBottom: 6, letterSpacing: 0.5 },
-  unitInput: { flex: 1, backgroundColor: theme.colors.surface, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, color: theme.colors.textPrimary, fontSize: 14, fontWeight: "900", borderWidth: 2.5, borderColor: theme.colors.textPrimary },
+  configSpinners: { flexDirection: "row", gap: 10, alignItems: "center" },
+  spinnerBlock: { flex: 1, alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: 8, borderWidth: 2, borderColor: theme.colors.textPrimary, padding: 8 },
+  spinnerRowBlock: { flexDirection: "row", alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: 8, borderWidth: 2, borderColor: theme.colors.textPrimary, paddingHorizontal: 10, paddingVertical: 6, gap: 10 },
+  spinner: { alignItems: "center", gap: 4 },
+  spinnerVal: { color: theme.colors.textPrimary, fontSize: 16, fontWeight: "900" },
+  spinnerUnit: { color: theme.colors.textSecondary, fontSize: 10, fontWeight: "900", marginBottom: 4, letterSpacing: 0.5 },
+  unitInput: { flex: 1, backgroundColor: theme.colors.surface, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 10, color: theme.colors.textPrimary, fontSize: 12, fontWeight: "900", borderWidth: 2, borderColor: theme.colors.textPrimary },
 
   modalReminderSection: {
     backgroundColor: theme.colors.surfaceMuted,
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 5,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 20,
+    borderBottomWidth: 4,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
   },
   modalReminderRow: {
     flexDirection: "row",
@@ -797,14 +854,14 @@ const styles = StyleSheet.create({
   },
   modalReminderLabel: {
     color: theme.colors.textPrimary,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
   reminderDetails: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 2.5,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 2,
     borderColor: theme.colors.textPrimary,
   },
   modalTimeRow: {
@@ -812,31 +869,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
-    paddingBottom: 6,
+    paddingBottom: 4,
   },
   timeCol: { alignItems: 'center', gap: 4 },
   modalTimeValue: {
     color: theme.colors.textPrimary,
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: "900",
   },
   modalTimeSep: {
     color: theme.colors.textPrimary,
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: "900",
     marginBottom: 4,
   },
   modalAmPmBtn: {
     backgroundColor: theme.colors.textPrimary,
     borderRadius: 8,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 6,
     marginLeft: 8,
     transform: [{ rotate: '2deg' }]
   },
   modalAmPmText: {
     color: theme.colors.surface,
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: "900",
   },
   modalFreqRow: {
@@ -863,7 +920,7 @@ const styles = StyleSheet.create({
   },
   modalFreqChipText: {
     color: theme.colors.textPrimary,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "900",
   },
   modalFreqChipTextActive: {
@@ -873,36 +930,36 @@ const styles = StyleSheet.create({
   modalActions: {
     flexDirection: "row",
     gap: 12,
-    marginTop: 20,
+    marginTop: 16,
   },
   cancelButton: {
     flex: 1,
-    paddingVertical: 14,
-    borderRadius: 14,
+    paddingVertical: 12,
+    borderRadius: 10,
     backgroundColor: theme.colors.surfaceMuted,
     alignItems: "center",
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 5,
+    borderBottomWidth: 4,
   },
   cancelButtonText: {
     color: theme.colors.textPrimary,
     fontWeight: "900",
-    fontSize: 14,
+    fontSize: 13,
   },
   saveButton: {
     flex: 1,
     backgroundColor: theme.colors.primary,
-    paddingVertical: 14,
-    borderRadius: 14,
+    paddingVertical: 12,
+    borderRadius: 10,
     alignItems: "center",
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 5,
+    borderBottomWidth: 4,
   },
   saveButtonText: {
     color: theme.colors.textPrimary,
     fontWeight: "900",
-    fontSize: 14,
+    fontSize: 13,
   },
 });

@@ -18,6 +18,7 @@ import { Swipeable } from "react-native-gesture-handler";
 import {
   Check,
   Flower2,
+  Activity, Heart, Star, Target, Zap, Coffee, Dumbbell, BookOpen, Music, Camera,
   Trash2,
   Edit2,
   Bell,
@@ -41,6 +42,20 @@ const TYPE_META = {
   check: { Icon: CheckSquare, color: theme.colors.accent, label: "CHECK" },
   timer: { Icon: Timer, color: theme.colors.primary, label: "TIMER" },
   counter: { Icon: Hash, color: "#9B59B6", label: "COUNTER" },
+};
+
+const HABIT_ICONS = {
+  flower: Flower2,
+  activity: Activity,
+  heart: Heart,
+  star: Star,
+  target: Target,
+  zap: Zap,
+  coffee: Coffee,
+  dumbbell: Dumbbell,
+  book: BookOpen,
+  music: Music,
+  camera: Camera
 };
 
 const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -141,7 +156,7 @@ const HabitCard = ({
   }));
 
   const swipeableRef = useRef(null);
-  const Icon = habit.icon || Flower2;
+  const Icon = HABIT_ICONS[habit.iconName] || Flower2;
   const lastReminderRef = useRef(reminderState);
 
   useEffect(() => {
@@ -434,13 +449,13 @@ export default HabitCard;
 const styles = StyleSheet.create({
   card: {
     backgroundColor: theme.colors.surface,
-    borderRadius: 16,
+    borderRadius: 14,
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingVertical: 14,
     marginBottom: 12,
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 5,
+    borderBottomWidth: 4,
   },
 
   header: {
@@ -450,9 +465,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
@@ -470,7 +485,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: theme.colors.textPrimary,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "900",
     flex: 1,
     letterSpacing: 0.5,
@@ -479,19 +494,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginTop: 6,
+    marginTop: 4,
   },
   typePill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     borderWidth: 2,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
   },
   typePillText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
@@ -505,8 +520,8 @@ const styles = StyleSheet.create({
   },
 
   weekPanel: {
-    marginTop: 12,
-    paddingTop: 12,
+    marginTop: 10,
+    paddingTop: 10,
     borderTopWidth: 2,
     borderTopColor: theme.colors.surfaceMuted,
   },
@@ -516,12 +531,12 @@ const styles = StyleSheet.create({
   },
   weekItem: {
     alignItems: "center",
-    width: 40,
+    width: 36,
   },
   weekCell: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 8,
     borderWidth: 2,
     borderColor: theme.colors.surfaceMuted,
     backgroundColor: theme.colors.surface,
@@ -530,9 +545,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
   },
   weekCellDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     backgroundColor: theme.colors.surfaceMuted,
   },
   weekCellDisabled: {
@@ -540,10 +555,10 @@ const styles = StyleSheet.create({
   },
   weekCellLabel: {
     color: theme.colors.textSecondary,
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "800",
     letterSpacing: 0.5,
-    marginTop: 6,
+    marginTop: 4,
   },
   weekCellLabelActive: {
     color: theme.colors.textPrimary,
@@ -564,34 +579,34 @@ const styles = StyleSheet.create({
   reminderLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     flex: 1,
   },
   reminderLabel: {
     color: theme.colors.textSecondary,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
   reminderTimeRow: {
-    marginTop: 12,
+    marginTop: 10,
   },
   timePill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
     backgroundColor: theme.colors.surfaceMuted,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     alignSelf: "flex-start",
   },
   timeArrowBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: theme.colors.surface,
@@ -600,51 +615,51 @@ const styles = StyleSheet.create({
   },
   timeNum: {
     color: theme.colors.textPrimary,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "900",
-    minWidth: 24,
+    minWidth: 20,
     textAlign: "center",
   },
   timeDot: {
     color: theme.colors.textPrimary,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "900",
   },
   ampm: {
     backgroundColor: theme.colors.textPrimary,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     marginLeft: 6,
     transform: [{ rotate: "2deg" }],
   },
   ampmText: {
     color: theme.colors.surface,
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: "900",
   },
   switch: {
-    transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }],
+    transform: [{ scaleX: 0.75 }, { scaleY: 0.75 }],
     marginLeft: 4,
   },
 
   scheduleRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    marginTop: 12,
+    gap: 6,
+    marginTop: 10,
   },
   scheduleChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
     backgroundColor: theme.colors.surfaceMuted,
     borderWidth: 2,
     borderColor: theme.colors.surfaceMuted,
   },
   scheduleChipText: {
     color: theme.colors.textSecondary,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
@@ -657,23 +672,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "stretch",
     marginBottom: 12,
-    marginLeft: 10,
-    borderRadius: 16,
+    marginLeft: 8,
+    borderRadius: 14,
     overflow: "hidden",
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 5,
+    borderBottomWidth: 4,
   },
   editBtn: {
     backgroundColor: theme.colors.textPrimary,
     justifyContent: "center",
     alignItems: "center",
-    width: 60,
+    width: 50,
   },
   deleteBtn: {
     backgroundColor: theme.colors.danger,
     justifyContent: "center",
     alignItems: "center",
-    width: 60,
+    width: 50,
   },
 });
