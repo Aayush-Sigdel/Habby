@@ -17,11 +17,11 @@ import { BookOpen, House, Timer, ListChecks, Target } from "lucide-react-native"
 import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
 
-export const NAVBAR_HEIGHT = 70;
-export const NAVBAR_BOTTOM_OFFSET = 20;
-export const NAVBAR_TOTAL_SPACE = NAVBAR_HEIGHT + NAVBAR_BOTTOM_OFFSET + 20;
+export const NAVBAR_HEIGHT = 60;
+export const NAVBAR_BOTTOM_OFFSET = 16;
+export const NAVBAR_TOTAL_SPACE = NAVBAR_HEIGHT + NAVBAR_BOTTOM_OFFSET + 16;
 
-const PILL_INSET = 6;
+const PILL_INSET = 4;
 const SPRING_CONFIG = { damping: 16, stiffness: 160, mass: 0.8 };
 const BOUNCE_SPRING = { damping: 8, stiffness: 280, mass: 0.6 };
 
@@ -111,7 +111,7 @@ const TabButton = ({
   const labelWrapStyle = useAnimatedStyle(() => ({
     maxWidth: interpolate(progress.value, [0, 1], [0, 100]),
     opacity: interpolate(progress.value, [0, 0.5, 1], [0, 0, 1]),
-    marginLeft: interpolate(progress.value, [0, 1], [0, 6]),
+    marginLeft: interpolate(progress.value, [0, 1], [0, 4]),
   }));
 
   const activeIconStyle = useAnimatedStyle(() => ({
@@ -143,14 +143,14 @@ const TabButton = ({
           <View style={styles.iconContainer}>
             <Animated.View style={[styles.iconLayer, activeIconStyle]}>
               <IconComponent
-                size={22}
+                size={18}
                 color={theme.colors.surface}
                 strokeWidth={3}
               />
             </Animated.View>
             <Animated.View style={[styles.iconLayer, inactiveIconStyle]}>
               <IconComponent
-                size={22}
+                size={18}
                 color={theme.colors.textPrimary}
                 strokeWidth={3}
               />
@@ -177,7 +177,7 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
 
   const routes = state.routes;
   const tabWidth = barWidth > 0 ? barWidth / routes.length : 0;
-  const PILL_EXTRA = 12;
+  const PILL_EXTRA = 10;
   const pillWidth = tabWidth + PILL_EXTRA;
 
   const triggerHaptic = useCallback(() => {
@@ -244,7 +244,7 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
   if (width > height) return null;
 
   return (
-    <View style={[styles.shadowWrap, { bottom: Math.max(insets.bottom + 10, NAVBAR_BOTTOM_OFFSET) }]}>
+    <View style={[styles.shadowWrap, { bottom: Math.max(insets.bottom + 8, NAVBAR_BOTTOM_OFFSET) }]}>
       <GestureDetector gesture={panGesture}>
         <View
           style={styles.container}
@@ -281,8 +281,8 @@ export default MyNavBar;
 const styles = StyleSheet.create({
   shadowWrap: {
     position: "absolute",
-    left: 16,
-    right: 16,
+    left: 20,
+    right: 20,
     zIndex: 9999,
   },
   container: {
@@ -290,10 +290,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.surface,
-    borderRadius: 20,
-    borderWidth: 4,
+    borderRadius: 16,
+    borderWidth: 3,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 8,
+    borderBottomWidth: 6,
     shadowColor: theme.colors.textPrimary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 1,
@@ -310,8 +310,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   iconContainer: {
-    width: 22,
-    height: 22,
+    width: 18,
+    height: 18,
   },
   iconLayer: {
     ...StyleSheet.absoluteFillObject,
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.surface,
     fontWeight: "900",
-    fontSize: 13,
+    fontSize: 11,
     letterSpacing: 0.5,
   },
   slidingPill: {
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.textPrimary,
     top: PILL_INSET,
     bottom: PILL_INSET,
-    borderRadius: 14,
+    borderRadius: 10,
     left: 0,
     zIndex: 1,
   },

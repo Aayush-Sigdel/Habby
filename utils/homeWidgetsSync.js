@@ -22,14 +22,18 @@ if (Platform.OS === "ios") {
 const updateAndroidHomeWidgets = async (snapshot) => {
   if (!requestWidgetUpdate) return;
 
-  await Promise.all(
-    ANDROID_HOME_WIDGET_NAMES.map((widgetName) =>
-      requestWidgetUpdate({
-        widgetName,
-        renderWidget: () => renderAndroidWidgetByName(widgetName, snapshot),
-      }),
-    ),
-  );
+  try {
+    await Promise.all(
+      ANDROID_HOME_WIDGET_NAMES.map((widgetName) =>
+        requestWidgetUpdate({
+          widgetName,
+          renderWidget: () => renderAndroidWidgetByName(widgetName, snapshot),
+        }),
+      ),
+    );
+  } catch (error) {
+    console.warn("[Widgets] Failed to sync Android widget data. Likely running in Expo Go.", error.message || error);
+  }
 };
 
 const updateIOSHomeWidgets = (snapshot) => {

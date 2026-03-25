@@ -39,7 +39,10 @@ import {
   ChevronDown,
   LayoutGrid,
   Check,
-  ListChecks
+  ListChecks,
+  Headset,
+  Mail,
+  FileText
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../contexts/AppContext";
@@ -522,6 +525,43 @@ export default function SettingsPage() {
             <View style={styles.settingContent}>
               <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>FACTORY RESET</Text>
               <Text style={styles.settingSubtitle}>ERASE ALL LOCAL DATA</Text>
+            </View>
+            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+          </TouchableOpacity>
+        </View>
+
+        {/* ── SUPPORT & ABOUT ── */}
+        <Text style={styles.sectionTitle}>SUPPORT</Text>
+        <View style={styles.card}>
+          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+              <Headset size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>HELP CENTER</Text>
+              <Text style={styles.settingSubtitle}>FAQ & TROUBLESHOOTING</Text>
+            </View>
+            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+          </TouchableOpacity>
+          <Divider />
+          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+              <Mail size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>CONTACT US</Text>
+              <Text style={styles.settingSubtitle}>GET IN TOUCH WITH THE TEAM</Text>
+            </View>
+            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+          </TouchableOpacity>
+          <Divider />
+          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+              <FileText size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>TERMS & PRIVACY</Text>
+              <Text style={styles.settingSubtitle}>LEGAL INFORMATION</Text>
             </View>
             <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
           </TouchableOpacity>

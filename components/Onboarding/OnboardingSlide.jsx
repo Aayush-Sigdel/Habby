@@ -23,9 +23,9 @@ import { haptics } from "../../utils/haptics";
 
 const { width } = Dimensions.get("window");
 const DEFAULT_TOTAL_SLIDES = 3;
-const DOT_HEIGHT = 12;
-const DOT_ACTIVE_WIDTH = 32;
-const DOT_IDLE_WIDTH = 12;
+const DOT_HEIGHT = 10;
+const DOT_ACTIVE_WIDTH = 28;
+const DOT_IDLE_WIDTH = 10;
 
 function ProgressDot({ active }) {
   const animWidth = useSharedValue(active ? DOT_ACTIVE_WIDTH : DOT_IDLE_WIDTH);
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingTop: 12,
   },
   brandChip: {
@@ -173,29 +173,29 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brandIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 6,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
   },
   brandText: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "900",
-    letterSpacing: 1.5,
+    letterSpacing: 1,
     color: theme.colors.textPrimary,
   },
   skipButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 10,
     backgroundColor: theme.colors.surfaceMuted,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
   },
   skipText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "900",
     color: theme.colors.textPrimary,
   },
@@ -209,39 +209,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   lottieBox: {
-    width: '100%',
+    width: '90%',
     aspectRatio: 1,
-    borderRadius: 24,
-    borderWidth: 4,
+    borderRadius: 20,
+    borderWidth: 3,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 10,
+    borderBottomWidth: 8,
     justifyContent: "center",
     alignItems: "center",
   },
   heroLottie: {
-    width: "80%",
-    height: "80%",
+    width: "75%",
+    height: "75%",
   },
   bottomContent: {
-    paddingHorizontal: 32,
+    paddingHorizontal: 24,
     paddingBottom: 24,
   },
   textContainer: {
     alignItems: "center",
-    marginBottom: 32,
+    marginBottom: 24,
   },
   heroTitle: {
-    fontSize: 32,
-    lineHeight: 36,
+    fontSize: 26,
+    lineHeight: 30,
     fontWeight: "900",
     color: theme.colors.textPrimary,
     textAlign: "center",
-    letterSpacing: -1,
-    marginBottom: 12,
+    letterSpacing: -0.5,
+    marginBottom: 8,
   },
   heroDescription: {
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 20,
     color: theme.colors.textSecondary,
     textAlign: "center",
     fontWeight: "800",
@@ -250,8 +250,8 @@ const styles = StyleSheet.create({
   progressRow: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 8,
-    marginBottom: 32,
+    gap: 6,
+    marginBottom: 24,
   },
   progressDot: {
     height: DOT_HEIGHT,
@@ -261,26 +261,26 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     width: "100%",
-    borderRadius: 16,
+    borderRadius: 14,
     backgroundColor: theme.colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 18,
-    borderWidth: 3,
+    paddingVertical: 14,
+    borderWidth: 2.5,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 6,
+    borderBottomWidth: 5,
   },
   primaryButtonText: {
     color: theme.colors.textPrimary,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "900",
     letterSpacing: 1,
   },
   footerHint: {
-    marginTop: 16,
+    marginTop: 12,
     textAlign: "center",
     color: theme.colors.textSecondary,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "900",
     letterSpacing: 0.5,
   },

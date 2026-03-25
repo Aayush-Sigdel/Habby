@@ -71,50 +71,63 @@ const to24Hour = (hour, ampm) => {
 };
 
 export const configureNotifications = async () => {
-  if (!isConfigured) {
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-      }),
-    });
-    isConfigured = true;
-  }
+  try {
+    if (!isConfigured) {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+      isConfigured = true;
+    }
 
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
-      name: "Habit Reminders",
-      importance: Notifications.AndroidImportance.HIGH,
-      sound: "default",
-      vibrationPattern: [0, 200, 100, 200],
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-    });
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+        name: "Habit Reminders",
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: "default",
+        vibrationPattern: [0, 200, 100, 200],
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      });
+    }
+  } catch (error) {
+    console.warn("[Notifications] Failed to configure. Likely in Expo Go.", error.message);
   }
 };
 
 export const ensureNotificationPermission = async () => {
-  await configureNotifications();
+  try {
+    await configureNotifications();
 
-  const existing = await Notifications.getPermissionsAsync();
-  if (existing.granted || existing.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) {
-    return true;
+    const existing = await Notifications.getPermissionsAsync();
+    if (existing.granted || existing.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) {
+      return true;
+    }
+
+    const requested = await Notifications.requestPermissionsAsync();
+    return !!(
+      requested.granted ||
+      requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
+    );
+  } catch (error) {
+    console.warn("[Notifications] Permission check failed. Likely in Expo Go.", error.message);
+    return false;
   }
-
-  const requested = await Notifications.requestPermissionsAsync();
-  return !!(
-    requested.granted ||
-    requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
-  );
 };
 
 export const cancelScheduledNotifications = async (notificationIds = []) => {
-  await Promise.all(
-    notificationIds.map((id) =>
-      Notifications.cancelScheduledNotificationAsync(id).catch(() => {})
-    ),
-  );
+  try {
+    await Promise.all(
+      notificationIds.map((id) =>
+        Notifications.cancelScheduledNotificationAsync(id).catch(() => {})
+      ),
+    );
+  } catch (error) {
+    console.warn("[Notifications] Cancel failed. Likely in Expo Go.", error.message);
+  }
 };
 
 const buildTrigger = (scheduleEntry, hour, minute) => {
@@ -142,25 +155,30 @@ export const scheduleReminderNotifications = async ({ title, body, reminder }) =
     return { granted: false, notificationIds: [] };
   }
 
-  const normalised = normaliseReminder(reminder);
-  const hour = to24Hour(normalised.hour, normalised.ampm);
-  const minute = normalised.minute;
-  const schedule = normalised.schedule.includes("Daily")
-    ? ["Daily"]
-    : normalised.schedule;
+  try {
+    const normalised = normaliseReminder(reminder);
+    const hour = to24Hour(normalised.hour, normalised.ampm);
+    const minute = normalised.minute;
+    const schedule = normalised.schedule.includes("Daily")
+      ? ["Daily"]
+      : normalised.schedule;
 
-  const notificationIds = [];
-  for (const entry of schedule) {
-    const id = await Notifications.scheduleNotificationAsync({
-      content: {
-        title,
-        body,
-        sound: "default",
-      },
-      trigger: buildTrigger(entry, hour, minute),
-    });
-    notificationIds.push(id);
+    const notificationIds = [];
+    for (const entry of schedule) {
+      const id = await Notifications.scheduleNotificationAsync({
+        content: {
+          title,
+          body,
+          sound: "default",
+        },
+        trigger: buildTrigger(entry, hour, minute),
+      });
+      notificationIds.push(id);
+    }
+
+    return { granted: true, notificationIds };
+  } catch (error) {
+    console.warn("[Notifications] Schedule failed. Likely in Expo Go.", error.message);
+    return { granted: false, notificationIds: [] };
   }
-
-  return { granted: true, notificationIds };
 };

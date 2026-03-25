@@ -36,6 +36,17 @@ import {
   ChevronUp,
   ChevronDown,
   Check,
+  Activity,
+  Coffee,
+  Target,
+  Zap,
+  Moon,
+  Sun,
+  Dumbbell,
+  Briefcase,
+  Music,
+  Wallet,
+  Camera
 } from "lucide-react-native";
 import theme from "../constants/theme";
 
@@ -54,6 +65,17 @@ export const WIDGET_ICONS = [
   { name: "inbox",    Icon: Inbox },
   { name: "alert",    Icon: AlertTriangle },
   { name: "tasks",    Icon: ClipboardList },
+  { name: "activity", Icon: Activity },
+  { name: "coffee",   Icon: Coffee },
+  { name: "target",   Icon: Target },
+  { name: "zap",      Icon: Zap },
+  { name: "moon",     Icon: Moon },
+  { name: "sun",      Icon: Sun },
+  { name: "dumbbell", Icon: Dumbbell },
+  { name: "briefcase",Icon: Briefcase },
+  { name: "music",    Icon: Music },
+  { name: "wallet",   Icon: Wallet },
+  { name: "camera",   Icon: Camera },
 ];
 
 const ICON_MAP = Object.fromEntries(WIDGET_ICONS.map(({ name, Icon }) => [name, Icon]));
