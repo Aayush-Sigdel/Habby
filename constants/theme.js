@@ -52,47 +52,47 @@ export const theme = {
     // Switch / track
     trackInactive: "rgba(54, 79, 107, 0.2)", // darkBlue at 20%
     trackActive: palette.cyan,
-
-    // --- Unified tokens ---
-    dark: {
-      background: palette.offWhite,
-      surface: palette.white,
-      surfaceElevated: "rgba(54, 79, 107, 0.12)",
-      surfaceSubtle: "rgba(54, 79, 107, 0.06)",
-      surfaceFaint: "rgba(54, 79, 107, 0.04)",
-      textPrimary: palette.darkBlue,
-      textSecondary: "rgba(54, 79, 107, 0.65)",
-      textMuted: "rgba(54, 79, 107, 0.5)",
-      textHint: "rgba(54, 79, 107, 0.4)",
-      textBright: palette.darkBlue,
-      border: "rgba(54, 79, 107, 0.15)",
-      borderLight: "rgba(54, 79, 107, 0.10)",
-      borderMedium: "rgba(54, 79, 107, 0.20)",
-      overlay: "rgba(54, 79, 107, 0.5)",
-      modalBg: palette.white,
-      placeholder: "rgba(54, 79, 107, 0.45)",
-      trackInactive: "rgba(54, 79, 107, 0.2)",
-      trackActive: palette.cyan,
-      buttonText: palette.white,
-      divider: "rgba(54, 79, 107, 0.10)",
-      iconMuted: "rgba(54, 79, 107, 0.45)",
-    },
   },
 
-  // Spacing and border radii system for consistent UI
+  // Consistent Neo-Brutalist Layout System
   spacing: {
     xs: 4,
-    s: 8,
-    m: 16,
-    l: 24,
-    xl: 32,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    xxl: 24,
   },
+  
   borderRadius: {
-    small: 8,
-    medium: 16,
-    large: 28,
+    sm: 6,
+    md: 10,
+    lg: 14,
+    xl: 16,
     round: 9999,
   },
+
+  borders: {
+    width: 2,
+    depth: 4,
+    depthLg: 6,
+  },
+
+  typography: {
+    sizes: {
+      xs: 10,
+      sm: 12,
+      md: 14,
+      lg: 16,
+      xl: 20,
+      xxl: 24,
+      huge: 32,
+    },
+    weights: {
+      bold: "800",
+      heavy: "900",
+    }
+  }
 };
 
 export default theme;
