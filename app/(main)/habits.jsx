@@ -1,11 +1,10 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   StyleSheet,
   Text,
   View,
   Pressable,
   Alert,
-  ScrollView,
   Platform,
   UIManager,
   Modal,
@@ -14,6 +13,7 @@ import {
   Switch,
   TouchableOpacity,
   StatusBar,
+  ScrollView,
 } from "react-native";
 
 import Animated, {
@@ -41,7 +41,7 @@ const HABIT_ICONS = [
   { name: "music", Icon: Music },
   { name: "camera", Icon: Camera }
 ];
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
 import {
@@ -71,6 +71,26 @@ export default function HabitsScreen() {
 
   const reminderNotificationIdsRef = useRef({});
   const reminderSyncVersionRef = useRef({});
+
+  const openSwipeableRef = useRef(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        if (openSwipeableRef.current) {
+          openSwipeableRef.current.close();
+          openSwipeableRef.current = null;
+        }
+      };
+    }, [])
+  );
+
+  const handleSwipeableWillOpen = (swipeableNode) => {
+    if (openSwipeableRef.current && openSwipeableRef.current !== swipeableNode) {
+      openSwipeableRef.current.close();
+    }
+    openSwipeableRef.current = swipeableNode;
+  };
 
   useEffect(() => {
     const nextIds = {};
@@ -339,13 +359,31 @@ export default function HabitsScreen() {
     );
   };
 
-  return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+  const moveHabitUp = (index) => {
+    if (index === 0) return;
+    setHabits((prev) => {
+      const copy = [...prev];
+      [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]];
+      return copy;
+    });
+  };
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
-        {/* Giant Header */}
+  const moveHabitDown = (index) => {
+    if (index === habits.length - 1) return;
+    setHabits((prev) => {
+      const copy = [...prev];
+      [copy[index + 1], copy[index]] = [copy[index], copy[index + 1]];
+      return copy;
+    });
+  };
+
+  return (
+    <ScreenWrapper>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={styles.scrollContent}
+        stickyHeaderIndices={[0]}
+      >
         <View style={styles.header}>
           <View>
             <Text style={styles.headerGreeting}>HABITS</Text>
@@ -360,7 +398,6 @@ export default function HabitsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Habit List */}
         <View style={styles.sectionBlock}>
           {habits.length === 0 ? (
             <Animated.View entering={FadeInDown.duration(400)} style={styles.emptyTape}>
@@ -368,10 +405,9 @@ export default function HabitsScreen() {
               <Text style={styles.emptyTapeSub}>TAP THE + BUTTON TO ADD YOUR FIRST HABIT.</Text>
             </Animated.View>
           ) : (
-            <Animated.View entering={FadeInDown.duration(400)} style={styles.habitsStack}>
-              {habits.map((habit) => (
+            habits.map((habit, index) => (
+              <View key={habit.id} style={{ paddingBottom: 12 }}>
                 <HabitCard
-                  key={habit.id}
                   habit={habit}
                   onDelete={deleteHabit}
                   onEdit={(item) => openEditModal(item)}
@@ -386,14 +422,20 @@ export default function HabitsScreen() {
                   }}
                   onCountUpdate={handleCountUpdate}
                   onReminderChange={handleHabitReminderChange}
+                  onSwipeableWillOpen={handleSwipeableWillOpen}
+                  onMoveUp={() => moveHabitUp(index)}
+                  onMoveDown={() => moveHabitDown(index)}
+                  canMoveUp={index > 0}
+                  canMoveDown={index < habits.length - 1}
                 />
-              ))}
-            </Animated.View>
+              </View>
+            ))
           )}
         </View>
 
         <View style={styles.footerSpacer} />
       </ScrollView>
+    </ScreenWrapper>
 
       {/* Habit Add / Edit Modal */}
       <Modal transparent visible={modalConfig.visible} animationType="fade">
@@ -405,11 +447,8 @@ export default function HabitsScreen() {
             <Text style={styles.modalTitle}>
               {modalConfig.mode === "add" ? "CREATE HABIT" : "EDIT HABIT"}
             </Text>
-            <ScrollView
+            <View
               style={styles.modalScroll}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              bounces={false}
             >
               <TextInput
                 style={styles.modalInput}
@@ -626,7 +665,7 @@ export default function HabitsScreen() {
                 )}
               </View>
 
-            </ScrollView>
+            </View>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -655,12 +694,11 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   scrollContent: {
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
-    paddingHorizontal: 16,
     paddingBottom: 100,
   },
 
   header: {
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -668,6 +706,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderColor: theme.colors.textPrimary,
     paddingBottom: 16,
+    backgroundColor: theme.colors.background,
   },
   headerGreeting: {
     fontSize: 32,
@@ -704,7 +743,7 @@ const styles = StyleSheet.create({
   },
 
   sectionBlock: {
-    paddingHorizontal: 0,
+    paddingHorizontal: 16,
   },
   
   emptyTape: {

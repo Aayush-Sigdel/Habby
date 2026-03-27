@@ -7,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   Switch,
+  Alert,
 } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import {
@@ -46,7 +47,10 @@ import {
   Briefcase,
   Music,
   Wallet,
-  Camera
+  Camera,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react-native";
 import theme from "../constants/theme";
 
@@ -106,7 +110,7 @@ const TaskRow = ({ task, onToggle, onPress }) => (
 );
 
 // ==========================================
-// --- WIDGET CARD (with swipe actions) ---
+// --- WIDGET CARD ---
 // ==========================================
 
 export const WidgetCard = ({
@@ -117,22 +121,61 @@ export const WidgetCard = ({
   onUpdateNote,
   onDeleteWidget,
   onEditWidget,
+  onSwipeableWillOpen,
+  onMoveUp,
+  onMoveDown,
+  canMoveUp,
+  canMoveDown,
 }) => {
   const isListWidget = widget.type === "list";
-  const swipeableRef = useRef(null);
   const WidgetIcon = resolveIcon(widget.iconName);
+  const swipeableRef = useRef(null);
 
   const handleEdit = () => {
     swipeableRef.current?.close();
     onEditWidget?.(widget);
   };
 
+  const handleDelete = () => {
+    swipeableRef.current?.close();
+    Alert.alert(
+      "Delete Widget",
+      "Are you sure you want to delete this widget?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => onDeleteWidget?.(widget.id) }
+      ]
+    );
+  };
+
+  const renderLeftActions = () => (
+    <View style={styles.leftSwipeActions}>
+      <View style={styles.moveVerticalBox}>
+        <Pressable 
+          style={styles.moveBtnVertical} 
+          onPress={() => { swipeableRef.current?.close(); onMoveUp?.(); }}
+          disabled={!canMoveUp}
+        >
+          <ArrowUp color={canMoveUp ? theme.colors.surface : "rgba(255,255,255,0.3)"} size={18} strokeWidth={3} />
+        </Pressable>
+        <View style={styles.moveDivider} />
+        <Pressable 
+          style={styles.moveBtnVertical} 
+          onPress={() => { swipeableRef.current?.close(); onMoveDown?.(); }}
+          disabled={!canMoveDown}
+        >
+          <ArrowDown color={canMoveDown ? theme.colors.surface : "rgba(255,255,255,0.3)"} size={18} strokeWidth={3} />
+        </Pressable>
+      </View>
+    </View>
+  );
+
   const renderRightActions = () => (
     <View style={styles.swipeActions}>
       <Pressable style={styles.editAction} onPress={handleEdit}>
         <Edit2 color={theme.colors.surface} size={18} strokeWidth={3} />
       </Pressable>
-      <Pressable style={styles.deleteAction} onPress={() => onDeleteWidget?.(widget.id)}>
+      <Pressable style={styles.deleteAction} onPress={handleDelete}>
         <Trash2 color={theme.colors.surface} size={18} strokeWidth={3} />
       </Pressable>
     </View>
@@ -141,9 +184,12 @@ export const WidgetCard = ({
   return (
     <Swipeable
       ref={swipeableRef}
+      renderLeftActions={renderLeftActions}
       renderRightActions={renderRightActions}
+      overshootLeft={false}
       overshootRight={false}
       friction={2}
+      onSwipeableWillOpen={() => onSwipeableWillOpen?.(swipeableRef.current)}
     >
       <View style={styles.card}>
         {/* Card Header */}
@@ -154,16 +200,18 @@ export const WidgetCard = ({
             </View>
             <Text style={styles.cardTitle}>{widget.title.toUpperCase()}</Text>
           </View>
-
-          {isListWidget && (
-            <Pressable
-              style={styles.addButton}
-              onPress={() => onAddTask(widget.id)}
-              hitSlop={10}
-            >
-              <Plus color={theme.colors.textPrimary} size={18} strokeWidth={3} />
-            </Pressable>
-          )}
+          
+          <View style={styles.headerRightControls}>
+            {isListWidget && (
+              <Pressable
+                style={styles.addButton}
+                onPress={() => onAddTask(widget.id)}
+                hitSlop={10}
+              >
+                <Plus color={theme.colors.textPrimary} size={18} strokeWidth={3} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         {/* Card Body */}
@@ -387,10 +435,34 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
 
 const styles = StyleSheet.create({
   /* ---- Swipe Actions ---- */
+  leftSwipeActions: {
+    marginRight: 8,
+    borderRadius: 12,
+    overflow: "hidden",
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+    backgroundColor: theme.colors.textPrimary,
+  },
+  moveVerticalBox: {
+    width: 60,
+    flex: 1,
+    flexDirection: "column",
+  },
+  moveBtnVertical: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  moveDivider: {
+    height: 2,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    marginHorizontal: 10,
+  },
   swipeActions: {
     flexDirection: "row",
     alignItems: "stretch",
-    marginBottom: 10,
+    marginBottom: 0,
     marginLeft: 8,
     borderRadius: 12,
     overflow: "hidden",
@@ -417,10 +489,18 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 14,
-    marginBottom: 10,
+    marginBottom: 0,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 4,
+  },
+  cardActive: {
+    opacity: 0.9,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 4,
   },
   cardHeader: {
     flexDirection: "row",
@@ -432,6 +512,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     flex: 1,
+  },
+  headerRightControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  iconActionBtn: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: theme.colors.surfaceMuted,
+  },
+  dragHandle: {
+    padding: 6,
   },
   iconBox: {
     width: 32,

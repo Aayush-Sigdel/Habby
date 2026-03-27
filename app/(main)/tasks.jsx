@@ -1,11 +1,10 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   StyleSheet,
   Text,
   View,
   Pressable,
   Alert,
-  ScrollView,
   Platform,
   UIManager,
   Modal,
@@ -14,17 +13,19 @@ import {
   Switch,
   TouchableOpacity,
   StatusBar,
+  ScrollView,
 } from "react-native";
 
 import Animated, {
   FadeInDown,
 } from "react-native-reanimated";
 
+import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import { WidgetCard, TaskOptionsModal, WIDGET_ICONS } from "../../components/WidgetComponents";
 import { useAppContext } from "../../contexts/AppContext";
 
 import { Plus, Bell, ChevronUp, ChevronDown, Settings, ListChecks } from "lucide-react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
 import {
@@ -56,6 +57,26 @@ export default function TasksScreen() {
   const taskSheetRef = useRef(null);
   const reminderNotificationIdsRef = useRef({});
   const reminderSyncVersionRef = useRef({});
+
+  const openSwipeableRef = useRef(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        if (openSwipeableRef.current) {
+          openSwipeableRef.current.close();
+          openSwipeableRef.current = null;
+        }
+      };
+    }, [])
+  );
+
+  const handleSwipeableWillOpen = (swipeableNode) => {
+    if (openSwipeableRef.current && openSwipeableRef.current !== swipeableNode) {
+      openSwipeableRef.current.close();
+    }
+    openSwipeableRef.current = swipeableNode;
+  };
 
   useEffect(() => {
     const nextIds = {};
@@ -305,13 +326,31 @@ export default function TasksScreen() {
     setEditWidgetConfig(null);
   };
 
-  return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+  const moveWidgetUp = (index) => {
+    if (index === 0) return;
+    setWidgets((prev) => {
+      const copy = [...prev];
+      [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]];
+      return copy;
+    });
+  };
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
-        {/* Giant Header */}
+  const moveWidgetDown = (index) => {
+    if (index === widgets.length - 1) return;
+    setWidgets((prev) => {
+      const copy = [...prev];
+      [copy[index + 1], copy[index]] = [copy[index], copy[index + 1]];
+      return copy;
+    });
+  };
+
+  return (
+    <ScreenWrapper>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={styles.scrollContent}
+        stickyHeaderIndices={[0]}
+      >
         <View style={styles.header}>
           <View>
             <Text style={styles.headerGreeting}>TASKS</Text>
@@ -326,7 +365,6 @@ export default function TasksScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Task Widgets List */}
         <View style={styles.sectionBlock}>
           {widgets.length === 0 ? (
             <Animated.View entering={FadeInDown.duration(400)} style={styles.emptyTape}>
@@ -334,10 +372,9 @@ export default function TasksScreen() {
               <Text style={styles.emptyTapeSub}>CREATE A NEW WIDGET TO START TRACKING TASKS.</Text>
             </Animated.View>
           ) : (
-            <Animated.View entering={FadeInDown.duration(400)} style={styles.widgetsStack}>
-              {widgets.map((widget) => (
+            widgets.map((widget, index) => (
+              <View key={widget.id} style={{ paddingBottom: 12 }}>
                 <WidgetCard
-                  key={widget.id}
                   widget={widget}
                   onToggleTask={handleToggleWidgetTask}
                   onTaskPress={handleTaskPress}
@@ -345,14 +382,20 @@ export default function TasksScreen() {
                   onUpdateNote={handleUpdateNote}
                   onDeleteWidget={handleDeleteWidget}
                   onEditWidget={handleOpenEditWidget}
+                  onSwipeableWillOpen={handleSwipeableWillOpen}
+                  onMoveUp={() => moveWidgetUp(index)}
+                  onMoveDown={() => moveWidgetDown(index)}
+                  canMoveUp={index > 0}
+                  canMoveDown={index < widgets.length - 1}
                 />
-              ))}
-            </Animated.View>
+              </View>
+            ))
           )}
         </View>
 
         <View style={styles.footerSpacer} />
       </ScrollView>
+    </ScreenWrapper>
 
       {/* Add Task to Widget Modal */}
       <Modal transparent visible={isAddTaskModalOpen} animationType="fade">
@@ -572,7 +615,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   scrollContent: {
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
     paddingBottom: 120,
   },
 
@@ -585,6 +627,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderColor: theme.colors.textPrimary,
     paddingBottom: 16,
+    backgroundColor: theme.colors.background,
   },
   headerGreeting: {
     fontSize: 32,

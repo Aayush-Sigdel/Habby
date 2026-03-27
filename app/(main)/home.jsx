@@ -27,11 +27,9 @@ import {
   Flower2, Activity, Heart, Star, Target, Zap, Coffee, Dumbbell, BookOpen, Music, Camera,
   Plus,
   Settings,
-  Target,
   Timer,
   CheckSquare,
   Flame,
-  Activity,
   BarChart2,
   TrendingUp,
   LayoutGrid
@@ -400,7 +398,11 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={styles.scrollContent}
+        stickyHeaderIndices={[0]}
+      >
 
         {/* Header */}
         <View style={styles.header}>
@@ -417,156 +419,159 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Progress Master Card */}
-        <Animated.View entering={FadeInDown.duration(400)} style={styles.progressCard}>
-          <View style={styles.progressTopRow}>
-            <View style={styles.progressIconBox}>
-              <BarChart2 size={16} color={theme.colors.surface} strokeWidth={3} />
+        {/* Padding container for content since header is now sticky */}
+        <View style={styles.contentPadding}>
+          {/* Progress Master Card */}
+          <Animated.View entering={FadeInDown.duration(400)} style={styles.progressCard}>
+            <View style={styles.progressTopRow}>
+              <View style={styles.progressIconBox}>
+                <BarChart2 size={16} color={theme.colors.surface} strokeWidth={3} />
+              </View>
+              <Text style={styles.progressTitle}>YOUR PROGRESS</Text>
             </View>
-            <Text style={styles.progressTitle}>YOUR PROGRESS</Text>
-          </View>
 
-          <View style={styles.progressBodyRow}>
-            <View style={styles.progressLeft}>
-              <Text style={styles.progressPercent}>{productivityScore}<Text style={styles.progressPercentSymbol}>%</Text></Text>
-              <View style={styles.progressDateBox}>
-                <Text style={styles.progressDateText}>
-                  {today.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }).toUpperCase()}
-                </Text>
+            <View style={styles.progressBodyRow}>
+              <View style={styles.progressLeft}>
+                <Text style={styles.progressPercent}>{productivityScore}<Text style={styles.progressPercentSymbol}>%</Text></Text>
+                <View style={styles.progressDateBox}>
+                  <Text style={styles.progressDateText}>
+                    {today.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }).toUpperCase()}
+                  </Text>
+                </View>
+              </View>
+
+              <ProgressRing
+                progress={habits.length > 0 ? completedHabitsCount / habits.length : 0}
+                total={habits.length}
+                current={completedHabitsCount}
+              />
+            </View>
+          </Animated.View>
+
+          {/* Stats Row */}
+          <Animated.View entering={FadeInDown.duration(400).delay(100)} style={styles.statsRow}>
+            <View style={styles.statCard}>
+              <View style={styles.statHeader}>
+                <Text style={styles.statLabel}>DAY STREAK</Text>
+                <View style={[styles.statIconWrapper, { backgroundColor: theme.colors.accent }]}>
+                  <Flame size={12} color={theme.colors.surface} strokeWidth={3} />
+                </View>
+              </View>
+              <Text style={styles.statValue}>{dailyStreak}</Text>
+              <View style={styles.statFooter}>
+                <TrendingUp size={12} color={theme.colors.textPrimary} strokeWidth={3} />
+                <Text style={styles.statFooterText}>ON FIRE</Text>
               </View>
             </View>
 
-            <ProgressRing
-              progress={habits.length > 0 ? completedHabitsCount / habits.length : 0}
-              total={habits.length}
-              current={completedHabitsCount}
-            />
-          </View>
-        </Animated.View>
-
-        {/* Stats Row */}
-        <Animated.View entering={FadeInDown.duration(400).delay(100)} style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <View style={styles.statHeader}>
-              <Text style={styles.statLabel}>DAY STREAK</Text>
-              <View style={[styles.statIconWrapper, { backgroundColor: theme.colors.accent }]}>
-                <Flame size={12} color={theme.colors.surface} strokeWidth={3} />
+            <View style={styles.statCard}>
+              <View style={styles.statHeader}>
+                <Text style={styles.statLabel}>OPEN TASKS</Text>
+                <View style={[styles.statIconWrapper, { backgroundColor: theme.colors.primary }]}>
+                  <CheckSquare size={12} color={theme.colors.textPrimary} strokeWidth={3} />
+                </View>
+              </View>
+              <Text style={styles.statValue}>{allPendingTasks.length}</Text>
+              <View style={styles.statFooter}>
+                <Activity size={12} color={theme.colors.textPrimary} strokeWidth={3} />
+                <Text style={styles.statFooterText}>ACTION NEEDED</Text>
               </View>
             </View>
-            <Text style={styles.statValue}>{dailyStreak}</Text>
-            <View style={styles.statFooter}>
-              <TrendingUp size={12} color={theme.colors.textPrimary} strokeWidth={3} />
-              <Text style={styles.statFooterText}>ON FIRE</Text>
-            </View>
-          </View>
+          </Animated.View>
 
-          <View style={styles.statCard}>
-            <View style={styles.statHeader}>
-              <Text style={styles.statLabel}>OPEN TASKS</Text>
-              <View style={[styles.statIconWrapper, { backgroundColor: theme.colors.primary }]}>
-                <CheckSquare size={12} color={theme.colors.textPrimary} strokeWidth={3} />
+          {activeTimerPill}
+
+          {/* Habits Section */}
+          <View style={styles.habitsSection}>
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.sectionHeaderLeft}>
+                <View style={[styles.sectionIconWrap, {backgroundColor: theme.colors.primary}]}>
+                  <Flower2 size={14} color={theme.colors.textPrimary} strokeWidth={3} />
+                </View>
+                <Text style={styles.sectionTitle}>DAILY HABITS</Text>
               </View>
             </View>
-            <Text style={styles.statValue}>{allPendingTasks.length}</Text>
-            <View style={styles.statFooter}>
-              <Activity size={12} color={theme.colors.textPrimary} strokeWidth={3} />
-              <Text style={styles.statFooterText}>ACTION NEEDED</Text>
-            </View>
-          </View>
-        </Animated.View>
 
-        {activeTimerPill}
-
-        {/* Habits Section */}
-        <View style={styles.habitsSection}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionHeaderLeft}>
-              <View style={[styles.sectionIconWrap, {backgroundColor: theme.colors.primary}]}>
-                <Flower2 size={14} color={theme.colors.textPrimary} strokeWidth={3} />
+            {!habits.length ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>NO HABITS DEPLOYED</Text>
+                <Text style={styles.emptySub}>GO TO HABITS TAB TO CREATE ONE.</Text>
               </View>
-              <Text style={styles.sectionTitle}>DAILY HABITS</Text>
-            </View>
-          </View>
-
-          {!habits.length ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>NO HABITS DEPLOYED</Text>
-              <Text style={styles.emptySub}>GO TO HABITS TAB TO CREATE ONE.</Text>
-            </View>
-          ) : (
-            <View style={styles.habitsList}>
-              {sortedHabits.map((habit, index) => (
-                <HabitCardBrutalist
-                  key={habit.id}
-                  habit={habit}
-                  today={today}
-                  index={index}
-                  onAction={handleHabitAction}
-                />
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* Task Previews (Pinned Widgets) */}
-        <View style={[styles.habitsSection, {marginTop: 20}]}>
-
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionHeaderLeft}>
-              <View style={[styles.sectionIconWrap, {backgroundColor: theme.colors.accent}]}>
-                <LayoutGrid size={14} color={theme.colors.surface} strokeWidth={3} />
+            ) : (
+              <View style={styles.habitsList}>
+                {sortedHabits.map((habit, index) => (
+                  <HabitCardBrutalist
+                    key={habit.id}
+                    habit={habit}
+                    today={today}
+                    index={index}
+                    onAction={handleHabitAction}
+                  />
+                ))}
               </View>
-              <Text style={styles.sectionTitle}>PINNED TASKS</Text>
-            </View>
+            )}
           </View>
 
-          {pinnedWidgets.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>NO WIDGETS PINNED</Text>
-              <Text style={styles.emptySub}>GO TO SETTINGS TO PIN TASK LISTS.</Text>
+          {/* Task Previews (Pinned Widgets) */}
+          <View style={[styles.habitsSection, {marginTop: 20}]}>
+
+            <View style={styles.sectionHeaderRow}>
+              <View style={styles.sectionHeaderLeft}>
+                <View style={[styles.sectionIconWrap, {backgroundColor: theme.colors.accent}]}>
+                  <LayoutGrid size={14} color={theme.colors.surface} strokeWidth={3} />
+                </View>
+                <Text style={styles.sectionTitle}>PINNED TASKS</Text>
+              </View>
             </View>
-          ) : (
-            pinnedWidgets.map((widget, wIdx) => {
-              const tasks = widget.items || [];
-              const pending = tasks.filter((t) => !t.completed);
 
-              return (
-                <Animated.View key={widget.id} entering={FadeInDown.duration(400).delay(200 + wIdx * 100)} style={styles.taskListContainer}>
+            {pinnedWidgets.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>NO WIDGETS PINNED</Text>
+                <Text style={styles.emptySub}>GO TO SETTINGS TO PIN TASK LISTS.</Text>
+              </View>
+            ) : (
+              pinnedWidgets.map((widget, wIdx) => {
+                const tasks = widget.items || [];
+                const pending = tasks.filter((t) => !t.completed);
 
-                  <View style={styles.taskHeaderRow}>
-                    <Text style={styles.taskWidgetTitle}>{widget.title.toUpperCase()}</Text>
-                  </View>
-                  {pending.length === 0 ? (
-                    <View style={styles.emptyList}>
-                      <CheckSquare size={16} color={theme.colors.textSecondary} strokeWidth={3} />
-                      <Text style={styles.emptyListText}>ALL CAUGHT UP</Text>
+                return (
+                  <Animated.View key={widget.id} entering={FadeInDown.duration(400).delay(200 + wIdx * 100)} style={styles.taskListContainer}>
+
+                    <View style={styles.taskHeaderRow}>
+                      <Text style={styles.taskWidgetTitle}>{widget.title.toUpperCase()}</Text>
                     </View>
-                  ) : (
-                    <>
-                      {pending.slice(0, 3).map((task, idx) => (
-                        <TouchableOpacity
-                          key={task.id}
-                          style={[styles.taskRow, idx === 0 && { borderTopWidth: 0 }]}
-                          onPress={() => handleToggleTask(widget.id, task.id)}
-                          activeOpacity={0.7}
-                        >
-                          <View style={styles.taskCheck}>
-                            <Check size={12} color={theme.colors.surface} strokeWidth={4} />
+                    {pending.length === 0 ? (
+                      <View style={styles.emptyList}>
+                        <CheckSquare size={16} color={theme.colors.textSecondary} strokeWidth={3} />
+                        <Text style={styles.emptyListText}>ALL CAUGHT UP</Text>
+                      </View>
+                    ) : (
+                      <>
+                        {pending.slice(0, 3).map((task, idx) => (
+                          <TouchableOpacity
+                            key={task.id}
+                            style={[styles.taskRow, idx === 0 && { borderTopWidth: 0 }]}
+                            onPress={() => handleToggleTask(widget.id, task.id)}
+                            activeOpacity={0.7}
+                          >
+                            <View style={styles.taskCheck}>
+                              <Check size={12} color={theme.colors.surface} strokeWidth={4} />
+                            </View>
+                            <Text style={styles.taskText} numberOfLines={1}>{task.title.toUpperCase()}</Text>
+                          </TouchableOpacity>
+                        ))}
+                        {pending.length > 3 && (
+                          <View style={styles.taskMoreRow}>
+                            <Text style={styles.taskMoreText}>+ {pending.length - 3} MORE</Text>
                           </View>
-                          <Text style={styles.taskText} numberOfLines={1}>{task.title.toUpperCase()}</Text>
-                        </TouchableOpacity>
-                      ))}
-                      {pending.length > 3 && (
-                        <View style={styles.taskMoreRow}>
-                          <Text style={styles.taskMoreText}>+ {pending.length - 3} MORE</Text>
-                        </View>
-                      )}
-                    </>
-                  )}
-                </Animated.View>
-              );
-            })
-          )}
+                        )}
+                      </>
+                    )}
+                  </Animated.View>
+                );
+              })
+            )}
+          </View>
         </View>
 
         <View style={styles.footerSpacer} />
@@ -581,12 +586,15 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   scrollContent: {
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
-    paddingHorizontal: 16,
     paddingBottom: 100,
+  },
+  contentPadding: {
+    paddingHorizontal: 16,
   },
 
   header: {
+    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -594,6 +602,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderColor: theme.colors.textPrimary,
     paddingBottom: 16,
+    backgroundColor: theme.colors.background,
   },
   headerGreeting: {
     fontSize: 28,

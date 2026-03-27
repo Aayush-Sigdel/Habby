@@ -1,5 +1,11 @@
 import { Platform } from "react-native";
-import * as Notifications from "expo-notifications";
+
+let Notifications = null;
+try {
+  Notifications = require("expo-notifications");
+} catch (error) {
+  console.warn("[Notifications] expo-notifications is not available.", error?.message);
+}
 
 const REMINDER_CHANNEL_ID = "habit-reminders";
 
@@ -71,6 +77,7 @@ const to24Hour = (hour, ampm) => {
 };
 
 export const configureNotifications = async () => {
+  if (!Notifications) return;
   try {
     if (!isConfigured) {
       Notifications.setNotificationHandler({
@@ -94,11 +101,12 @@ export const configureNotifications = async () => {
       });
     }
   } catch (error) {
-    console.warn("[Notifications] Failed to configure. Likely in Expo Go.", error.message);
+    console.warn("[Notifications] Failed to configure. Likely in Expo Go.", error?.message);
   }
 };
 
 export const ensureNotificationPermission = async () => {
+  if (!Notifications) return false;
   try {
     await configureNotifications();
 
@@ -113,12 +121,13 @@ export const ensureNotificationPermission = async () => {
       requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
     );
   } catch (error) {
-    console.warn("[Notifications] Permission check failed. Likely in Expo Go.", error.message);
+    console.warn("[Notifications] Permission check failed. Likely in Expo Go.", error?.message);
     return false;
   }
 };
 
 export const cancelScheduledNotifications = async (notificationIds = []) => {
+  if (!Notifications) return;
   try {
     await Promise.all(
       notificationIds.map((id) =>
@@ -126,11 +135,12 @@ export const cancelScheduledNotifications = async (notificationIds = []) => {
       ),
     );
   } catch (error) {
-    console.warn("[Notifications] Cancel failed. Likely in Expo Go.", error.message);
+    console.warn("[Notifications] Cancel failed. Likely in Expo Go.", error?.message);
   }
 };
 
 const buildTrigger = (scheduleEntry, hour, minute) => {
+  if (!Notifications) return null;
   if (scheduleEntry === "Daily") {
     return {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -150,6 +160,7 @@ const buildTrigger = (scheduleEntry, hour, minute) => {
 };
 
 export const scheduleReminderNotifications = async ({ title, body, reminder }) => {
+  if (!Notifications) return { granted: false, notificationIds: [] };
   const canNotify = await ensureNotificationPermission();
   if (!canNotify) {
     return { granted: false, notificationIds: [] };
@@ -165,20 +176,23 @@ export const scheduleReminderNotifications = async ({ title, body, reminder }) =
 
     const notificationIds = [];
     for (const entry of schedule) {
+      const trigger = buildTrigger(entry, hour, minute);
+      if (!trigger) continue;
+      
       const id = await Notifications.scheduleNotificationAsync({
         content: {
           title,
           body,
           sound: "default",
         },
-        trigger: buildTrigger(entry, hour, minute),
+        trigger,
       });
       notificationIds.push(id);
     }
 
     return { granted: true, notificationIds };
   } catch (error) {
-    console.warn("[Notifications] Schedule failed. Likely in Expo Go.", error.message);
+    console.warn("[Notifications] Schedule failed. Likely in Expo Go.", error?.message);
     return { granted: false, notificationIds: [] };
   }
 };

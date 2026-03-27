@@ -5,6 +5,8 @@ import {
   View,
   Pressable,
   Switch,
+  TouchableOpacity,
+  Alert,
 } from "react-native";
 
 import Animated, {
@@ -27,6 +29,9 @@ import {
   Timer,
   Hash,
   CheckSquare,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react-native";
 import { getWeekKey } from "../../contexts/AppContext";
 import theme from "../../constants/theme";
@@ -135,6 +140,13 @@ const HabitCard = ({
   onToggleDay,
   onCountUpdate,
   onReminderChange,
+  drag,
+  isActive,
+  onSwipeableWillOpen,
+  onMoveUp,
+  onMoveDown,
+  canMoveUp,
+  canMoveDown,
 }) => {
   const weekKey = getWeekKey();
   const todayIndex = getTodayIndex();
@@ -252,18 +264,47 @@ const HabitCard = ({
     onEdit(habit);
   };
 
+  const handleDelete = () => {
+    haptics.warning();
+    swipeableRef.current?.close();
+    Alert.alert(
+      "Delete Habit",
+      "Are you sure you want to delete this habit?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => onDelete(habit.id) }
+      ]
+    );
+  };
+
+  const renderLeftActions = () => (
+    <View style={styles.leftSwipeActions}>
+      <View style={styles.moveVerticalBox}>
+        <Pressable 
+          style={styles.moveBtnVertical} 
+          onPress={() => { swipeableRef.current?.close(); onMoveUp?.(); }}
+          disabled={!canMoveUp}
+        >
+          <ArrowUp color={canMoveUp ? theme.colors.surface : "rgba(255,255,255,0.3)"} size={18} strokeWidth={3} />
+        </Pressable>
+        <View style={styles.moveDivider} />
+        <Pressable 
+          style={styles.moveBtnVertical} 
+          onPress={() => { swipeableRef.current?.close(); onMoveDown?.(); }}
+          disabled={!canMoveDown}
+        >
+          <ArrowDown color={canMoveDown ? theme.colors.surface : "rgba(255,255,255,0.3)"} size={18} strokeWidth={3} />
+        </Pressable>
+      </View>
+    </View>
+  );
+
   const renderRightActions = () => (
     <View style={styles.swipeActions}>
       <Pressable style={styles.editBtn} onPress={handleEdit}>
         <Edit2 color={theme.colors.surface} size={18} strokeWidth={3} />
       </Pressable>
-      <Pressable
-        style={styles.deleteBtn}
-        onPress={() => {
-          haptics.warning();
-          onDelete(habit.id);
-        }}
-      >
+      <Pressable style={styles.deleteBtn} onPress={handleDelete}>
         <Trash2 color={theme.colors.surface} size={18} strokeWidth={3} />
       </Pressable>
     </View>
@@ -272,8 +313,11 @@ const HabitCard = ({
   return (
     <Swipeable
       ref={swipeableRef}
+      renderLeftActions={renderLeftActions}
       renderRightActions={renderRightActions}
+      overshootLeft={false}
       overshootRight={false}
+      onSwipeableWillOpen={() => onSwipeableWillOpen?.(swipeableRef.current)}
     >
       <Animated.View style={styles.card}>
         <View style={styles.header}>
@@ -286,6 +330,12 @@ const HabitCard = ({
               <Text style={styles.title} numberOfLines={1}>
                 {habit.title.toUpperCase()}
               </Text>
+
+              {drag && (
+                <TouchableOpacity onLongPress={drag} delayLongPress={50} style={styles.dragHandle}>
+                  <GripVertical color={theme.colors.textSecondary} size={20} strokeWidth={2.5} />
+                </TouchableOpacity>
+              )}
 
               <Pressable onPress={toggleReminder} hitSlop={10} style={styles.reminderToggleBtn}>
                 <Bell
@@ -452,12 +502,23 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    marginBottom: 12,
+    marginBottom: 0,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 4,
   },
-
+  cardActive: {
+    opacity: 0.9,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  dragHandle: {
+    padding: 4,
+    marginLeft: 4,
+  },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -509,6 +570,11 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "900",
     letterSpacing: 0.5,
+  },
+  iconActionBtn: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: theme.colors.surfaceMuted,
   },
   reminderToggleBtn: {
     flexDirection: "row",
@@ -667,19 +733,43 @@ const styles = StyleSheet.create({
     color: theme.colors.surface,
     fontWeight: "900",
   },
-
-  swipeActions: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    marginBottom: 12,
-    marginLeft: 8,
-    borderRadius: 14,
-    overflow: "hidden",
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 4,
-  },
-  editBtn: {
+/* ---- Swipe Actions ---- */
+leftSwipeActions: {
+  marginRight: 8,
+  borderRadius: 14,
+  overflow: "hidden",
+  borderWidth: 2,
+  borderColor: theme.colors.textPrimary,
+  borderBottomWidth: 4,
+  backgroundColor: theme.colors.textPrimary,
+},
+moveVerticalBox: {
+  width: 50,
+  flex: 1,
+  flexDirection: "column",
+},
+moveBtnVertical: {
+  flex: 1,
+  justifyContent: "center",
+  alignItems: "center",
+},
+moveDivider: {
+  height: 2,
+  backgroundColor: "rgba(255,255,255,0.1)",
+  marginHorizontal: 8,
+},
+swipeActions: {
+  flexDirection: "row",
+  alignItems: "stretch",
+  marginBottom: 0,
+  marginLeft: 8,
+  borderRadius: 14,
+  overflow: "hidden",
+  borderWidth: 2,
+  borderColor: theme.colors.textPrimary,
+  borderBottomWidth: 4,
+},
+editBtn: {
     backgroundColor: theme.colors.textPrimary,
     justifyContent: "center",
     alignItems: "center",

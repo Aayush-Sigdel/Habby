@@ -34,7 +34,7 @@ export const theme = {
 
     // Feedback / Status
     success: palette.cyan,
-    warning: "rgba(252, 81, 133, 0.8)", // pink slightly muted
+    warning: "rgba(252, 81, 133)", // pink slightly muted
     danger: palette.pink,
 
     // Borders & Dividers
@@ -63,7 +63,7 @@ export const theme = {
     xl: 20,
     xxl: 24,
   },
-  
+
   borderRadius: {
     sm: 6,
     md: 10,
