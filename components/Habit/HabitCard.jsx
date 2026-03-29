@@ -38,10 +38,6 @@ import theme from "../../constants/theme";
 import HabitTimerLaunch from "./HabitTimerLaunch";
 import HabitCounterBody from "./HabitCounterBody";
 import { haptics } from "../../utils/haptics";
-import {
-  normaliseReminder,
-  remindersEqual,
-} from "../../utils/notifications";
 
 const TYPE_META = {
   check: { Icon: CheckSquare, color: theme.colors.accent, label: "CHECK" },
@@ -152,68 +148,15 @@ const HabitCard = ({
   const todayIndex = getTodayIndex();
   const habitType = habit.habitType || "check";
   const { Icon: TypeIcon, color: typeColor } = TYPE_META[habitType] || TYPE_META.check;
-  const reminderState = normaliseReminder(habit.reminder);
 
   const [checkedDays, setCheckedDays] = useState(habit.checkedDays?.[weekKey] || []);
-  const [reminderEnabled, setReminderEnabled] = useState(reminderState.enabled);
-  const [reminderHour, setReminderHour] = useState(reminderState.hour);
-  const [reminderMinute, setReminderMinute] = useState(reminderState.minute);
-  const [reminderAmPm, setReminderAmPm] = useState(reminderState.ampm);
-  const [reminderSchedule, setReminderSchedule] = useState(reminderState.schedule);
-  const [reminderOpen, setReminderOpen] = useState(false);
-
-  const chevronProgress = useSharedValue(0);
-  const chevronStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${chevronProgress.value * 180}deg` }],
-  }));
 
   const swipeableRef = useRef(null);
   const Icon = HABIT_ICONS[habit.iconName] || Flower2;
-  const lastReminderRef = useRef(reminderState);
 
   useEffect(() => {
     setCheckedDays(habit.checkedDays?.[weekKey] || []);
   }, [habit.checkedDays, weekKey]);
-
-  useEffect(() => {
-    const nextReminder = normaliseReminder(habit.reminder);
-    lastReminderRef.current = nextReminder;
-    setReminderEnabled(nextReminder.enabled);
-    setReminderHour(nextReminder.hour);
-    setReminderMinute(nextReminder.minute);
-    setReminderAmPm(nextReminder.ampm);
-    setReminderSchedule(nextReminder.schedule);
-  }, [habit.reminder]);
-
-  useEffect(() => {
-    const nextReminder = normaliseReminder({
-      enabled: reminderEnabled,
-      hour: reminderHour,
-      minute: reminderMinute,
-      ampm: reminderAmPm,
-      schedule: reminderSchedule,
-    });
-
-    if (remindersEqual(lastReminderRef.current, nextReminder)) return;
-
-    lastReminderRef.current = nextReminder;
-    onReminderChange?.(habit.id, nextReminder);
-  }, [
-    habit.id,
-    onReminderChange,
-    reminderEnabled,
-    reminderHour,
-    reminderMinute,
-    reminderAmPm,
-    reminderSchedule,
-  ]);
-
-  const toggleReminder = () => {
-    const next = !reminderOpen;
-    haptics.soft();
-    setReminderOpen(next);
-    chevronProgress.value = withTiming(next ? 1 : 0, { duration: 150 });
-  };
 
   const toggleDay = (dayIndex) => {
     if (dayIndex !== todayIndex) return;
@@ -244,21 +187,7 @@ const HabitCard = ({
     haptics.soft();
   };
 
-  const toggleSchedule = (option) => {
-    haptics.selection();
-    if (option === "Daily") {
-      setReminderSchedule(["Daily"]);
-      return;
-    }
-    setReminderSchedule((prev) => {
-      const without = prev.filter((s) => s !== "Daily");
-      return without.includes(option)
-        ? without.filter((s) => s !== option) || ["Daily"]
-        : [...without, option];
-    });
-  };
-
-  const handleEdit = () => {
+  const renderRightActions = () => {
     haptics.soft();
     swipeableRef.current?.close();
     onEdit(habit);
@@ -336,21 +265,6 @@ const HabitCard = ({
                   <GripVertical color={theme.colors.textSecondary} size={20} strokeWidth={2.5} />
                 </TouchableOpacity>
               )}
-
-              <Pressable onPress={toggleReminder} hitSlop={10} style={styles.reminderToggleBtn}>
-                <Bell
-                  size={14}
-                  color={reminderOpen || reminderEnabled ? typeColor : theme.colors.textSecondary}
-                  strokeWidth={2.5}
-                />
-                <Animated.View style={chevronStyle}>
-                  <ChevronDown
-                    size={16}
-                    color={reminderOpen || reminderEnabled ? typeColor : theme.colors.textSecondary}
-                    strokeWidth={3}
-                  />
-                </Animated.View>
-              </Pressable>
             </View>
 
             <View style={styles.metaRow}>
@@ -390,105 +304,6 @@ const HabitCard = ({
             ))}
           </View>
         </View>
-
-        {reminderOpen && (
-          <>
-            <View style={styles.reminderRow}>
-              <View style={styles.reminderLeft}>
-                <Bell size={16} color={reminderEnabled ? typeColor : theme.colors.textSecondary} strokeWidth={2.5} />
-                <View>
-                  <Text
-                    style={[
-                      styles.reminderLabel,
-                      reminderEnabled && { color: typeColor },
-                    ]}
-                  >
-                    REMINDER
-                  </Text>
-                </View>
-              </View>
-
-              <Switch
-                value={reminderEnabled}
-                onValueChange={(value) => {
-                  haptics.soft();
-                  setReminderEnabled(value);
-                }}
-                trackColor={{
-                  false: theme.colors.surfaceMuted,
-                  true: typeColor,
-                }}
-                thumbColor={theme.colors.surface}
-                style={styles.switch}
-              />
-            </View>
-
-            {reminderEnabled && (
-              <>
-                <View style={styles.reminderTimeRow}>
-                  <View style={styles.timePill}>
-                    <Pressable
-                      style={styles.timeArrowBtn}
-                      onPress={() => setReminderHour((h) => (h === 1 ? 12 : h - 1))}
-                    >
-                      <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
-                    </Pressable>
-                    <Text style={styles.timeNum}>{String(reminderHour).padStart(2, "0")}</Text>
-                    <Pressable
-                      style={styles.timeArrowBtn}
-                      onPress={() => setReminderHour((h) => (h === 12 ? 1 : h + 1))}
-                    >
-                      <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
-                    </Pressable>
-                    <Text style={styles.timeDot}>:</Text>
-                    <Pressable
-                      style={styles.timeArrowBtn}
-                      onPress={() => setReminderMinute((m) => (m - 5 + 60) % 60)}
-                    >
-                      <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
-                    </Pressable>
-                    <Text style={styles.timeNum}>{String(reminderMinute).padStart(2, "0")}</Text>
-                    <Pressable
-                      style={styles.timeArrowBtn}
-                      onPress={() => setReminderMinute((m) => (m + 5) % 60)}
-                    >
-                      <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
-                    </Pressable>
-                    <Pressable
-                      style={styles.ampm}
-                      onPress={() => setReminderAmPm((v) => (v === "AM" ? "PM" : "AM"))}
-                    >
-                      <Text style={styles.ampmText}>{reminderAmPm}</Text>
-                    </Pressable>
-                  </View>
-                </View>
-
-                <View style={styles.scheduleRow}>
-                  {SCHEDULE_OPTIONS.map((opt) => {
-                    const active = reminderSchedule.includes(opt);
-                    return (
-                      <Pressable
-                        key={opt}
-                        style={[
-                          styles.scheduleChip,
-                          active && {
-                            backgroundColor: typeColor,
-                            borderColor: theme.colors.textPrimary,
-                          },
-                        ]}
-                        onPress={() => toggleSchedule(opt)}
-                      >
-                        <Text style={[styles.scheduleChipText, active && styles.scheduleChipTextActive]}>
-                          {opt.toUpperCase()}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </>
-            )}
-          </>
-        )}
       </Animated.View>
     </Swipeable>
   );

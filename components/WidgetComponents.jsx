@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import {
   StyleSheet,
   Text,
@@ -368,51 +369,34 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
         {/* Time Picker */}
         {reminderEnabled && (
           <View style={styles.timePickerBox}>
-            {/* Hour */}
-            <View style={styles.timeCol}>
-              <Pressable
-                style={styles.timeArrow}
-                onPress={() => setHour((h) => (h % 12) + 1)}
-              >
-                <ChevronUp size={20} color={theme.colors.textPrimary} strokeWidth={3} />
-              </Pressable>
-              <Text style={styles.timeVal}>{String(hour).padStart(2, "0")}</Text>
-              <Pressable
-                style={styles.timeArrow}
-                onPress={() => setHour((h) => (h === 1 ? 12 : h - 1))}
-              >
-                <ChevronDown size={20} color={theme.colors.textPrimary} strokeWidth={3} />
-              </Pressable>
-            </View>
-
-            <Text style={styles.timeSep}>:</Text>
-
-            {/* Minute */}
-            <View style={styles.timeCol}>
-              <Pressable
-                style={styles.timeArrow}
-                onPress={() => setMinute((m) => (m + 5) % 60)}
-              >
-                <ChevronUp size={20} color={theme.colors.textPrimary} strokeWidth={3} />
-              </Pressable>
-              <Text style={styles.timeVal}>
-                {String(minute).padStart(2, "0")}
-              </Text>
-              <Pressable
-                style={styles.timeArrow}
-                onPress={() => setMinute((m) => (m - 5 + 60) % 60)}
-              >
-                <ChevronDown size={20} color={theme.colors.textPrimary} strokeWidth={3} />
-              </Pressable>
-            </View>
-
-            {/* AM / PM */}
-            <Pressable
-              style={styles.ampmBtn}
-              onPress={() => setAmPm((v) => (v === "AM" ? "PM" : "AM"))}
-            >
-              <Text style={styles.ampmText}>{ampm}</Text>
-            </Pressable>
+            <DateTimePicker
+              value={(() => {
+                const d = new Date();
+                let currentHour = hour;
+                if (ampm === "PM" && currentHour < 12) currentHour += 12;
+                if (ampm === "AM" && currentHour === 12) currentHour = 0;
+                d.setHours(currentHour);
+                d.setMinutes(minute);
+                d.setSeconds(0);
+                return d;
+              })()}
+              mode="time"
+              display="spinner"
+              onChange={(event, selectedDate) => {
+                if (selectedDate) {
+                  let newHour = selectedDate.getHours();
+                  let newAmPm = newHour >= 12 ? "PM" : "AM";
+                  newHour = newHour % 12;
+                  if (newHour === 0) newHour = 12;
+                  
+                  setHour(newHour);
+                  setMinute(selectedDate.getMinutes());
+                  setAmPm(newAmPm);
+                }
+              }}
+              style={{ height: 120, width: "100%" }}
+              textColor={theme.colors.textPrimary}
+            />
           </View>
         )}
 

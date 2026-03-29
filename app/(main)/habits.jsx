@@ -63,6 +63,7 @@ import {
   normaliseReminder,
   scheduleReminderNotifications,
 } from "../../utils/notifications";
+import { syncHabitToCalendar } from "../../utils/calendarSync";
 
 const REMINDER_WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
@@ -181,11 +182,6 @@ export default function HabitsScreen() {
   const [newRoutineFocusMin, setNewRoutineFocusMin] = useState(25);
   const [newRoutineBreakMin, setNewRoutineBreakMin] = useState(5);
 
-  const [habitReminderEnabled, setHabitReminderEnabled] = useState(false);
-  const [habitReminderHour, setHabitReminderHour] = useState(9);
-  const [habitReminderMinute, setHabitReminderMinute] = useState(0);
-  const [habitReminderAmPm, setHabitReminderAmPm] = useState("AM");
-  const [habitReminderDays, setHabitReminderDays] = useState(7);
   const [selectedIconName, setSelectedIconName] = useState("flower");
 
   const [modalConfig, setModalConfig] = useState({
@@ -215,11 +211,6 @@ export default function HabitsScreen() {
     setNewRoutineBreakMin(5);
     setCounterTarget(8);
     setCounterUnit("glasses");
-    setHabitReminderEnabled(false);
-    setHabitReminderHour(9);
-    setHabitReminderMinute(0);
-    setHabitReminderAmPm("AM");
-    setHabitReminderDays(7);
     setSelectedIconName("flower");
     setModalConfig({ visible: true, mode: "add", type: "habits", id: null });
   };
@@ -231,12 +222,6 @@ export default function HabitsScreen() {
     setCounterTarget(item.counterTarget || 8);
     setCounterUnit(item.counterUnit || "glasses");
 
-    const rem = normaliseReminder(item.reminder);
-    setHabitReminderEnabled(rem.enabled);
-    setHabitReminderHour(rem.hour);
-    setHabitReminderMinute(rem.minute);
-    setHabitReminderAmPm(rem.ampm);
-    setHabitReminderDays(rem.schedule[0] === "Daily" ? 7 : rem.schedule.length);
     setSelectedIconName(item.iconName || "flower");
     setModalConfig({
       visible: true,
@@ -299,25 +284,9 @@ export default function HabitsScreen() {
       }
 
       const habitId = Date.now().toString();
-      const reminder = habitReminderEnabled
-        ? {
-            enabled: true,
-            hour: habitReminderHour,
-            minute: habitReminderMinute,
-            ampm: habitReminderAmPm,
-            schedule: buildScheduleFromTimesPerWeek(habitReminderDays),
-            notificationIds: [],
-          }
-        : defaultReminder;
 
-      const syncedReminder = await syncReminderForItem({
-        entityKey: `habit:${habitId}`,
-        title,
-        body: "Time for your habit reminder.",
-        reminder,
-      });
-
-      if (!syncedReminder) return;
+      // Sync to calendar instead of internal reminders
+      await syncHabitToCalendar(title);
 
       setHabits((prev) => [
         ...prev,
@@ -337,33 +306,10 @@ export default function HabitsScreen() {
           counterTarget: habitType === "counter" ? counterTarget : undefined,
           counterUnit: habitType === "counter" ? counterUnit : undefined,
           counters: {},
-          reminder: syncedReminder,
+          reminder: defaultReminder,
         },
       ]);
     } else {
-      const currentHabit = habits.find((habit) => habit.id === modalConfig.id);
-
-      const reminder = habitReminderEnabled
-        ? {
-            enabled: true,
-            hour: habitReminderHour,
-            minute: habitReminderMinute,
-            ampm: habitReminderAmPm,
-            schedule: buildScheduleFromTimesPerWeek(habitReminderDays),
-            notificationIds: [],
-          }
-        : defaultReminder;
-
-      const syncedReminder = await syncReminderForItem({
-        entityKey: `habit:${modalConfig.id}`,
-        title,
-        body: "Time for your habit reminder.",
-        reminder: reminder,
-        previousIds: currentHabit?.reminder?.notificationIds || [],
-      });
-
-      if (!syncedReminder) return;
-
       setHabits((prev) =>
         prev.map((h) =>
           h.id === modalConfig.id
@@ -372,7 +318,6 @@ export default function HabitsScreen() {
                 title,
                 habitType,
                 iconName: selectedIconName,
-                reminder: syncedReminder,
               }
             : h,
         ),
@@ -380,26 +325,6 @@ export default function HabitsScreen() {
     }
     setItemTitle("");
     setModalConfig((prev) => ({ ...prev, visible: false }));
-  };
-
-  const handleHabitReminderChange = async (habitId, reminder) => {
-    const currentHabit = habits.find((habit) => habit.id === habitId);
-    if (!currentHabit) return;
-
-    const syncedReminder = await syncReminderForItem({
-      entityKey: `habit:${habitId}`,
-      title: currentHabit.title,
-      body: "Time for your habit reminder.",
-      reminder,
-      previousIds: currentHabit.reminder?.notificationIds || [],
-    });
-    if (!syncedReminder) return;
-
-    setHabits((prev) =>
-      prev.map((habit) =>
-        habit.id === habitId ? { ...habit, reminder: syncedReminder } : habit,
-      ),
-    );
   };
 
   const moveHabitUp = (index) => {
@@ -477,7 +402,6 @@ export default function HabitsScreen() {
                       );
                     }}
                     onCountUpdate={handleCountUpdate}
-                    onReminderChange={handleHabitReminderChange}
                     onSwipeableWillOpen={handleSwipeableWillOpen}
                     onMoveUp={() => moveHabitUp(index)}
                     onMoveDown={() => moveHabitDown(index)}
@@ -502,7 +426,11 @@ export default function HabitsScreen() {
             <Text style={styles.modalTitle}>
               {modalConfig.mode === "add" ? "CREATE HABIT" : "EDIT HABIT"}
             </Text>
-            <View style={styles.modalScroll}>
+            <ScrollView 
+              style={styles.modalScroll}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 16 }}
+            >
               <TextInput
                 style={styles.modalInput}
                 placeholder="E.G. DRINK WATER"
@@ -776,134 +704,7 @@ export default function HabitsScreen() {
                   </View>
                 </View>
               )}
-
-              {/* Reminder Config */}
-              <View style={styles.modalReminderSection}>
-                <View style={styles.modalReminderRow}>
-                  <View style={styles.modalReminderLeft}>
-                    <Bell
-                      color={theme.colors.textPrimary}
-                      size={18}
-                      strokeWidth={3}
-                    />
-                    <Text style={styles.modalReminderLabel}>REMINDER</Text>
-                  </View>
-                  <Switch
-                    value={habitReminderEnabled}
-                    onValueChange={setHabitReminderEnabled}
-                    trackColor={{
-                      false: theme.colors.surfaceMuted,
-                      true: theme.colors.primary,
-                    }}
-                    thumbColor={theme.colors.surface}
-                  />
-                </View>
-
-                {habitReminderEnabled && (
-                  <View style={styles.reminderDetails}>
-                    <View style={styles.modalTimeRow}>
-                      <View style={styles.timeCol}>
-                        <Pressable
-                          onPress={() =>
-                            setHabitReminderHour((h) => (h === 12 ? 1 : h + 1))
-                          }
-                        >
-                          <ChevronUp
-                            color={theme.colors.textPrimary}
-                            size={16}
-                            strokeWidth={3}
-                          />
-                        </Pressable>
-                        <Text style={styles.modalTimeValue}>
-                          {String(habitReminderHour).padStart(2, "0")}
-                        </Text>
-                        <Pressable
-                          onPress={() =>
-                            setHabitReminderHour((h) => (h === 1 ? 12 : h - 1))
-                          }
-                        >
-                          <ChevronDown
-                            color={theme.colors.textPrimary}
-                            size={16}
-                            strokeWidth={3}
-                          />
-                        </Pressable>
-                      </View>
-
-                      <Text style={styles.modalTimeSep}>:</Text>
-
-                      <View style={styles.timeCol}>
-                        <Pressable
-                          onPress={() =>
-                            setHabitReminderMinute((m) => (m + 5) % 60)
-                          }
-                        >
-                          <ChevronUp
-                            color={theme.colors.textPrimary}
-                            size={16}
-                            strokeWidth={3}
-                          />
-                        </Pressable>
-                        <Text style={styles.modalTimeValue}>
-                          {String(habitReminderMinute).padStart(2, "0")}
-                        </Text>
-                        <Pressable
-                          onPress={() =>
-                            setHabitReminderMinute((m) => (m - 5 + 60) % 60)
-                          }
-                        >
-                          <ChevronDown
-                            color={theme.colors.textPrimary}
-                            size={16}
-                            strokeWidth={3}
-                          />
-                        </Pressable>
-                      </View>
-
-                      <Pressable
-                        style={styles.modalAmPmBtn}
-                        onPress={() =>
-                          setHabitReminderAmPm((v) =>
-                            v === "AM" ? "PM" : "AM",
-                          )
-                        }
-                      >
-                        <Text style={styles.modalAmPmText}>
-                          {habitReminderAmPm}
-                        </Text>
-                      </Pressable>
-                    </View>
-
-                    <View style={styles.modalFreqRow}>
-                      <Text style={styles.configLabel}>TIMES / WEEK</Text>
-                      <View style={styles.modalFreqChips}>
-                        {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                          <Pressable
-                            key={n}
-                            style={[
-                              styles.modalFreqChip,
-                              habitReminderDays === n &&
-                                styles.modalFreqChipActive,
-                            ]}
-                            onPress={() => setHabitReminderDays(n)}
-                          >
-                            <Text
-                              style={[
-                                styles.modalFreqChipText,
-                                habitReminderDays === n &&
-                                  styles.modalFreqChipTextActive,
-                              ]}
-                            >
-                              {n}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                    </View>
-                  </View>
-                )}
-              </View>
-            </View>
+            </ScrollView>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -949,6 +750,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderColor: theme.colors.textPrimary,
     backgroundColor: theme.colors.background,
+    marginBottom: 12,
   },
   headerLeft: {
     flex: 1,
@@ -1041,7 +843,7 @@ const styles = StyleSheet.create({
     maxHeight: "88%",
   },
   modalScroll: {
-    flexGrow: 0,
+    flexShrink: 1,
   },
   modalTitle: {
     color: theme.colors.textPrimary,

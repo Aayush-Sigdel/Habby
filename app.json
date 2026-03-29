@@ -40,6 +40,13 @@
     "expo-sqlite",
     "expo-notifications",
     [
+      "expo-calendar",
+      {
+        "calendarPermission": "The app needs to access your calendar to sync your habits.",
+        "remindersPermission": "The app needs to access your reminders to sync your habits."
+      }
+    ],
+    [
       "react-native-android-widget",
       {
         "widgets": [

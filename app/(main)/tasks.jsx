@@ -16,6 +16,7 @@ import {
 } from "react-native";
 
 import Animated, { FadeInDown } from "react-native-reanimated";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import {
@@ -435,96 +436,62 @@ export default function TasksScreen() {
         >
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>NEW TASK</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="WHAT NEEDS DOING?"
-              placeholderTextColor={theme.colors.textSecondary}
-              value={newTaskTitle}
-              onChangeText={setNewTaskTitle}
-              autoFocus
-            />
+            <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="WHAT NEEDS DOING?"
+                placeholderTextColor={theme.colors.textSecondary}
+                value={newTaskTitle}
+                onChangeText={setNewTaskTitle}
+                autoFocus
+              />
 
-            <View style={styles.modalReminderSection}>
-              <View style={styles.modalReminderRow}>
-                <View style={styles.modalReminderLeft}>
-                  <Bell
-                    color={theme.colors.textPrimary}
-                    size={18}
-                    strokeWidth={3}
-                  />
-                  <Text style={styles.modalReminderLabel}>REMINDER</Text>
-                </View>
-                <Switch
-                  value={reminderEnabled}
-                  onValueChange={setReminderEnabled}
-                  trackColor={{
-                    false: theme.colors.surfaceMuted,
-                    true: theme.colors.primary,
-                  }}
-                  thumbColor={theme.colors.surface}
-                />
-              </View>
-
-              {reminderEnabled && (
-                <View style={styles.reminderDetails}>
-                  <View style={styles.modalTimeRow}>
-                    <View style={styles.timeCol}>
-                      <Pressable
-                        onPress={() => setReminderHour((h) => (h + 1) % 24)}
-                      >
-                        <ChevronUp
-                          color={theme.colors.textPrimary}
-                          size={16}
-                          strokeWidth={3}
-                        />
-                      </Pressable>
-                      <Text style={styles.modalTimeValue}>
-                        {String(reminderHour).padStart(2, "0")}
-                      </Text>
-                      <Pressable
-                        onPress={() =>
-                          setReminderHour((h) => (h - 1 + 24) % 24)
-                        }
-                      >
-                        <ChevronDown
-                          color={theme.colors.textPrimary}
-                          size={16}
-                          strokeWidth={3}
-                        />
-                      </Pressable>
-                    </View>
-
-                    <Text style={styles.modalTimeSep}>:</Text>
-
-                    <View style={styles.timeCol}>
-                      <Pressable
-                        onPress={() => setReminderMinute((m) => (m + 5) % 60)}
-                      >
-                        <ChevronUp
-                          color={theme.colors.textPrimary}
-                          size={16}
-                          strokeWidth={3}
-                        />
-                      </Pressable>
-                      <Text style={styles.modalTimeValue}>
-                        {String(reminderMinute).padStart(2, "0")}
-                      </Text>
-                      <Pressable
-                        onPress={() =>
-                          setReminderMinute((m) => (m - 5 + 60) % 60)
-                        }
-                      >
-                        <ChevronDown
-                          color={theme.colors.textPrimary}
-                          size={16}
-                          strokeWidth={3}
-                        />
-                      </Pressable>
-                    </View>
+              <View style={styles.modalReminderSection}>
+                <View style={styles.modalReminderRow}>
+                  <View style={styles.modalReminderLeft}>
+                    <Bell
+                      color={theme.colors.textPrimary}
+                      size={18}
+                      strokeWidth={3}
+                    />
+                    <Text style={styles.modalReminderLabel}>REMINDER</Text>
                   </View>
+                  <Switch
+                    value={reminderEnabled}
+                    onValueChange={setReminderEnabled}
+                    trackColor={{
+                      false: theme.colors.surfaceMuted,
+                      true: theme.colors.primary,
+                    }}
+                    thumbColor={theme.colors.surface}
+                  />
                 </View>
-              )}
-            </View>
+
+                {reminderEnabled && (
+                  <View style={styles.reminderDetails}>
+                    <DateTimePicker
+                      value={(() => {
+                        const d = new Date();
+                        d.setHours(reminderHour);
+                        d.setMinutes(reminderMinute);
+                        d.setSeconds(0);
+                        return d;
+                      })()}
+                      mode="time"
+                      display="spinner"
+                      onChange={(event, selectedDate) => {
+                        if (selectedDate) {
+                          setReminderHour(selectedDate.getHours());
+                          setReminderMinute(selectedDate.getMinutes());
+                        }
+                      }}
+                      style={{ height: 120 }}
+                      textColor={theme.colors.textPrimary}
+                    />
+                  </View>
+                )}
+              </View>
+            </ScrollView>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -555,82 +522,84 @@ export default function TasksScreen() {
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>NEW WIDGET</Text>
 
-            <TextInput
-              style={styles.modalInput}
-              placeholder="WIDGET TITLE"
-              placeholderTextColor={theme.colors.textSecondary}
-              value={newWidgetTitle}
-              onChangeText={setNewWidgetTitle}
-              autoFocus
-            />
+            <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="WIDGET TITLE"
+                placeholderTextColor={theme.colors.textSecondary}
+                value={newWidgetTitle}
+                onChangeText={setNewWidgetTitle}
+                autoFocus
+              />
 
-            <Text style={styles.configLabel}>ICON</Text>
-            <View style={styles.iconPickerRow}>
-              {WIDGET_ICONS.map(({ name, Icon }) => {
-                const active = newWidgetIconName === name;
-                return (
-                  <Pressable
-                    key={name}
-                    style={[styles.iconChip, active && styles.iconChipActive]}
-                    onPress={() => setNewWidgetIconName(name)}
-                  >
-                    <Icon
-                      size={20}
-                      color={
-                        active ? theme.colors.surface : theme.colors.textPrimary
-                      }
-                      strokeWidth={3}
-                    />
-                  </Pressable>
-                );
-              })}
-            </View>
+              <Text style={styles.configLabel}>ICON</Text>
+              <View style={styles.iconPickerRow}>
+                {WIDGET_ICONS.map(({ name, Icon }) => {
+                  const active = newWidgetIconName === name;
+                  return (
+                    <Pressable
+                      key={name}
+                      style={[styles.iconChip, active && styles.iconChipActive]}
+                      onPress={() => setNewWidgetIconName(name)}
+                    >
+                      <Icon
+                        size={20}
+                        color={
+                          active ? theme.colors.surface : theme.colors.textPrimary
+                        }
+                        strokeWidth={3}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-            <Text style={styles.configLabel}>TYPE</Text>
-            <View style={styles.typeRow}>
-              <Pressable
-                style={[
-                  styles.typeChip,
-                  newWidgetType === "list" && {
-                    backgroundColor: theme.colors.textPrimary,
-                    borderColor: theme.colors.textPrimary,
-                  },
-                ]}
-                onPress={() => setNewWidgetType("list")}
-              >
-                <Text
+              <Text style={styles.configLabel}>TYPE</Text>
+              <View style={styles.typeRow}>
+                <Pressable
                   style={[
-                    styles.typeChipText,
+                    styles.typeChip,
                     newWidgetType === "list" && {
-                      color: theme.colors.surface,
+                      backgroundColor: theme.colors.textPrimary,
+                      borderColor: theme.colors.textPrimary,
                     },
                   ]}
+                  onPress={() => setNewWidgetType("list")}
                 >
-                  LIST
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[
-                  styles.typeChip,
-                  newWidgetType === "note" && {
-                    backgroundColor: theme.colors.textPrimary,
-                    borderColor: theme.colors.textPrimary,
-                  },
-                ]}
-                onPress={() => setNewWidgetType("note")}
-              >
-                <Text
+                  <Text
+                    style={[
+                      styles.typeChipText,
+                      newWidgetType === "list" && {
+                        color: theme.colors.surface,
+                      },
+                    ]}
+                  >
+                    LIST
+                  </Text>
+                </Pressable>
+                <Pressable
                   style={[
-                    styles.typeChipText,
+                    styles.typeChip,
                     newWidgetType === "note" && {
-                      color: theme.colors.surface,
+                      backgroundColor: theme.colors.textPrimary,
+                      borderColor: theme.colors.textPrimary,
                     },
                   ]}
+                  onPress={() => setNewWidgetType("note")}
                 >
-                  NOTE
-                </Text>
-              </Pressable>
-            </View>
+                  <Text
+                    style={[
+                      styles.typeChipText,
+                      newWidgetType === "note" && {
+                        color: theme.colors.surface,
+                      },
+                    ]}
+                  >
+                    NOTE
+                  </Text>
+                </Pressable>
+              </View>
+            </ScrollView>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -657,43 +626,45 @@ export default function TasksScreen() {
         >
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>EDIT WIDGET</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="WIDGET TITLE"
-              placeholderTextColor={theme.colors.textSecondary}
-              value={editWidgetConfig?.title ?? ""}
-              onChangeText={(v) =>
-                setEditWidgetConfig((prev) => ({ ...prev, title: v }))
-              }
-              autoFocus
-            />
+            <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="WIDGET TITLE"
+                placeholderTextColor={theme.colors.textSecondary}
+                value={editWidgetConfig?.title ?? ""}
+                onChangeText={(v) =>
+                  setEditWidgetConfig((prev) => ({ ...prev, title: v }))
+                }
+                autoFocus
+              />
 
-            <Text style={styles.configLabel}>ICON</Text>
-            <View style={styles.iconPickerRow}>
-              {WIDGET_ICONS.map(({ name, Icon }) => {
-                const active = (editWidgetConfig?.iconName ?? "list") === name;
-                return (
-                  <Pressable
-                    key={name}
-                    style={[styles.iconChip, active && styles.iconChipActive]}
-                    onPress={() =>
-                      setEditWidgetConfig((prev) => ({
-                        ...prev,
-                        iconName: name,
-                      }))
-                    }
-                  >
-                    <Icon
-                      size={20}
-                      color={
-                        active ? theme.colors.surface : theme.colors.textPrimary
+              <Text style={styles.configLabel}>ICON</Text>
+              <View style={styles.iconPickerRow}>
+                {WIDGET_ICONS.map(({ name, Icon }) => {
+                  const active = (editWidgetConfig?.iconName ?? "list") === name;
+                  return (
+                    <Pressable
+                      key={name}
+                      style={[styles.iconChip, active && styles.iconChipActive]}
+                      onPress={() =>
+                        setEditWidgetConfig((prev) => ({
+                          ...prev,
+                          iconName: name,
+                        }))
                       }
-                      strokeWidth={3}
-                    />
-                  </Pressable>
-                );
-              })}
-            </View>
+                    >
+                      <Icon
+                        size={20}
+                        color={
+                          active ? theme.colors.surface : theme.colors.textPrimary
+                        }
+                        strokeWidth={3}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </ScrollView>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -743,6 +714,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderColor: theme.colors.textPrimary,
     backgroundColor: theme.colors.background,
+    marginBottom: 12,
   },
   headerLeft: {
     flex: 1,

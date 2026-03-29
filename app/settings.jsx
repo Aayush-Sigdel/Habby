@@ -533,7 +533,7 @@ export default function SettingsPage() {
         {/* ── SUPPORT & ABOUT ── */}
         <Text style={styles.sectionTitle}>SUPPORT</Text>
         <View style={styles.card}>
-          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6}>
+          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6} onPress={() => router.push("/help")}>
             <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
               <Headset size={20} color={theme.colors.textPrimary} strokeWidth={3} />
             </View>
@@ -544,7 +544,7 @@ export default function SettingsPage() {
             <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
           </TouchableOpacity>
           <Divider />
-          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6}>
+          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6} onPress={() => router.push("/contact")}>
             <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
               <Mail size={20} color={theme.colors.textPrimary} strokeWidth={3} />
             </View>
@@ -555,13 +555,24 @@ export default function SettingsPage() {
             <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
           </TouchableOpacity>
           <Divider />
-          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6}>
+          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6} onPress={() => router.push("/terms")}>
             <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
               <FileText size={20} color={theme.colors.textPrimary} strokeWidth={3} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>TERMS & PRIVACY</Text>
-              <Text style={styles.settingSubtitle}>LEGAL INFORMATION</Text>
+              <Text style={styles.settingLabel}>TERMS OF SERVICE</Text>
+              <Text style={styles.settingSubtitle}>USAGE GUIDELINES</Text>
+            </View>
+            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+          </TouchableOpacity>
+          <Divider />
+          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6} onPress={() => router.push("/privacy")}>
+            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
+              <FileText size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>PRIVACY POLICY</Text>
+              <Text style={styles.settingSubtitle}>DATA HANDLING</Text>
             </View>
             <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
           </TouchableOpacity>
@@ -590,44 +601,46 @@ export default function SettingsPage() {
               {modalConfig.mode === "add" ? "CREATE ROUTINE" : "EDIT ROUTINE"}
             </Text>
 
-            <TextInput
-              style={styles.modalInput}
-              placeholder="ROUTINE NAME"
-              placeholderTextColor={theme.colors.textSecondary}
-              value={taskForm.name}
-              onChangeText={(text) => setTaskForm({ ...taskForm, name: text })}
-              autoFocus={modalConfig.mode === "add"}
-            />
+            <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="ROUTINE NAME"
+                placeholderTextColor={theme.colors.textSecondary}
+                value={taskForm.name}
+                onChangeText={(text) => setTaskForm({ ...taskForm, name: text })}
+                autoFocus={modalConfig.mode === "add"}
+              />
 
-            <View style={styles.modalTimeAdjusters}>
-              <TimeAdjuster
-                title="FOCUS DURATION"
-                value={taskForm.focus}
-                onMinus={() =>
-                  setTaskForm((prev) => ({
-                    ...prev,
-                    focus: Math.max(1, prev.focus - 1),
-                  }))
-                }
-                onPlus={() =>
-                  setTaskForm((prev) => ({ ...prev, focus: prev.focus + 1 }))
-                }
-              />
-              <View style={styles.subDivider} />
-              <TimeAdjuster
-                title="BREAK DURATION"
-                value={taskForm.break}
-                onMinus={() =>
-                  setTaskForm((prev) => ({
-                    ...prev,
-                    break: Math.max(1, prev.break - 1),
-                  }))
-                }
-                onPlus={() =>
-                  setTaskForm((prev) => ({ ...prev, break: prev.break + 1 }))
-                }
-              />
-            </View>
+              <View style={styles.modalTimeAdjusters}>
+                <TimeAdjuster
+                  title="FOCUS DURATION"
+                  value={taskForm.focus}
+                  onMinus={() =>
+                    setTaskForm((prev) => ({
+                      ...prev,
+                      focus: Math.max(1, prev.focus - 1),
+                    }))
+                  }
+                  onPlus={() =>
+                    setTaskForm((prev) => ({ ...prev, focus: prev.focus + 1 }))
+                  }
+                />
+                <View style={styles.subDivider} />
+                <TimeAdjuster
+                  title="BREAK DURATION"
+                  value={taskForm.break}
+                  onMinus={() =>
+                    setTaskForm((prev) => ({
+                      ...prev,
+                      break: Math.max(1, prev.break - 1),
+                    }))
+                  }
+                  onPlus={() =>
+                    setTaskForm((prev) => ({ ...prev, break: prev.break + 1 }))
+                  }
+                />
+              </View>
+            </ScrollView>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
