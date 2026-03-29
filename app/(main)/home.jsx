@@ -21,6 +21,7 @@ import Animated, {
   Extrapolation
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
+import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import {
   Check,
   ChevronRight,
@@ -170,7 +171,7 @@ const ProgressRing = ({ progress, total, current }) => {
   );
 };
 
-const HabitCardBrutalist = ({ habit, onAction, today, index }) => {
+const HabitCardBrutalist = React.memo(({ habit, onAction, today, index }) => {
   const habitType = habit.habitType || "check";
   const accentColor = habit.color || theme.colors.primary;
   const Icon = HABIT_ICONS[habit.iconName] || Flower2;
@@ -258,7 +259,7 @@ const HabitCardBrutalist = ({ habit, onAction, today, index }) => {
       )}
     </Animated.View>
   );
-};
+});
 
 export default function HomeScreen() {
   const { habits, setHabits, widgets, setWidgets, homePreferences, activeTimer } = useAppContext();
@@ -398,15 +399,10 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
-      <ScrollView 
-        showsVerticalScrollIndicator={false} 
-        contentContainerStyle={styles.scrollContent}
-        stickyHeaderIndices={[0]}
-      >
-
+      <ScreenWrapper>
         {/* Header */}
         <View style={styles.header}>
-          <View>
+          <View style={styles.headerLeft}>
             <Text style={styles.headerGreeting}>TODAY</Text>
             <View style={styles.headerDateBox}>
               <Text style={styles.headerDateText}>
@@ -419,9 +415,13 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Padding container for content since header is now sticky */}
-        <View style={styles.contentPadding}>
-          {/* Progress Master Card */}
+        <ScrollView 
+          showsVerticalScrollIndicator={false} 
+          contentContainerStyle={styles.scrollContent}
+        >
+          {/* Padding container for content since header is now fixed */}
+          <View style={styles.contentPadding}>
+            {/* Progress Master Card */}
           <Animated.View entering={FadeInDown.duration(400)} style={styles.progressCard}>
             <View style={styles.progressTopRow}>
               <View style={styles.progressIconBox}>
@@ -576,6 +576,7 @@ export default function HomeScreen() {
 
         <View style={styles.footerSpacer} />
       </ScrollView>
+      </ScreenWrapper>
     </View>
   );
 }
@@ -593,16 +594,19 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 16 : 48,
-    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 20,
+    width: "100%",
+    paddingHorizontal: 16,
+    paddingBottom: 16,
     borderBottomWidth: 3,
     borderColor: theme.colors.textPrimary,
-    paddingBottom: 16,
     backgroundColor: theme.colors.background,
+  },
+  headerLeft: {
+    flex: 1,
+    justifyContent: 'center',
   },
   headerGreeting: {
     fontSize: 28,

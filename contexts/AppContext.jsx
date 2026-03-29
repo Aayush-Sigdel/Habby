@@ -353,20 +353,27 @@ export const AppProvider = ({ children }) => {
   const [activeTimer, setActiveTimer]            = useState(null);
 
   // ── Auto-persist on state changes ──────────────────────────────────────────
-  // `mounted` stays false during the entire first effect cycle, so we never
-  // write the initial (just-loaded-from-DB) values back. The final useEffect
-  // with [] deps flips it to true after mount.
   const mounted = useRef(false);
   const latestWidgetSnapshot = useRef(null);
+  const habitsTimeoutRef = useRef(null);
+  const widgetsTimeoutRef = useRef(null);
 
   useEffect(() => {
     if (!mounted.current) return;
-    setItem("habits", serialiseHabits(habits));
+    
+    if (habitsTimeoutRef.current) clearTimeout(habitsTimeoutRef.current);
+    habitsTimeoutRef.current = setTimeout(() => {
+      setItem("habits", serialiseHabits(habits));
+    }, 1000);
   }, [habits]);
 
   useEffect(() => {
     if (!mounted.current) return;
-    setItem("widgets", widgets);
+
+    if (widgetsTimeoutRef.current) clearTimeout(widgetsTimeoutRef.current);
+    widgetsTimeoutRef.current = setTimeout(() => {
+      setItem("widgets", widgets);
+    }, 1000);
   }, [widgets]);
 
   useEffect(() => {
@@ -400,7 +407,12 @@ export const AppProvider = ({ children }) => {
     persistHomeWidgetSnapshot(snapshot);
 
     if (!mounted.current) return;
-    void syncHomeWidgets(snapshot);
+    
+    const syncTimeout = setTimeout(() => {
+      void syncHomeWidgets(snapshot);
+    }, 500);
+    
+    return () => clearTimeout(syncTimeout);
   }, [habits, widgets, homePreferences]);
 
   // Flip AFTER all persist effects have run (declared last on purpose)

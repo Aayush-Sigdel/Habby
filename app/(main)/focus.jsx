@@ -8,7 +8,15 @@ import {
   useWindowDimensions,
   StatusBar,
 } from "react-native";
-import { Menu, Minus, Pause, Play, Plus, XSquare, Timer } from "lucide-react-native";
+import {
+  Menu,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  XSquare,
+  Timer,
+} from "lucide-react-native";
 import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
@@ -31,7 +39,7 @@ import { useAppContext } from "../../contexts/AppContext";
 import theme from "../../constants/theme";
 
 // ── Layout Constants ────────────────────────────────────────────────────────
-const ITEM_HEIGHT = 56;
+const ITEM_HEIGHT = 80;
 const VISIBLE_ITEMS = 3;
 const LIST_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS;
 const HALF_LIST = ITEM_HEIGHT;
@@ -63,9 +71,22 @@ const normaliseTask = (task) => {
 };
 
 // ── Tactile Button (Brutalist 3D Press) ─────────────────────────────────────
-const TactileButton = ({ onPress, disabled, wrapperStyle, innerStyle, children, shadowColor = theme.colors.textPrimary }) => {
+const TactileButton = ({
+  onPress,
+  disabled,
+  wrapperStyle,
+  innerStyle,
+  children,
+  shadowColor = theme.colors.textPrimary,
+}) => {
   return (
-    <View style={[styles.tactileWrapper, wrapperStyle, { backgroundColor: shadowColor }]}>
+    <View
+      style={[
+        styles.tactileWrapper,
+        wrapperStyle,
+        { backgroundColor: shadowColor },
+      ]}
+    >
       <Pressable
         disabled={disabled}
         onPress={onPress}
@@ -73,7 +94,7 @@ const TactileButton = ({ onPress, disabled, wrapperStyle, innerStyle, children, 
           styles.tactileInner,
           innerStyle,
           pressed && !disabled && styles.tactilePressed,
-          disabled && styles.tactileDisabled
+          disabled && styles.tactileDisabled,
         ]}
       >
         {children}
@@ -83,7 +104,12 @@ const TactileButton = ({ onPress, disabled, wrapperStyle, innerStyle, children, 
 };
 
 // ── Segmented Progress Bar (LCD Style) ──────────────────────────────────────
-const AnimatedSegment = ({ index, total, filledColor, animatedFilledCount }) => {
+const AnimatedSegment = ({
+  index,
+  total,
+  filledColor,
+  animatedFilledCount,
+}) => {
   const animStyle = useAnimatedStyle(() => {
     const opacity = interpolate(
       animatedFilledCount.value,
@@ -96,9 +122,14 @@ const AnimatedSegment = ({ index, total, filledColor, animatedFilledCount }) => 
       opacity: opacity > 0.05 ? opacity : 0,
     };
   });
-  
+
   return (
-    <View style={[styles.segmentBlock, index === total - 1 && { borderRightWidth: 0 }]}>
+    <View
+      style={[
+        styles.segmentBlock,
+        index === total - 1 && { borderRightWidth: 0 },
+      ]}
+    >
       <Animated.View style={[styles.segmentFill, animStyle]} />
     </View>
   );
@@ -113,36 +144,63 @@ const AnimatedTaskItem = ({ item, index, scrollY, onPress, textColor }) => {
   ];
 
   const animatedTextStyle = useAnimatedStyle(() => {
+    const isCenter =
+      Math.abs(scrollY.value - index * ITEM_HEIGHT) < ITEM_HEIGHT / 2;
+
+    return {
+      color: isCenter ? theme.colors.textPrimary : textColor,
+    };
+  });
+
+  const animatedRowStyle = useAnimatedStyle(() => {
     const scale = interpolate(
       scrollY.value,
       inputRange,
-      [0.6, 1.15, 0.6],
+      [0.7, 1.1, 0.7],
       Extrapolation.CLAMP,
     );
     const opacity = interpolate(
       scrollY.value,
       inputRange,
-      [0.2, 1, 0.2],
+      [0.3, 1, 0.3],
       Extrapolation.CLAMP,
     );
-    const isCenter =
-      Math.abs(scrollY.value - index * ITEM_HEIGHT) < ITEM_HEIGHT / 2;
+    const rotateX = interpolate(
+      scrollY.value,
+      inputRange,
+      [45, 0, -45],
+      Extrapolation.CLAMP,
+    );
+    const translateY = interpolate(
+      scrollY.value,
+      inputRange,
+      [-8, 0, 8],
+      Extrapolation.CLAMP,
+    );
 
     return {
-      transform: [{ scale }],
+      transform: [
+        { perspective: 400 },
+        { scale },
+        { rotateX: `${rotateX}deg` },
+        { translateY },
+      ],
       opacity,
-      color: isCenter ? theme.colors.textPrimary : textColor,
     };
   });
 
   return (
     <Pressable style={styles.taskRow} onPress={() => onPress(index)}>
-      <Animated.Text
-        style={[styles.taskText, animatedTextStyle]}
-        numberOfLines={1}
-      >
-        {item.name.toUpperCase()}
-      </Animated.Text>
+      <Animated.View style={[styles.taskRowContent, animatedRowStyle]}>
+        <View style={[styles.scrollerLine, { backgroundColor: textColor }]} />
+        <Animated.Text
+          style={[styles.taskText, animatedTextStyle]}
+          numberOfLines={1}
+        >
+          {item.name.toUpperCase()}
+        </Animated.Text>
+        <View style={[styles.scrollerLine, { backgroundColor: textColor }]} />
+      </Animated.View>
     </Pressable>
   );
 };
@@ -150,7 +208,8 @@ const AnimatedTaskItem = ({ item, index, scrollY, onPress, textColor }) => {
 const FocusTimerLayout = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { habitId, targetMinutes, habitTitle, routineName } = useLocalSearchParams();
+  const { habitId, targetMinutes, habitTitle, routineName } =
+    useLocalSearchParams();
   const habitIdRef = useRef(habitId || null);
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
@@ -165,7 +224,7 @@ const FocusTimerLayout = () => {
     updateTimerRunning,
     clearTimer,
     markHabitDayDone,
-    activeTimer
+    activeTimer,
   } = useAppContext();
 
   const hasBackground = !!selectedBackground?.source;
@@ -186,7 +245,8 @@ const FocusTimerLayout = () => {
   );
 
   const defaultIndex = Math.floor((LOOP_COUNT * safeFocusTasks.length) / 2);
-  const initialTask = infiniteTasks[defaultIndex] ?? safeFocusTasks[0] ?? FALLBACK_TASK;
+  const initialTask =
+    infiniteTasks[defaultIndex] ?? safeFocusTasks[0] ?? FALLBACK_TASK;
 
   const [currentIndex, setCurrentIndex] = useState(defaultIndex);
   const [activeTask, setActiveTask] = useState(initialTask);
@@ -200,11 +260,21 @@ const FocusTimerLayout = () => {
   const activeTaskRef = useRef(activeTask);
   const focusPrefsRef = useRef(focusPreferences);
 
-  useEffect(() => { isBreakRef.current = isBreak; }, [isBreak]);
-  useEffect(() => { activeTaskRef.current = activeTask; }, [activeTask]);
-  useEffect(() => { focusPrefsRef.current = focusPreferences; }, [focusPreferences]);
-  useEffect(() => { habitIdRef.current = habitId || null; }, [habitId]);
-  useEffect(() => { timerRef.current = timer; }, [timer]);
+  useEffect(() => {
+    isBreakRef.current = isBreak;
+  }, [isBreak]);
+  useEffect(() => {
+    activeTaskRef.current = activeTask;
+  }, [activeTask]);
+  useEffect(() => {
+    focusPrefsRef.current = focusPreferences;
+  }, [focusPreferences]);
+  useEffect(() => {
+    habitIdRef.current = habitId || null;
+  }, [habitId]);
+  useEffect(() => {
+    timerRef.current = timer;
+  }, [timer]);
 
   // Handle Params & Routines
   useEffect(() => {
@@ -220,8 +290,11 @@ const FocusTimerLayout = () => {
     }
 
     const task = infiniteTasks[idx] ?? safeFocusTasks[0] ?? FALLBACK_TASK;
-    const parsedTargetMinutes = targetMinutes ? parseInt(targetMinutes, 10) : Number.NaN;
-    const targetSeconds = Number.isFinite(parsedTargetMinutes) && parsedTargetMinutes > 0
+    const parsedTargetMinutes = targetMinutes
+      ? parseInt(targetMinutes, 10)
+      : Number.NaN;
+    const targetSeconds =
+      Number.isFinite(parsedTargetMinutes) && parsedTargetMinutes > 0
         ? parsedTargetMinutes * 60
         : task.focus * 60;
 
@@ -243,7 +316,9 @@ const FocusTimerLayout = () => {
   useEffect(() => {
     ScreenOrientation.unlockAsync();
     return () => {
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+      ScreenOrientation.lockAsync(
+        ScreenOrientation.OrientationLock.PORTRAIT_UP,
+      );
     };
   }, []);
 
@@ -259,7 +334,7 @@ const FocusTimerLayout = () => {
       beepPlayerRef.current.play();
     } catch {}
   };
-  
+
   const flatListRef = useRef(null);
   const scrollY = useSharedValue(defaultIndex * ITEM_HEIGHT);
 
@@ -277,8 +352,12 @@ const FocusTimerLayout = () => {
 
           if (!inBreak) {
             if (prefs.soundEnabled) playBeep();
-            if (prefs.vibrationEnabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            if (habitIdRef.current) runOnJS(markHabitDayDone)(habitIdRef.current);
+            if (prefs.vibrationEnabled)
+              Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success,
+              );
+            if (habitIdRef.current)
+              runOnJS(markHabitDayDone)(habitIdRef.current);
             clearTimer();
             isBreakRef.current = true;
             setIsBreak(true);
@@ -360,14 +439,24 @@ const FocusTimerLayout = () => {
 
     if (activeTask.name !== "Custom") {
       const totalTasks = safeFocusTasks.length;
-      const customIndexInBase = safeFocusTasks.findIndex((t) => t.name === "Custom");
+      const customIndexInBase = safeFocusTasks.findIndex(
+        (t) => t.name === "Custom",
+      );
       if (customIndexInBase !== -1) {
-        const currentLoopStart = Math.floor(currentIndex / totalTasks) * totalTasks;
+        const currentLoopStart =
+          Math.floor(currentIndex / totalTasks) * totalTasks;
         const targetIndex = currentLoopStart + customIndexInBase;
-        flatListRef.current?.scrollToIndex({ index: targetIndex, animated: true });
+        flatListRef.current?.scrollToIndex({
+          index: targetIndex,
+          animated: true,
+        });
         setCurrentIndex(targetIndex);
 
-        const updatedCustomTask = { ...FALLBACK_TASK, id: "focus-custom", focus: nextFocusMinutes };
+        const updatedCustomTask = {
+          ...FALLBACK_TASK,
+          id: "focus-custom",
+          focus: nextFocusMinutes,
+        };
         setActiveTask(updatedCustomTask);
         activeTaskRef.current = updatedCustomTask;
       }
@@ -388,7 +477,9 @@ const FocusTimerLayout = () => {
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollY.value = event.contentOffset.y;
-      const currentCenteredIndex = Math.round(event.contentOffset.y / ITEM_HEIGHT);
+      const currentCenteredIndex = Math.round(
+        event.contentOffset.y / ITEM_HEIGHT,
+      );
       if (currentCenteredIndex !== activeScrollIndex.value) {
         activeScrollIndex.value = currentCenteredIndex;
         runOnJS(triggerHapticTick)();
@@ -423,45 +514,60 @@ const FocusTimerLayout = () => {
 
   useEffect(() => {
     if (isRunning) {
-      animatedFilledCount.value = withTiming(floatFilledCount, { duration: 1000 });
+      animatedFilledCount.value = withTiming(floatFilledCount, {
+        duration: 1000,
+      });
     } else {
       animatedFilledCount.value = floatFilledCount;
     }
   }, [floatFilledCount, isRunning]);
 
   useEffect(() => {
-    const newTotalTime = isBreak ? activeTask.break * 60 : activeTask.focus * 60;
+    const newTotalTime = isBreak
+      ? activeTask.break * 60
+      : activeTask.focus * 60;
     const newPercentage = newTotalTime > 0 ? timer / newTotalTime : 0;
     animatedFilledCount.value = newPercentage * totalDots;
   }, [activeTask, isBreak, sessionResetKey]);
 
-
-  const activeTimerPill = activeTimer && !isRunning ? (
-    <Animated.View entering={FadeInDown.duration(300)} style={styles.activeTimerBar}>
-      <View style={styles.activeTimerLeft}>
-        <Timer size={18} color={theme.colors.textPrimary} strokeWidth={3} />
-        <Text style={styles.activeTimerText}>BACKGROUND FOCUS</Text>
-      </View>
-      <Text style={styles.activeTimerClock}>
-        {`${Math.floor(activeTimer.remainingSeconds / 60)}:${String(activeTimer.remainingSeconds % 60).padStart(2, "0")}`}
-      </Text>
-    </Animated.View>
-  ) : null;
+  const activeTimerPill =
+    activeTimer && !isRunning ? (
+      <Animated.View
+        entering={FadeInDown.duration(300)}
+        style={styles.activeTimerBar}
+      >
+        <View style={styles.activeTimerLeft}>
+          <Timer size={18} color={theme.colors.textPrimary} strokeWidth={3} />
+          <Text style={styles.activeTimerText}>BACKGROUND FOCUS</Text>
+        </View>
+        <Text style={styles.activeTimerClock}>
+          {`${Math.floor(activeTimer.remainingSeconds / 60)}:${String(activeTimer.remainingSeconds % 60).padStart(2, "0")}`}
+        </Text>
+      </Animated.View>
+    ) : null;
 
   // UI Components
   const headerIcons = (
     <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) }]}>
-      <Pressable style={styles.brutalistIconButton} onPress={() => router.push("/(focus)/background")}>
+      <Pressable
+        style={styles.brutalistIconButton}
+        onPress={() => router.push("/(focus)/background")}
+      >
         <SelectionBackgroundIcon color={iconColor} size={20} weight="bold" />
       </Pressable>
-      <Pressable style={styles.brutalistIconButton} onPress={() => router.push("/settings")}>
+      <Pressable
+        style={styles.brutalistIconButton}
+        onPress={() => router.push("/settings")}
+      >
         <Menu color={iconColor} size={20} strokeWidth={3} />
       </Pressable>
     </View>
   );
 
   const progressBlocks = (
-    <View style={[styles.lcdBarContainer, isLandscape && styles.lsLcdBarContainer]}>
+    <View
+      style={[styles.lcdBarContainer, isLandscape && styles.lsLcdBarContainer]}
+    >
       {Array.from({ length: totalDots }).map((_, i) => (
         <AnimatedSegment
           key={i}
@@ -501,20 +607,38 @@ const FocusTimerLayout = () => {
         decelerationRate="fast"
         onMomentumScrollEnd={onMomentumScrollEnd}
         initialScrollIndex={defaultIndex}
-        getItemLayout={(data, index) => ({ length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index })}
-        contentContainerStyle={{ paddingTop: HALF_LIST, paddingBottom: HALF_LIST }}
+        getItemLayout={(data, index) => ({
+          length: ITEM_HEIGHT,
+          offset: ITEM_HEIGHT * index,
+          index,
+        })}
+        contentContainerStyle={{
+          paddingTop: HALF_LIST,
+          paddingBottom: HALF_LIST,
+        }}
         renderItem={({ item, index }) => (
-          <AnimatedTaskItem item={item} index={index} scrollY={scrollY} onPress={onTaskPress} textColor={textColor} />
+          <AnimatedTaskItem
+            item={item}
+            index={index}
+            scrollY={scrollY}
+            onPress={onTaskPress}
+            textColor={textColor}
+          />
         )}
       />
     </View>
   );
 
   const screenContent = (
-    <View style={[styles.mainWrapper, { backgroundColor: hasBackground ? "transparent" : baseBg }]}>
+    <View
+      style={[
+        styles.mainWrapper,
+        { backgroundColor: hasBackground ? "transparent" : baseBg },
+      ]}
+    >
       <StatusBar barStyle="dark-content" />
       {headerIcons}
-      
+
       {activeTimerPill}
 
       <View style={styles.content}>
@@ -539,21 +663,29 @@ const FocusTimerLayout = () => {
 
         <View style={styles.timerMainContainer}>
           <View style={styles.timerRow}>
-            <TactileButton 
-              onPress={isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)}
+            <TactileButton
+              onPress={
+                isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)
+              }
               disabled={isRunning || isBreak}
               wrapperStyle={styles.adjustBtnWrapper}
               innerStyle={styles.adjustBtnInner}
             >
               <Minus color={iconColor} size={28} strokeWidth={4} />
             </TactileButton>
-            
-            <Text style={styles.timerDisplay} adjustsFontSizeToFit numberOfLines={1}>
+
+            <Text
+              style={styles.timerDisplay}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
               {formatTime(timer)}
             </Text>
-            
-            <TactileButton 
-              onPress={isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)}
+
+            <TactileButton
+              onPress={
+                isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)
+              }
               disabled={isRunning || isBreak}
               wrapperStyle={styles.adjustBtnWrapper}
               innerStyle={styles.adjustBtnInner}
@@ -571,7 +703,10 @@ const FocusTimerLayout = () => {
           <TactileButton
             onPress={onStartPress}
             wrapperStyle={styles.mainBtnWrapper}
-            innerStyle={[styles.mainBtnInner, isBreak && { backgroundColor: theme.colors.success }]}
+            innerStyle={[
+              styles.mainBtnInner,
+              isBreak && { backgroundColor: theme.colors.success },
+            ]}
           >
             {isRunning ? (
               <Pause color={theme.colors.surface} size={28} strokeWidth={3} />
@@ -590,7 +725,11 @@ const FocusTimerLayout = () => {
                 wrapperStyle={styles.abortBtnWrapper}
                 innerStyle={styles.abortBtnInner}
               >
-                <XSquare color={theme.colors.textPrimary} size={18} strokeWidth={3} />
+                <XSquare
+                  color={theme.colors.textPrimary}
+                  size={18}
+                  strokeWidth={3}
+                />
                 <Text style={styles.abortBtnText}>
                   {isBreak ? "SKIP BREAK" : "ABORT SESSION"}
                 </Text>
@@ -601,7 +740,6 @@ const FocusTimerLayout = () => {
 
         {/* Explicit safe area spacer for bottom nav bar clearance */}
         <View style={{ height: Math.max(insets.bottom, 20) + 80 }} />
-
       </View>
     </View>
   );
@@ -611,16 +749,37 @@ const FocusTimerLayout = () => {
     return (
       <View style={[styles.mainWrapper, { backgroundColor: baseBg }]}>
         <StatusBar hidden={true} />
-        <View style={[styles.lsContainer, { paddingBottom: Math.max(insets.bottom + 12, 12), paddingLeft: Math.max(insets.left + 12, 12), paddingRight: Math.max(insets.right + 12, 12) }]}>
+        <View
+          style={[
+            styles.lsContainer,
+            {
+              paddingBottom: Math.max(insets.bottom + 12, 12),
+              paddingLeft: Math.max(insets.left + 12, 12),
+              paddingRight: Math.max(insets.right + 12, 12),
+            },
+          ]}
+        >
           <View style={styles.lsHeader}>
-            <Pressable style={styles.brutalistIconButtonSmall} onPress={() => router.push("/(focus)/background")}>
-              <SelectionBackgroundIcon color={iconColor} size={18} weight="bold" />
+            <Pressable
+              style={styles.brutalistIconButtonSmall}
+              onPress={() => router.push("/(focus)/background")}
+            >
+              <SelectionBackgroundIcon
+                color={iconColor}
+                size={18}
+                weight="bold"
+              />
             </Pressable>
             <View style={styles.lsTitleRow}>
-              <Text style={[styles.lsTitle, isBreak && styles.breakTitleText]}>{isBreak ? "BREAK" : "FOCUS"} MODE</Text>
+              <Text style={[styles.lsTitle, isBreak && styles.breakTitleText]}>
+                {isBreak ? "BREAK" : "FOCUS"} MODE
+              </Text>
               {progressBlocks}
             </View>
-            <Pressable style={styles.brutalistIconButtonSmall} onPress={() => router.push("/settings")}>
+            <Pressable
+              style={styles.brutalistIconButtonSmall}
+              onPress={() => router.push("/settings")}
+            >
               <Menu color={iconColor} size={18} strokeWidth={3} />
             </Pressable>
           </View>
@@ -629,51 +788,66 @@ const FocusTimerLayout = () => {
             <View style={styles.lsLeft}>{taskPicker}</View>
             <View style={styles.lsDivider} />
             <View style={styles.lsRight}>
-              <Text style={[styles.lsTimerDisplay, isBreak && styles.breakTimerText]}>{formatTime(timer)}</Text>
+              <Text
+                style={[
+                  styles.lsTimerDisplay,
+                  isBreak && styles.breakTimerText,
+                ]}
+              >
+                {formatTime(timer)}
+              </Text>
             </View>
           </View>
 
           <View style={styles.lsDock}>
-             <TactileButton 
-                onPress={isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)}
-                disabled={isRunning || isBreak}
-                wrapperStyle={styles.lsDockIconBtnWrap}
-                innerStyle={styles.lsDockIconBtn}
-              >
-                <Minus color={iconColor} size={20} strokeWidth={4} />
-              </TactileButton>
+            <TactileButton
+              onPress={
+                isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)
+              }
+              disabled={isRunning || isBreak}
+              wrapperStyle={styles.lsDockIconBtnWrap}
+              innerStyle={styles.lsDockIconBtn}
+            >
+              <Minus color={iconColor} size={20} strokeWidth={4} />
+            </TactileButton>
 
-              <TactileButton
-                onPress={onStartPress}
-                wrapperStyle={styles.lsDockMainBtnWrap}
-                innerStyle={styles.lsDockMainBtn}
-              >
-                {isRunning ? (
-                  <Pause color={theme.colors.surface} size={20} strokeWidth={3} />
-                ) : (
-                  <Play color={theme.colors.surface} size={20} strokeWidth={3} />
-                )}
-                <Text style={styles.dockMainText}>{isRunning ? "PAUSE" : isBreak ? "REST" : "START"}</Text>
-              </TactileButton>
-
-              {(isRunning || isBreak || timer < activeTask.focus * 60) && (
-                <TactileButton
-                  onPress={onResetPress}
-                  wrapperStyle={styles.lsDockGhostBtnWrap}
-                  innerStyle={styles.lsDockGhostBtn}
-                >
-                  <Text style={styles.dockGhostText}>{isBreak ? "SKIP" : "ABORT"}</Text>
-                </TactileButton>
+            <TactileButton
+              onPress={onStartPress}
+              wrapperStyle={styles.lsDockMainBtnWrap}
+              innerStyle={styles.lsDockMainBtn}
+            >
+              {isRunning ? (
+                <Pause color={theme.colors.surface} size={20} strokeWidth={3} />
+              ) : (
+                <Play color={theme.colors.surface} size={20} strokeWidth={3} />
               )}
+              <Text style={styles.dockMainText}>
+                {isRunning ? "PAUSE" : isBreak ? "REST" : "START"}
+              </Text>
+            </TactileButton>
 
-              <TactileButton 
-                onPress={isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)}
-                disabled={isRunning || isBreak}
-                wrapperStyle={styles.lsDockIconBtnWrap}
-                innerStyle={styles.lsDockIconBtn}
+            {(isRunning || isBreak || timer < activeTask.focus * 60) && (
+              <TactileButton
+                onPress={onResetPress}
+                wrapperStyle={styles.lsDockGhostBtnWrap}
+                innerStyle={styles.lsDockGhostBtn}
               >
-                <Plus color={iconColor} size={20} strokeWidth={4} />
+                <Text style={styles.dockGhostText}>
+                  {isBreak ? "SKIP" : "ABORT"}
+                </Text>
               </TactileButton>
+            )}
+
+            <TactileButton
+              onPress={
+                isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)
+              }
+              disabled={isRunning || isBreak}
+              wrapperStyle={styles.lsDockIconBtnWrap}
+              innerStyle={styles.lsDockIconBtn}
+            >
+              <Plus color={iconColor} size={20} strokeWidth={4} />
+            </TactileButton>
           </View>
         </View>
       </View>
@@ -682,7 +856,11 @@ const FocusTimerLayout = () => {
 
   if (hasBackground) {
     return (
-      <ImageBackground source={selectedBackground.source} style={styles.backgroundImage} imageStyle={{ resizeMode: "cover" }}>
+      <ImageBackground
+        source={selectedBackground.source}
+        style={styles.backgroundImage}
+        imageStyle={{ resizeMode: "cover" }}
+      >
         <View style={styles.backgroundOverlay} />
         {screenContent}
       </ImageBackground>
@@ -701,20 +879,20 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.85)",
   },
 
-  content: { 
-    flex: 1, 
-    paddingHorizontal: 20, 
-    justifyContent: 'space-between', 
-  },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  content: {
+    flex: 1,
     paddingHorizontal: 20,
-    marginBottom: 8,
+    justifyContent: "space-between",
   },
+// Header
+header: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  width: "100%",
+  paddingHorizontal: 20,
+  marginBottom: 8,
+},
   brutalistIconButton: {
     width: 36,
     height: 36,
@@ -735,31 +913,31 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     marginHorizontal: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 10,
   },
   activeTimerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   activeTimerText: {
     fontSize: 10,
-    fontWeight: '900',
+    fontWeight: "900",
     color: theme.colors.textPrimary,
     letterSpacing: 0.5,
   },
   activeTimerClock: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: "900",
     color: theme.colors.textPrimary,
     fontVariant: ["tabular-nums"],
   },
 
   topSection: {
-    alignItems: 'center',
+    alignItems: "center",
     gap: 6,
   },
 
@@ -837,7 +1015,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     borderRadius: 6,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   lsLcdBarContainer: { width: 140, height: 20 },
   segmentBlock: {
@@ -867,42 +1045,57 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderRadius: 12,
+    borderLeftWidth: 8,
+    borderRightWidth: 8,
+    borderRadius: 14,
     zIndex: -1,
     shadowColor: theme.colors.textPrimary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 4,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 6,
   },
   selectorLineLeft: {
-    width: 20,
-    height: 2,
+    width: 14,
+    height: 4,
     backgroundColor: theme.colors.textPrimary,
+    borderRadius: 2,
   },
   selectorLineRight: {
-    width: 20,
-    height: 2,
+    width: 14,
+    height: 4,
     backgroundColor: theme.colors.textPrimary,
+    borderRadius: 2,
   },
   taskRow: {
     height: ITEM_HEIGHT,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 16,
     width: "100%",
   },
+  taskRowContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    paddingHorizontal: 20,
+  },
+  scrollerLine: {
+    flex: 1,
+    height: 2,
+    borderRadius: 1,
+    opacity: 0.3,
+  },
   taskText: {
-    fontSize: 16,
+    fontSize: 32,
     fontWeight: "900",
     letterSpacing: 0.5,
     textAlign: "center",
-    width: "100%",
+    marginHorizontal: 15,
   },
 
   // Break state labels
@@ -931,10 +1124,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     // Fixed height to absolutely prevent layout shifting when Abort appears
     height: 110,
-    justifyContent: 'flex-start',
+    justifyContent: "flex-start",
   },
   mainBtnWrapper: {
-    width: '100%',
+    width: "100%",
     height: 56,
     borderRadius: 14,
   },
@@ -953,13 +1146,13 @@ const styles = StyleSheet.create({
   },
   abortBtnPlaceholder: {
     height: 40,
-    width: '100%',
+    width: "100%",
     marginTop: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   abortBtnWrapper: {
-    width: '60%',
+    width: "60%",
     height: 40,
     borderRadius: 10,
   },
@@ -982,11 +1175,11 @@ const styles = StyleSheet.create({
     // The wrapper acts as the shadow / background
   },
   tactileInner: {
-    width: '100%',
-    height: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: "100%",
+    height: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     transform: [{ translateY: -4 }], // The unpressed elevation
   },
   tactilePressed: {
@@ -1052,9 +1245,22 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   lsDockIconBtnWrap: { width: 36, height: 36, borderRadius: 8 },
-  lsDockIconBtn: { backgroundColor: theme.colors.surfaceMuted, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 8, transform: [{translateY: -3}] },
+  lsDockIconBtn: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderRadius: 8,
+    transform: [{ translateY: -3 }],
+  },
   lsDockMainBtnWrap: { width: 120, height: 36, borderRadius: 8 },
-  lsDockMainBtn: { backgroundColor: theme.colors.accent, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 8, gap: 6, transform: [{translateY: -3}] },
+  lsDockMainBtn: {
+    backgroundColor: theme.colors.accent,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderRadius: 8,
+    gap: 6,
+    transform: [{ translateY: -3 }],
+  },
   dockMainText: {
     color: theme.colors.surface,
     fontWeight: "900",
@@ -1062,7 +1268,13 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   lsDockGhostBtnWrap: { width: 80, height: 36, borderRadius: 8 },
-  lsDockGhostBtn: { backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 8, transform: [{translateY: -3}] },
+  lsDockGhostBtn: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderRadius: 8,
+    transform: [{ translateY: -3 }],
+  },
   dockGhostText: {
     color: theme.colors.textPrimary,
     fontWeight: "900",

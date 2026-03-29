@@ -12,22 +12,22 @@ import {
   KeyboardAvoidingView,
   Switch,
   TouchableOpacity,
-  StatusBar,
   ScrollView,
 } from "react-native";
 
-import Animated, {
-  FadeInDown,
-} from "react-native-reanimated";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
-import { WidgetCard, TaskOptionsModal, WIDGET_ICONS } from "../../components/WidgetComponents";
+import {
+  WidgetCard,
+  TaskOptionsModal,
+  WIDGET_ICONS,
+} from "../../components/WidgetComponents";
 import { useAppContext } from "../../contexts/AppContext";
 
-import { Plus, Bell, ChevronUp, ChevronDown, Settings, ListChecks } from "lucide-react-native";
+import { Plus, Bell, ChevronUp, ChevronDown } from "lucide-react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import theme from "../../constants/theme";
-import { haptics } from "../../utils/haptics";
 import {
   cancelScheduledNotifications,
   defaultReminder,
@@ -68,11 +68,14 @@ export default function TasksScreen() {
           openSwipeableRef.current = null;
         }
       };
-    }, [])
+    }, []),
   );
 
   const handleSwipeableWillOpen = (swipeableNode) => {
-    if (openSwipeableRef.current && openSwipeableRef.current !== swipeableNode) {
+    if (
+      openSwipeableRef.current &&
+      openSwipeableRef.current !== swipeableNode
+    ) {
       openSwipeableRef.current.close();
     }
     openSwipeableRef.current = swipeableNode;
@@ -96,12 +99,19 @@ export default function TasksScreen() {
     );
   };
 
-  const syncReminderForItem = async ({ entityKey, title, body, reminder, previousIds = [] }) => {
+  const syncReminderForItem = async ({
+    entityKey,
+    title,
+    body,
+    reminder,
+    previousIds = [],
+  }) => {
     const nextVersion = (reminderSyncVersionRef.current[entityKey] || 0) + 1;
     reminderSyncVersionRef.current[entityKey] = nextVersion;
 
     const nextReminder = normaliseReminder(reminder);
-    const idsToCancel = reminderNotificationIdsRef.current[entityKey] || previousIds;
+    const idsToCancel =
+      reminderNotificationIdsRef.current[entityKey] || previousIds;
 
     await cancelScheduledNotifications(idsToCancel);
 
@@ -174,8 +184,12 @@ export default function TasksScreen() {
   };
 
   const handleDeleteWidgetTask = async (taskId) => {
-    const currentTask = widgets.flatMap((widget) => widget.items || []).find((task) => task.id === taskId);
-    await cancelScheduledNotifications(currentTask?.reminder?.notificationIds || []);
+    const currentTask = widgets
+      .flatMap((widget) => widget.items || [])
+      .find((task) => task.id === taskId);
+    await cancelScheduledNotifications(
+      currentTask?.reminder?.notificationIds || [],
+    );
     delete reminderNotificationIdsRef.current[`task:${taskId}`];
     setWidgets((prev) =>
       prev.map((w) => {
@@ -190,7 +204,9 @@ export default function TasksScreen() {
     const title = updatedTask.title.trim();
     if (!title) return;
 
-    const currentTask = widgets.flatMap((widget) => widget.items || []).find((task) => task.id === updatedTask.id);
+    const currentTask = widgets
+      .flatMap((widget) => widget.items || [])
+      .find((task) => task.id === updatedTask.id);
     const syncedReminder = await syncReminderForItem({
       entityKey: `task:${updatedTask.id}`,
       title,
@@ -208,10 +224,10 @@ export default function TasksScreen() {
           items: w.items.map((t) =>
             t.id === updatedTask.id
               ? { ...t, ...updatedTask, title, reminder: syncedReminder }
-              : t
+              : t,
           ),
         };
-      })
+      }),
     );
     setSelectedTask(null);
   };
@@ -254,7 +270,7 @@ export default function TasksScreen() {
       body: "Task reminder.",
       reminder,
     });
-    
+
     if (!syncedReminder) return;
 
     setWidgets((prev) =>
@@ -302,7 +318,10 @@ export default function TasksScreen() {
 
   const handleDeleteWidget = async (widgetId) => {
     const widgetToDelete = widgets.find((widget) => widget.id === widgetId);
-    const ids = widgetToDelete?.items?.flatMap((task) => task.reminder?.notificationIds || []) || [];
+    const ids =
+      widgetToDelete?.items?.flatMap(
+        (task) => task.reminder?.notificationIds || [],
+      ) || [];
     await cancelScheduledNotifications(ids);
     widgetToDelete?.items?.forEach((task) => {
       delete reminderNotificationIdsRef.current[`task:${task.id}`];
@@ -319,7 +338,11 @@ export default function TasksScreen() {
     setWidgets((prev) =>
       prev.map((w) =>
         w.id === editWidgetConfig.id
-          ? { ...w, title: editWidgetConfig.title, iconName: editWidgetConfig.iconName }
+          ? {
+              ...w,
+              title: editWidgetConfig.title,
+              iconName: editWidgetConfig.iconName,
+            }
           : w,
       ),
     );
@@ -345,14 +368,10 @@ export default function TasksScreen() {
   };
 
   return (
-    <ScreenWrapper>
-      <ScrollView 
-        showsVerticalScrollIndicator={false} 
-        contentContainerStyle={styles.scrollContent}
-        stickyHeaderIndices={[0]}
-      >
+    <View style={styles.container}>
+      <ScreenWrapper>
         <View style={styles.header}>
-          <View>
+          <View style={styles.headerLeft}>
             <Text style={styles.headerGreeting}>TASKS</Text>
             <View style={styles.headerCountBox}>
               <Text style={styles.headerCountText}>
@@ -360,44 +379,55 @@ export default function TasksScreen() {
               </Text>
             </View>
           </View>
-          <TouchableOpacity onPress={() => setIsCreateWidgetModalOpen(true)} style={styles.headerButton} activeOpacity={0.8}>
+          <TouchableOpacity
+            onPress={() => setIsCreateWidgetModalOpen(true)}
+            style={styles.headerButton}
+            activeOpacity={0.8}
+          >
             <Plus size={32} color={theme.colors.textPrimary} strokeWidth={3} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionBlock}>
-          {widgets.length === 0 ? (
-            <Animated.View entering={FadeInDown.duration(400)} style={styles.emptyTape}>
-              <Text style={styles.emptyTapeTitle}>NO TASK LISTS</Text>
-              <Text style={styles.emptyTapeSub}>CREATE A NEW WIDGET TO START TRACKING TASKS.</Text>
-            </Animated.View>
-          ) : (
-            widgets.map((widget, index) => (
-              <View key={widget.id} style={{ paddingBottom: 12 }}>
-                <WidgetCard
-                  widget={widget}
-                  onToggleTask={handleToggleWidgetTask}
-                  onTaskPress={handleTaskPress}
-                  onAddTask={openAddTaskModal}
-                  onUpdateNote={handleUpdateNote}
-                  onDeleteWidget={handleDeleteWidget}
-                  onEditWidget={handleOpenEditWidget}
-                  onSwipeableWillOpen={handleSwipeableWillOpen}
-                  onMoveUp={() => moveWidgetUp(index)}
-                  onMoveDown={() => moveWidgetDown(index)}
-                  canMoveUp={index > 0}
-                  canMoveDown={index < widgets.length - 1}
-                />
-              </View>
-            ))
-          )}
-        </View>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <View style={styles.sectionBlock}>
+            {widgets.length === 0 ? (
+              <Animated.View
+                entering={FadeInDown.duration(400)}
+                style={styles.emptyTape}
+              >
+                <Text style={styles.emptyTapeTitle}>NO TASK LISTS</Text>
+                <Text style={styles.emptyTapeSub}>
+                  CREATE A NEW WIDGET TO START TRACKING TASKS.
+                </Text>
+              </Animated.View>
+            ) : (
+              widgets.map((widget, index) => (
+                <View key={widget.id} style={{ paddingBottom: 12 }}>
+                  <WidgetCard
+                    widget={widget}
+                    onToggleTask={handleToggleWidgetTask}
+                    onTaskPress={handleTaskPress}
+                    onAddTask={openAddTaskModal}
+                    onUpdateNote={handleUpdateNote}
+                    onDeleteWidget={handleDeleteWidget}
+                    onEditWidget={handleOpenEditWidget}
+                    onSwipeableWillOpen={handleSwipeableWillOpen}
+                    onMoveUp={() => moveWidgetUp(index)}
+                    onMoveDown={() => moveWidgetDown(index)}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < widgets.length - 1}
+                  />
+                </View>
+              ))
+            )}
+          </View>
 
-        <View style={styles.footerSpacer} />
-      </ScrollView>
-    </ScreenWrapper>
-
-      {/* Add Task to Widget Modal */}
+          <View style={styles.footerSpacer} />
+        </ScrollView>
+      </ScreenWrapper>
       <Modal transparent visible={isAddTaskModalOpen} animationType="fade">
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -417,13 +447,20 @@ export default function TasksScreen() {
             <View style={styles.modalReminderSection}>
               <View style={styles.modalReminderRow}>
                 <View style={styles.modalReminderLeft}>
-                  <Bell color={theme.colors.textPrimary} size={18} strokeWidth={3} />
+                  <Bell
+                    color={theme.colors.textPrimary}
+                    size={18}
+                    strokeWidth={3}
+                  />
                   <Text style={styles.modalReminderLabel}>REMINDER</Text>
                 </View>
                 <Switch
                   value={reminderEnabled}
                   onValueChange={setReminderEnabled}
-                  trackColor={{ false: theme.colors.surfaceMuted, true: theme.colors.primary }}
+                  trackColor={{
+                    false: theme.colors.surfaceMuted,
+                    true: theme.colors.primary,
+                  }}
                   thumbColor={theme.colors.surface}
                 />
               </View>
@@ -432,28 +469,56 @@ export default function TasksScreen() {
                 <View style={styles.reminderDetails}>
                   <View style={styles.modalTimeRow}>
                     <View style={styles.timeCol}>
-                      <Pressable onPress={() => setReminderHour((h) => (h + 1) % 24)}>
-                        <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                      <Pressable
+                        onPress={() => setReminderHour((h) => (h + 1) % 24)}
+                      >
+                        <ChevronUp
+                          color={theme.colors.textPrimary}
+                          size={16}
+                          strokeWidth={3}
+                        />
                       </Pressable>
                       <Text style={styles.modalTimeValue}>
                         {String(reminderHour).padStart(2, "0")}
                       </Text>
-                      <Pressable onPress={() => setReminderHour((h) => (h - 1 + 24) % 24)}>
-                        <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                      <Pressable
+                        onPress={() =>
+                          setReminderHour((h) => (h - 1 + 24) % 24)
+                        }
+                      >
+                        <ChevronDown
+                          color={theme.colors.textPrimary}
+                          size={16}
+                          strokeWidth={3}
+                        />
                       </Pressable>
                     </View>
-                    
+
                     <Text style={styles.modalTimeSep}>:</Text>
-                    
+
                     <View style={styles.timeCol}>
-                      <Pressable onPress={() => setReminderMinute((m) => (m + 5) % 60)}>
-                        <ChevronUp color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                      <Pressable
+                        onPress={() => setReminderMinute((m) => (m + 5) % 60)}
+                      >
+                        <ChevronUp
+                          color={theme.colors.textPrimary}
+                          size={16}
+                          strokeWidth={3}
+                        />
                       </Pressable>
                       <Text style={styles.modalTimeValue}>
                         {String(reminderMinute).padStart(2, "0")}
                       </Text>
-                      <Pressable onPress={() => setReminderMinute((m) => (m - 5 + 60) % 60)}>
-                        <ChevronDown color={theme.colors.textPrimary} size={16} strokeWidth={3} />
+                      <Pressable
+                        onPress={() =>
+                          setReminderMinute((m) => (m - 5 + 60) % 60)
+                        }
+                      >
+                        <ChevronDown
+                          color={theme.colors.textPrimary}
+                          size={16}
+                          strokeWidth={3}
+                        />
                       </Pressable>
                     </View>
                   </View>
@@ -463,12 +528,18 @@ export default function TasksScreen() {
 
             <View style={styles.modalActions}>
               <TouchableOpacity
-                onPress={() => { setIsAddTaskModalOpen(false); setReminderEnabled(false); }}
+                onPress={() => {
+                  setIsAddTaskModalOpen(false);
+                  setReminderEnabled(false);
+                }}
                 style={styles.cancelButton}
               >
                 <Text style={styles.cancelButtonText}>CANCEL</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleSaveNewTask} style={styles.saveButton}>
+              <TouchableOpacity
+                onPress={handleSaveNewTask}
+                style={styles.saveButton}
+              >
                 <Text style={styles.saveButtonText}>ADD</Text>
               </TouchableOpacity>
             </View>
@@ -476,7 +547,6 @@ export default function TasksScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Create Widget Modal */}
       <Modal transparent visible={isCreateWidgetModalOpen} animationType="fade">
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -506,7 +576,9 @@ export default function TasksScreen() {
                   >
                     <Icon
                       size={20}
-                      color={active ? theme.colors.surface : theme.colors.textPrimary}
+                      color={
+                        active ? theme.colors.surface : theme.colors.textPrimary
+                      }
                       strokeWidth={3}
                     />
                   </Pressable>
@@ -517,18 +589,44 @@ export default function TasksScreen() {
             <Text style={styles.configLabel}>TYPE</Text>
             <View style={styles.typeRow}>
               <Pressable
-                style={[styles.typeChip, newWidgetType === "list" && { backgroundColor: theme.colors.textPrimary, borderColor: theme.colors.textPrimary }]}
+                style={[
+                  styles.typeChip,
+                  newWidgetType === "list" && {
+                    backgroundColor: theme.colors.textPrimary,
+                    borderColor: theme.colors.textPrimary,
+                  },
+                ]}
                 onPress={() => setNewWidgetType("list")}
               >
-                <Text style={[styles.typeChipText, newWidgetType === "list" && { color: theme.colors.surface }]}>
+                <Text
+                  style={[
+                    styles.typeChipText,
+                    newWidgetType === "list" && {
+                      color: theme.colors.surface,
+                    },
+                  ]}
+                >
                   LIST
                 </Text>
               </Pressable>
               <Pressable
-                style={[styles.typeChip, newWidgetType === "note" && { backgroundColor: theme.colors.textPrimary, borderColor: theme.colors.textPrimary }]}
+                style={[
+                  styles.typeChip,
+                  newWidgetType === "note" && {
+                    backgroundColor: theme.colors.textPrimary,
+                    borderColor: theme.colors.textPrimary,
+                  },
+                ]}
                 onPress={() => setNewWidgetType("note")}
               >
-                <Text style={[styles.typeChipText, newWidgetType === "note" && { color: theme.colors.surface }]}>
+                <Text
+                  style={[
+                    styles.typeChipText,
+                    newWidgetType === "note" && {
+                      color: theme.colors.surface,
+                    },
+                  ]}
+                >
                   NOTE
                 </Text>
               </Pressable>
@@ -541,7 +639,10 @@ export default function TasksScreen() {
               >
                 <Text style={styles.cancelButtonText}>CANCEL</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleCreateWidget} style={styles.saveButton}>
+              <TouchableOpacity
+                onPress={handleCreateWidget}
+                style={styles.saveButton}
+              >
                 <Text style={styles.saveButtonText}>CREATE</Text>
               </TouchableOpacity>
             </View>
@@ -549,7 +650,6 @@ export default function TasksScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Edit Widget Modal */}
       <Modal transparent visible={!!editWidgetConfig} animationType="fade">
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -562,10 +662,12 @@ export default function TasksScreen() {
               placeholder="WIDGET TITLE"
               placeholderTextColor={theme.colors.textSecondary}
               value={editWidgetConfig?.title ?? ""}
-              onChangeText={(v) => setEditWidgetConfig((prev) => ({ ...prev, title: v }))}
+              onChangeText={(v) =>
+                setEditWidgetConfig((prev) => ({ ...prev, title: v }))
+              }
               autoFocus
             />
-            
+
             <Text style={styles.configLabel}>ICON</Text>
             <View style={styles.iconPickerRow}>
               {WIDGET_ICONS.map(({ name, Icon }) => {
@@ -574,11 +676,18 @@ export default function TasksScreen() {
                   <Pressable
                     key={name}
                     style={[styles.iconChip, active && styles.iconChipActive]}
-                    onPress={() => setEditWidgetConfig((prev) => ({ ...prev, iconName: name }))}
+                    onPress={() =>
+                      setEditWidgetConfig((prev) => ({
+                        ...prev,
+                        iconName: name,
+                      }))
+                    }
                   >
                     <Icon
                       size={20}
-                      color={active ? theme.colors.surface : theme.colors.textPrimary}
+                      color={
+                        active ? theme.colors.surface : theme.colors.textPrimary
+                      }
                       strokeWidth={3}
                     />
                   </Pressable>
@@ -587,10 +696,16 @@ export default function TasksScreen() {
             </View>
 
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setEditWidgetConfig(null)} style={styles.cancelButton}>
+              <TouchableOpacity
+                onPress={() => setEditWidgetConfig(null)}
+                style={styles.cancelButton}
+              >
                 <Text style={styles.cancelButtonText}>CANCEL</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleSaveEditWidget} style={styles.saveButton}>
+              <TouchableOpacity
+                onPress={handleSaveEditWidget}
+                style={styles.saveButton}
+              >
                 <Text style={styles.saveButtonText}>SAVE</Text>
               </TouchableOpacity>
             </View>
@@ -619,15 +734,19 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 20,
+    width: "100%",
+    paddingHorizontal: 16,
+    paddingBottom: 16,
     borderBottomWidth: 3,
     borderColor: theme.colors.textPrimary,
-    paddingBottom: 16,
     backgroundColor: theme.colors.background,
+  },
+  headerLeft: {
+    flex: 1,
+    justifyContent: "center",
   },
   headerGreeting: {
     fontSize: 32,
@@ -641,9 +760,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
     marginTop: 4,
-    transform: [{ rotate: '-1.5deg' }],
+    transform: [{ rotate: "-1.5deg" }],
   },
   headerCountText: {
     color: theme.colors.surface,
@@ -666,15 +785,15 @@ const styles = StyleSheet.create({
   sectionBlock: {
     paddingHorizontal: 16,
   },
-  
+
   emptyTape: {
     backgroundColor: theme.colors.surfaceMuted,
     borderWidth: 3,
     borderColor: theme.colors.textPrimary,
-    borderStyle: 'dashed',
+    borderStyle: "dashed",
     borderRadius: 16,
     padding: 24,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 16,
   },
   emptyTapeTitle: {
@@ -682,13 +801,13 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: theme.colors.textPrimary,
     marginBottom: 6,
-    textAlign: 'center',
+    textAlign: "center",
   },
   emptyTapeSub: {
     fontSize: 11,
     fontWeight: "800",
     color: theme.colors.textSecondary,
-    textAlign: 'center',
+    textAlign: "center",
   },
 
   widgetsStack: {
@@ -703,7 +822,7 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: "center",
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: "rgba(0,0,0,0.4)",
     padding: 16,
   },
   modalCard: {
@@ -736,9 +855,15 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 4,
   },
-  
-  configLabel: { color: theme.colors.textPrimary, fontSize: 11, fontWeight: "900", marginBottom: 8, letterSpacing: 0.5 },
-  
+
+  configLabel: {
+    color: theme.colors.textPrimary,
+    fontSize: 11,
+    fontWeight: "900",
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+
   iconPickerRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -761,17 +886,22 @@ const styles = StyleSheet.create({
   },
 
   typeRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
-  typeChip: { 
-    flex: 1, 
-    alignItems: "center", 
-    justifyContent: "center", 
-    borderWidth: 2, 
+  typeChip: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
     borderColor: theme.colors.surfaceMuted,
-    borderRadius: 10, 
+    borderRadius: 10,
     paddingVertical: 10,
     borderBottomWidth: 3,
   },
-  typeChipText: { fontSize: 11, fontWeight: "900", color: theme.colors.textSecondary, letterSpacing: 0.5 },
+  typeChipText: {
+    fontSize: 11,
+    fontWeight: "900",
+    color: theme.colors.textSecondary,
+    letterSpacing: 0.5,
+  },
 
   modalReminderSection: {
     backgroundColor: theme.colors.surfaceMuted,
@@ -811,7 +941,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingBottom: 4,
   },
-  timeCol: { alignItems: 'center', gap: 4 },
+  timeCol: { alignItems: "center", gap: 4 },
   modalTimeValue: {
     color: theme.colors.textPrimary,
     fontSize: 24,

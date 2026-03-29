@@ -33,43 +33,46 @@ const FEATURES = [
 const PLANS = [
   {
     id: "annual",
-    title: "12 MONTHS",
+    title: "YEARLY ACCESS",
     totalPrice: "$29.99",
     period: "PER YEAR",
     breakdownPrice: "$2.50",
     breakdownPeriod: "PER MONTH",
     isBestOffer: true,
-  },
-  {
-    id: "six_month",
-    title: "6 MONTHS",
-    totalPrice: "$19.99",
-    period: "PER 6 MONTHS",
-    breakdownPrice: "$3.33",
-    breakdownPeriod: "PER MONTH",
+    trial: "7-DAY FREE TRIAL",
   },
   {
     id: "monthly",
-    title: "1 MONTH",
+    title: "MONTHLY ACCESS",
     totalPrice: "$4.99",
     period: "PER MONTH",
     breakdownPrice: "$1.25",
     breakdownPeriod: "PER WEEK",
+    trial: "7-DAY FREE TRIAL",
+  },
+  {
+    id: "lifetime",
+    title: "LIFETIME ACCESS",
+    totalPrice: "$79.99",
+    period: "ONE-TIME PAYMENT",
+    breakdownPrice: "$79.99",
+    breakdownPeriod: "TOTAL",
+    trial: "NO TRIAL",
   },
 ];
 
 // RC offering shorthand keys
 const PLAN_TO_OFFERING_FIELD = {
   annual: "annual",
-  six_month: "sixMonth",
   monthly: "monthly",
+  lifetime: "lifetime",
 };
 
 // All possible package/product identifiers per plan
 const PLAN_TO_RC_IDS = {
   annual: ["$rc_annual", "yearly", "annual"],
-  six_month: ["$rc_six_month", "six_month", "sixmonth"],
   monthly: ["$rc_monthly", "monthly"],
+  lifetime: ["$rc_lifetime", "lifetime"],
 };
 
 export default function Paywall() {
@@ -255,7 +258,12 @@ export default function Paywall() {
                     <View style={styles.cardLeft}>
                       <Text style={styles.planTitle}>{plan.title}</Text>
                       <Text style={styles.totalPrice}>{plan.totalPrice}</Text>
-                      <Text style={styles.periodText}>{plan.period}</Text>
+                      <View style={styles.periodRow}>
+                        <Text style={styles.periodText}>{plan.period}</Text>
+                        <View style={[styles.trialBadge, plan.id === 'lifetime' && { backgroundColor: theme.colors.surfaceMuted }]}>
+                          <Text style={styles.trialText}>{plan.trial}</Text>
+                        </View>
+                      </View>
                     </View>
                     <View style={styles.cardRight}>
                       <View
@@ -406,6 +414,25 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     fontWeight: "900",
     letterSpacing: 0.5,
+  },
+  periodRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  trialBadge: {
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: theme.colors.textPrimary,
+  },
+  trialText: {
+    fontSize: 8,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
   },
   cardRight: { alignItems: "flex-end", justifyContent: "space-between" },
   radioCircle: {

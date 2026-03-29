@@ -1,8 +1,11 @@
 import { Platform } from "react-native";
+import Constants from "expo-constants";
 import { ANDROID_HOME_WIDGET_NAMES, renderAndroidWidgetByName } from "../widgets/android/renderers";
 
+const isExpoGo = Constants.appOwnership === 'expo';
+
 let requestWidgetUpdate;
-if (Platform.OS === "android") {
+if (Platform.OS === "android" && !isExpoGo) {
   try {
     ({ requestWidgetUpdate } = require("react-native-android-widget"));
   } catch {
@@ -11,7 +14,7 @@ if (Platform.OS === "android") {
 }
 
 let widgetExtensionModule;
-if (Platform.OS === "ios") {
+if (Platform.OS === "ios" && !isExpoGo) {
   try {
     widgetExtensionModule = require("react-native-widget-extension/build/ReactNativeWidgetExtensionModule").default;
   } catch {

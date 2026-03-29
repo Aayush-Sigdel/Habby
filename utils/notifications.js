@@ -1,10 +1,15 @@
 import { Platform } from "react-native";
+import Constants from "expo-constants";
 
 let Notifications = null;
-try {
-  Notifications = require("expo-notifications");
-} catch (error) {
-  console.warn("[Notifications] expo-notifications is not available.", error?.message);
+// In SDK 53+, expo-notifications can throw when required in Expo Go if certain conditions are met.
+// We check appOwnership to be safe.
+if (Constants.appOwnership !== 'expo') {
+  try {
+    Notifications = require("expo-notifications");
+  } catch (error) {
+    // Fallback for environments where it's truly missing
+  }
 }
 
 const REMINDER_CHANNEL_ID = "habit-reminders";
@@ -98,30 +103,32 @@ export const configureNotifications = async () => {
         sound: "default",
         vibrationPattern: [0, 200, 100, 200],
         lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        showBadge: true,
       });
     }
   } catch (error) {
-    console.warn("[Notifications] Failed to configure. Likely in Expo Go.", error?.message);
+    if (__DEV__) {
+      console.warn("[Notifications] Failed to configure.", error?.message);
+    }
   }
 };
 
 export const ensureNotificationPermission = async () => {
   if (!Notifications) return false;
   try {
-    await configureNotifications();
-
     const existing = await Notifications.getPermissionsAsync();
-    if (existing.granted || existing.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) {
-      return true;
+    let { granted } = existing;
+
+    if (!granted && existing.canAskAgain) {
+      const requested = await Notifications.requestPermissionsAsync();
+      granted = requested.granted;
     }
 
-    const requested = await Notifications.requestPermissionsAsync();
-    return !!(
-      requested.granted ||
-      requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
-    );
+    return granted || existing.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
   } catch (error) {
-    console.warn("[Notifications] Permission check failed. Likely in Expo Go.", error?.message);
+    if (__DEV__) {
+      console.warn("[Notifications] Permission check failed.", error?.message);
+    }
     return false;
   }
 };
