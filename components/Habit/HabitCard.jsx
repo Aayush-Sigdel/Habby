@@ -187,7 +187,7 @@ const HabitCard = ({
     haptics.soft();
   };
 
-  const renderRightActions = () => {
+  const handleEdit = () => {
     haptics.soft();
     swipeableRef.current?.close();
     onEdit(habit);

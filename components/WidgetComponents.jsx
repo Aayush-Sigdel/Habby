@@ -253,6 +253,8 @@ export const WidgetCard = ({
   );
 };
 
+import { syncTaskToCalendar } from "../utils/calendarSync";
+
 // ==========================================
 // --- TASK OPTIONS MODAL (BottomSheetModal) ---
 // ==========================================
@@ -268,6 +270,7 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
   const [hour, setHour] = useState(task?.reminder?.hour ?? 9);
   const [minute, setMinute] = useState(task?.reminder?.minute ?? 0);
   const [ampm, setAmPm] = useState(task?.reminder?.ampm || "AM");
+  const [taskDate, setTaskDate] = useState(new Date());
 
   // Sync form whenever a different task is opened
   useEffect(() => {
@@ -276,9 +279,10 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
     setHour(task?.reminder?.hour ?? 9);
     setMinute(task?.reminder?.minute ?? 0);
     setAmPm(task?.reminder?.ampm || "AM");
+    setTaskDate(new Date());
   }, [task?.id]);
 
-  const snapPoints = useMemo(() => ["75%"], []);
+  const snapPoints = useMemo(() => ["85%"], []);
 
   const renderBackdrop = useCallback(
     (props) => (
@@ -302,6 +306,21 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
         : { enabled: false },
     });
     ref.current?.dismiss();
+  };
+
+  const handleSyncToCalendar = async () => {
+    if (!title.trim()) {
+      Alert.alert("Error", "Please enter a title before syncing to calendar.");
+      return;
+    }
+    const syncDate = new Date(taskDate);
+    let currentHour = hour;
+    if (ampm === "PM" && currentHour < 12) currentHour += 12;
+    if (ampm === "AM" && currentHour === 12) currentHour = 0;
+    syncDate.setHours(currentHour);
+    syncDate.setMinutes(minute);
+    syncDate.setSeconds(0);
+    await syncTaskToCalendar(title.trim(), syncDate);
   };
 
   const handleDelete = () => {
@@ -334,73 +353,86 @@ export const TaskOptionsModal = React.forwardRef(function TaskOptionsModal(
           autoCapitalize="sentences"
         />
 
-        {/* Reminder Toggle */}
-        <View style={styles.reminderToggleRow}>
-          <View style={styles.reminderToggleLeft}>
-            <View
-              style={[
-                styles.reminderIconBox,
-                reminderEnabled && styles.reminderIconBoxActive,
-              ]}
-            >
-              <Bell
-                size={16}
-                color={
-                  reminderEnabled
-                    ? theme.colors.surface
-                    : theme.colors.textPrimary
-                }
-                strokeWidth={3}
+        {/* ── Tactical Scheduling System ────────────────────────────── */}
+        <View style={styles.schedulerContainer}>
+          <View style={styles.sharedTimeModule}>
+            <View style={styles.moduleHeader}>
+              <Timer color={theme.colors.textPrimary} size={14} strokeWidth={3} />
+              <Text style={styles.moduleTitle}>DEPLOYMENT WINDOW</Text>
+            </View>
+            
+            <View style={styles.dateTimePickerColumn}>
+              <DateTimePicker
+                value={taskDate}
+                mode="date"
+                display="default"
+                onChange={(event, selectedDate) => {
+                  if (selectedDate) setTaskDate(selectedDate);
+                }}
+                style={{ height: 36, width: '100%', marginBottom: 4 }}
+                textColor={theme.colors.textPrimary}
+              />
+              <DateTimePicker
+                value={(() => {
+                  const d = new Date();
+                  let currentHour = hour;
+                  if (ampm === "PM" && currentHour < 12) currentHour += 12;
+                  if (ampm === "AM" && currentHour === 12) currentHour = 0;
+                  d.setHours(currentHour, minute, 0, 0);
+                  return d;
+                })()}
+                mode="time"
+                display="spinner"
+                onChange={(event, selectedDate) => {
+                  if (selectedDate) {
+                    let newHour = selectedDate.getHours();
+                    let newAmPm = newHour >= 12 ? "PM" : "AM";
+                    newHour = newHour % 12;
+                    if (newHour === 0) newHour = 12;
+                    setHour(newHour);
+                    setMinute(selectedDate.getMinutes());
+                    setAmPm(newAmPm);
+                  }
+                }}
+                style={{ height: 80, width: '100%' }}
+                textColor={theme.colors.textPrimary}
               />
             </View>
-            <Text style={styles.reminderToggleLabel}>REMINDER</Text>
           </View>
-          <Switch
-            value={reminderEnabled}
-            onValueChange={setReminderEnabled}
-            trackColor={{
-              false: theme.colors.surfaceMuted,
-              true: theme.colors.textPrimary,
-            }}
-            thumbColor={theme.colors.surface}
-          />
+
+          <View style={styles.featureModulesRow}>
+            {/* Reminder Module */}
+            <Pressable 
+              onPress={() => setReminderEnabled(!reminderEnabled)}
+              style={[
+                styles.featureModule, 
+                reminderEnabled && { backgroundColor: theme.colors.primary, borderColor: theme.colors.textPrimary }
+              ]}
+            >
+              <View style={[styles.moduleStatusBadge, reminderEnabled && { backgroundColor: theme.colors.surface, borderColor: theme.colors.textPrimary }]}>
+                <Text style={[styles.statusText, reminderEnabled && { color: theme.colors.textPrimary }]}>
+                  {reminderEnabled ? "ARMED" : "OFF"}
+                </Text>
+              </View>
+              <Bell color={reminderEnabled ? theme.colors.surface : theme.colors.textPrimary} size={20} strokeWidth={3} />
+              <Text style={[styles.moduleLabel, reminderEnabled && { color: theme.colors.surface }]}>NOTIFY</Text>
+            </Pressable>
+
+            {/* Calendar Module */}
+            <Pressable 
+              onPress={handleSyncToCalendar}
+              style={styles.featureModule}
+            >
+              <View style={[styles.moduleStatusBadge, { backgroundColor: theme.colors.accent }]}>
+                <Text style={[styles.statusText, { color: theme.colors.textPrimary }]}>SYNC</Text>
+              </View>
+              <CheckCircle2 color={theme.colors.textPrimary} size={20} strokeWidth={3} />
+              <Text style={styles.moduleLabel}>CALENDAR</Text>
+            </Pressable>
+          </View>
         </View>
 
-        {/* Time Picker */}
-        {reminderEnabled && (
-          <View style={styles.timePickerBox}>
-            <DateTimePicker
-              value={(() => {
-                const d = new Date();
-                let currentHour = hour;
-                if (ampm === "PM" && currentHour < 12) currentHour += 12;
-                if (ampm === "AM" && currentHour === 12) currentHour = 0;
-                d.setHours(currentHour);
-                d.setMinutes(minute);
-                d.setSeconds(0);
-                return d;
-              })()}
-              mode="time"
-              display="spinner"
-              onChange={(event, selectedDate) => {
-                if (selectedDate) {
-                  let newHour = selectedDate.getHours();
-                  let newAmPm = newHour >= 12 ? "PM" : "AM";
-                  newHour = newHour % 12;
-                  if (newHour === 0) newHour = 12;
-                  
-                  setHour(newHour);
-                  setMinute(selectedDate.getMinutes());
-                  setAmPm(newAmPm);
-                }
-              }}
-              style={{ height: 120, width: "100%" }}
-              textColor={theme.colors.textPrimary}
-            />
-          </View>
-        )}
-
-        <View style={{ flex: 1 }} />
+        <View style={{ height: 20 }} />
 
         {/* Save */}
         <TouchableOpacity style={styles.sheetSaveBtn} onPress={handleSave}>
@@ -663,88 +695,95 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     marginBottom: 20,
   },
-  reminderToggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+
+  /* ── Tactical Scheduler Styles ── */
+  schedulerContainer: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 3,
+    borderColor: theme.colors.textPrimary,
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 16,
+    borderBottomWidth: 6,
+  },
+  sharedTimeModule: {
     backgroundColor: theme.colors.surfaceMuted,
-    padding: 14,
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    marginBottom: 12,
+  },
+  moduleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  moduleTitle: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: theme.colors.textPrimary,
+    letterSpacing: 1,
+  },
+  dateTimePickerColumn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureModulesRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  featureModule: {
+    flex: 1,
+    backgroundColor: theme.colors.surfaceMuted,
     borderRadius: 12,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
+    padding: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderBottomWidth: 4,
-    marginBottom: 16,
   },
-  reminderToggleLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  reminderIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 3,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  reminderIconBoxActive: {
+  moduleStatusBadge: {
+    position: 'absolute',
+    top: -8,
+    right: -4,
     backgroundColor: theme.colors.textPrimary,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: theme.colors.textPrimary,
   },
-  reminderToggleLabel: {
+  statusText: {
+    fontSize: 8,
+    fontWeight: '900',
+    color: theme.colors.surface,
+  },
+  moduleLabel: {
+    fontSize: 10,
+    fontWeight: '900',
     color: theme.colors.textPrimary,
-    fontSize: 12,
-    fontWeight: "900",
+    marginTop: 6,
     letterSpacing: 0.5,
   },
-  timePickerBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.surface,
+
+  sheetSyncBtn: {
+    backgroundColor: theme.colors.accent,
     borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 4,
-    padding: 16,
-    gap: 10,
-    marginBottom: 20,
+    marginBottom: 12,
   },
-  timeCol: {
-    alignItems: "center",
-    gap: 4,
-  },
-  timeArrow: {
-    padding: 4,
-  },
-  timeVal: {
-    fontSize: 32,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    minWidth: 48,
-    textAlign: "center",
-  },
-  timeSep: {
-    fontSize: 32,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    marginBottom: 4,
-  },
-  ampmBtn: {
-    backgroundColor: theme.colors.textPrimary,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    marginLeft: 6,
-    transform: [{ rotate: "2deg" }],
-  },
-  ampmText: {
+  sheetSyncBtnText: {
     color: theme.colors.surface,
     fontWeight: "900",
-    fontSize: 12,
+    fontSize: 14,
+    letterSpacing: 1,
   },
   sheetSaveBtn: {
     backgroundColor: theme.colors.primary,
@@ -781,3 +820,4 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
 });
+
