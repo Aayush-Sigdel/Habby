@@ -8,6 +8,7 @@ import React, {
 import Purchases, { LOG_LEVEL } from "react-native-purchases";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { identifyUser } from "../utils/posthog";
 
 const RC_API_KEY_APPLE = process.env.EXPO_PUBLIC_RC_API_KEY_APPLE;
 const RC_API_KEY_GOOGLE = process.env.EXPO_PUBLIC_RC_API_KEY_GOOGLE;
@@ -47,13 +48,15 @@ export function SubscriptionProvider({ children }) {
       setAppUserId(id ?? null);
       if (id) {
         await AsyncStorage.setItem(RC_APP_USER_ID_STORAGE_KEY, id);
+        // Identify in PostHog
+        identifyUser(id, { is_pro: isProActive });
       }
       return id;
     } catch (error) {
       console.warn("RevenueCat: could not read app user id", error?.message);
       return null;
     }
-  }, []);
+  }, [isProActive]);
 
   // ── Initialise RevenueCat ──
   useEffect(() => {
@@ -75,15 +78,18 @@ export function SubscriptionProvider({ children }) {
       const apiKey =
         Platform.OS === "ios" ? RC_API_KEY_APPLE : RC_API_KEY_GOOGLE;
 
-      if (!apiKey) {
-        console.warn("RevenueCat: missing API key for current platform");
+      if (!apiKey || apiKey.includes('your_')) {
+        console.warn("RevenueCat: missing or dummy API key for current platform");
         setIsRevenueCatReady(false);
         setLoading(false);
         return;
       }
 
       try {
-        Purchases.configure({ apiKey });
+        if (!isRCConfigured) {
+          Purchases.configure({ apiKey, appUserID: cachedId || undefined });
+          isRCConfigured = true;
+        }
         if (cancelled) return;
         setIsRevenueCatReady(true);
 
@@ -128,7 +134,7 @@ export function SubscriptionProvider({ children }) {
     void fetchOfferings();
   }, [isRevenueCatReady]);
 
-  // ── Listen for CustomerInfo updates from RevenueCat (renewals, webhooks, etc.) ──
+  // ── Listen for CustomerInfo updates from RevenueCat ──
   useEffect(() => {
     if (!isRevenueCatReady) return;
 
@@ -171,7 +177,7 @@ export function SubscriptionProvider({ children }) {
     return active;
   };
 
-  // ── Restore purchases (e.g. reinstall) ──
+  // ── Restore purchases ──
   const restorePurchases = async () => {
     const customerInfo = await Purchases.restorePurchases();
     const active = setEntitlementFromCustomerInfo(customerInfo);

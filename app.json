@@ -1,8 +1,9 @@
 {
-  "name": "Forge",
-  "slug": "focus",
+  "name": "Habby",
+  "displayName": "Habby",
+  "slug": "habby",
   "version": "1.0.0",
-  "scheme": "forge",
+  "scheme": "habby",
   "orientation": "portrait",
   "icon": "./assets/appLogo.png",
   "userInterfaceStyle": "light",
@@ -14,19 +15,17 @@
   "ios": {
     "supportsTablet": true,
     "icon": "./assets/appLogo.png",
-    "bundleIdentifier": "com.habby.app",
+    "bundleIdentifier": "com.arnapurnalabs.habby",
     "buildNumber": "1"
   },
   "android": {
-    "package": "com.habby.app",
+    "package": "com.arnapurnalabs.habby",
     "versionCode": 1,
     "adaptiveIcon": {
       "foregroundImage": "./assets/ottorTransparent.png",
       "backgroundColor": "#F9D923"
     },
     "permissions": [
-      "android.permission.RECORD_AUDIO",
-      "android.permission.MODIFY_AUDIO_SETTINGS",
       "android.permission.POST_NOTIFICATIONS"
     ]
   },

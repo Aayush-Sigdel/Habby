@@ -11,9 +11,9 @@ export default function Slide1() {
       currentIndex={0}
       cardTint={theme.colors.warningBg}
       lottieSource={require("../../assets/animations/Daily tasks.json")}
-      title="Get organized"
-      description="See habits and daily wins in one place."
-      buttonLabel="Next"
+      title="SYSTEM CORE"
+      description="CENTRALIZED MANAGEMENT OF HABITS AND DAILY PERFORMANCE OBJECTIVES."
+      buttonLabel="PROCEED"
       onPress={() => router.push("/(onboarding)/slide2")}
       onSkip={() => router.replace("/(main)/home")}
     />

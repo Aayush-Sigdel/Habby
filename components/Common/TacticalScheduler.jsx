@@ -5,10 +5,12 @@ import {
   Text,
   Pressable,
   Platform,
+  TouchableOpacity,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Bell, Check, Timer, Calendar as CalendarIcon } from "lucide-react-native";
+import { Bell, Check, Timer, Calendar as CalendarIcon, Clock } from "lucide-react-native";
 import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
 
 const formatDisplayDate = (date) =>
   date.toLocaleDateString([], {
@@ -39,20 +41,39 @@ export const TacticalScheduler = ({
   const selectedDateLabel = date ? formatDisplayDate(date) : "";
   const selectedTimeLabel = formatDisplayTime(hour, minute);
 
+  const handleReminderToggle = () => {
+    haptics.soft();
+    setReminderEnabled(!reminderEnabled);
+  };
+
+  const handleSyncPress = () => {
+    haptics.medium();
+    onSyncCalendar?.();
+  };
+
   return (
     <View style={styles.schedulerContainer}>
-      <View style={styles.sharedTimeModule}>
-        <View style={styles.moduleHeader}>
-          <Timer color={theme.colors.textPrimary} size={16} strokeWidth={3} />
-          <Text style={styles.moduleTitle}>SCHEDULE</Text>
+      {/* Time & Date Display Row */}
+      <View style={styles.timeIndicatorRow}>
+        <View style={styles.timeLabelBox}>
+          <Clock size={14} color={theme.colors.textPrimary} strokeWidth={3} />
+          <Text style={styles.timeLabelText}>
+            {showDate && selectedDateLabel ? `${selectedDateLabel} @ ` : ""}{selectedTimeLabel}
+          </Text>
         </View>
-        
-        <Text style={styles.dateTimePreview}>
-          {showDate && selectedDateLabel ? `${selectedDateLabel} • ` : ""}{selectedTimeLabel}
-        </Text>
+        {lastSyncLabel && (
+          <View style={styles.syncStatusPill}>
+            <Check size={10} color={theme.colors.surface} strokeWidth={5} />
+            <Text style={styles.syncStatusText}>SYNCED</Text>
+          </View>
+        )}
+      </View>
 
-        <View style={styles.pickerRow}>
-          {showDate && (
+      {/* Actual Pickers */}
+      <View style={styles.pickersContainer}>
+        {showDate && (
+          <View style={styles.pickerWrapper}>
+            <Text style={styles.miniLabel}>TARGET DATE</Text>
             <DateTimePicker
               value={date || new Date()}
               mode="date"
@@ -63,7 +84,10 @@ export const TacticalScheduler = ({
               style={styles.datePicker}
               textColor={theme.colors.textPrimary}
             />
-          )}
+          </View>
+        )}
+        <View style={styles.pickerWrapper}>
+          <Text style={styles.miniLabel}>TARGET TIME</Text>
           <DateTimePicker
             value={(() => {
               const d = new Date();
@@ -71,7 +95,7 @@ export const TacticalScheduler = ({
               return d;
             })()}
             mode="time"
-            display={Platform.OS === "ios" ? "spinner" : "default"}
+            display={Platform.OS === "ios" ? "compact" : "default"}
             onChange={(event, selectedDate) => {
               if (selectedDate) {
                 setTime(selectedDate.getHours(), selectedDate.getMinutes());
@@ -83,34 +107,19 @@ export const TacticalScheduler = ({
         </View>
       </View>
 
-      <View style={styles.featureModulesRow}>
-        {/* Reminder Module */}
-        <Pressable
-          onPress={() => setReminderEnabled(!reminderEnabled)}
+      <View style={styles.actionsGrid}>
+        {/* Reminder Toggle */}
+        <TouchableOpacity
+          onPress={handleReminderToggle}
+          activeOpacity={0.8}
           style={[
-            styles.featureModule,
-            reminderEnabled && {
-              backgroundColor: theme.colors.primary,
-              borderColor: theme.colors.textPrimary,
-            },
+            styles.actionModule,
+            reminderEnabled && styles.actionModuleEnabled,
           ]}
         >
-          <View
-            style={[
-              styles.moduleStatusBadge,
-              reminderEnabled && {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.textPrimary,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.statusText,
-                reminderEnabled && { color: theme.colors.textPrimary },
-              ]}
-            >
-              {reminderEnabled ? "ARMED" : "OFF"}
+          <View style={[styles.statusIndicator, reminderEnabled && { backgroundColor: theme.colors.surface }]}>
+            <Text style={[styles.statusText, reminderEnabled && { color: theme.colors.textPrimary }]}>
+              {reminderEnabled ? "ON" : "OFF"}
             </Text>
           </View>
           <Bell
@@ -118,66 +127,37 @@ export const TacticalScheduler = ({
             size={20}
             strokeWidth={3}
           />
-          <Text
-            style={[
-              styles.moduleLabel,
-              reminderEnabled && { color: theme.colors.surface },
-            ]}
-          >
-            NOTIFY ME
-          </Text>
-        </Pressable>
+          <Text style={[styles.actionLabel, reminderEnabled && { color: theme.colors.surface }]}>NOTIFICATIONS</Text>
+        </TouchableOpacity>
 
-        {/* Calendar Module */}
-        <Pressable
-          onPress={onSyncCalendar}
+        {/* Sync Action */}
+        <TouchableOpacity
+          onPress={handleSyncPress}
           disabled={calendarSyncing}
-          style={styles.featureModule}
-        >
-          <View
-            style={[
-              styles.moduleStatusBadge,
-              { backgroundColor: theme.colors.accent },
-            ]}
-          >
-            <Text style={[styles.statusText, { color: theme.colors.textPrimary }]}>
-              {calendarSyncing ? "..." : lastSyncLabel ? "DONE" : "SYNC"}
-            </Text>
-          </View>
-          <Check color={theme.colors.textPrimary} size={20} strokeWidth={3} />
-          <Text style={styles.moduleLabel}>CALENDAR</Text>
-        </Pressable>
-      </View>
-
-      {onSyncCalendar && (
-        <Pressable
-          onPress={onSyncCalendar}
-          disabled={calendarSyncing}
+          activeOpacity={0.8}
           style={[
-            styles.calendarSyncButton,
-            calendarSyncing && styles.calendarSyncButtonDisabled,
+            styles.actionModule,
+            lastSyncLabel && styles.actionModuleSynced,
           ]}
         >
-          <View style={styles.calendarSyncHeader}>
-            <Text style={styles.calendarSyncTitle}>SYNC TO CALENDAR</Text>
-            <View style={styles.calendarSyncPill}>
-              <Text style={styles.calendarSyncPillText}>
-                {calendarSyncing ? "SYNCING" : lastSyncLabel ? "DONE" : "READY"}
-              </Text>
-            </View>
+          <View style={[styles.statusIndicator, lastSyncLabel && { backgroundColor: theme.colors.textPrimary }]}>
+            <Text style={[styles.statusText, lastSyncLabel && { color: theme.colors.surface }]}>
+              {calendarSyncing ? "..." : lastSyncLabel ? "OK" : "GO"}
+            </Text>
           </View>
-          <Text style={styles.calendarSyncHint}>
-            {lastSyncLabel
-              ? `Last synced: ${lastSyncLabel}`
-              : `Create event for ${showDate ? selectedDateLabel : "today"} at ${selectedTimeLabel}.`}
-          </Text>
-        </Pressable>
-      )}
+          <CalendarIcon
+            color={theme.colors.textPrimary}
+            size={20}
+            strokeWidth={3}
+          />
+          <Text style={styles.actionLabel}>{calendarSyncing ? "SYNCING..." : "SYNC CALENDAR"}</Text>
+        </TouchableOpacity>
+      </View>
 
-      <Text style={styles.schedulerHint}>
-        {reminderEnabled
-          ? `Daily reminder armed for ${selectedTimeLabel}.`
-          : "Reminder is off. Time is still used for calendar sync."}
+      <Text style={styles.footerHint}>
+        {reminderEnabled 
+          ? `Mission reminders active for ${selectedTimeLabel}.` 
+          : "System notifications offline."}
       </Text>
     </View>
   );
@@ -186,141 +166,131 @@ export const TacticalScheduler = ({
 const styles = StyleSheet.create({
   schedulerContainer: {
     backgroundColor: theme.colors.surface,
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 16,
+    borderRadius: 24,
+    padding: 16,
     borderBottomWidth: 6,
+    marginBottom: 20,
   },
-  sharedTimeModule: {
-    backgroundColor: theme.colors.surfaceMuted,
-    borderRadius: 12,
-    padding: 10,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    marginBottom: 12,
+  timeIndicatorRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
   },
-  moduleHeader: {
+  timeLabelBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginBottom: 8,
-  },
-  moduleTitle: {
-    fontSize: 10,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    letterSpacing: 1,
-  },
-  dateTimePreview: {
-    color: theme.colors.textPrimary,
-    fontSize: 16,
-    fontWeight: "900",
-    marginBottom: 8,
-  },
-  pickerRow: {
-    alignItems: "center",
-    justifyContent: "center",
     gap: 8,
-  },
-  datePicker: {
-    width: "100%",
-    height: Platform.OS === "ios" ? 42 : 46,
-  },
-  timePicker: {
-    width: "100%",
-    height: Platform.OS === "ios" ? 88 : 46,
-  },
-  featureModulesRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  featureModule: {
-    flex: 1,
     backgroundColor: theme.colors.surfaceMuted,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    padding: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    borderBottomWidth: 4,
-  },
-  moduleStatusBadge: {
-    position: "absolute",
-    top: -8,
-    right: -4,
-    backgroundColor: theme.colors.textPrimary,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
     borderWidth: 1.5,
     borderColor: theme.colors.textPrimary,
   },
-  statusText: {
+  timeLabelText: {
+    fontSize: 12,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
+  },
+  syncStatusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: theme.colors.textPrimary,
+  },
+  syncStatusText: {
     fontSize: 8,
     fontWeight: "900",
     color: theme.colors.surface,
   },
-  moduleLabel: {
-    fontSize: 10,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    marginTop: 6,
-    letterSpacing: 0.5,
-  },
-  calendarSyncButton: {
-    marginTop: 10,
-    backgroundColor: theme.colors.surfaceMuted,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  calendarSyncButtonDisabled: {
-    opacity: 0.75,
-  },
-  calendarSyncHeader: {
+  pickersContainer: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 6,
+    gap: 12,
+    marginBottom: 16,
   },
-  calendarSyncTitle: {
-    color: theme.colors.textPrimary,
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.7,
-  },
-  calendarSyncPill: {
-    backgroundColor: theme.colors.accent,
-    borderRadius: 999,
+  pickerWrapper: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+    borderRadius: 16,
+    padding: 10,
     borderWidth: 1.5,
     borderColor: theme.colors.textPrimary,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    alignItems: "center",
   },
-  calendarSyncPillText: {
+  miniLabel: {
+    fontSize: 8,
+    fontWeight: "900",
+    color: theme.colors.textSecondary,
+    marginBottom: 6,
+    letterSpacing: 1,
+  },
+  datePicker: {
+    height: 34,
+    width: '100%',
+  },
+  timePicker: {
+    height: 34,
+    width: '100%',
+  },
+  actionsGrid: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  actionModule: {
+    flex: 1,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderRadius: 18,
+    paddingVertical: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+  },
+  actionModuleEnabled: {
+    backgroundColor: theme.colors.primary,
+  },
+  actionModuleSynced: {
+    borderColor: theme.colors.primary,
+  },
+  statusIndicator: {
+    position: "absolute",
+    top: -8,
+    right: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: theme.colors.textPrimary,
+    backgroundColor: theme.colors.background,
+  },
+  statusText: {
+    fontSize: 8,
+    fontWeight: "900",
     color: theme.colors.textPrimary,
+  },
+  actionLabel: {
     fontSize: 9,
     fontWeight: "900",
+    color: theme.colors.textPrimary,
+    marginTop: 8,
     letterSpacing: 0.5,
   },
-  calendarSyncHint: {
-    color: theme.colors.textSecondary,
-    fontSize: 11,
-    fontWeight: "700",
-    lineHeight: 16,
-  },
-  schedulerHint: {
-    fontSize: 10,
+  footerHint: {
+    fontSize: 9,
     fontWeight: "800",
     color: theme.colors.textSecondary,
     textAlign: "center",
-    marginTop: 12,
-    lineHeight: 15,
+    marginTop: 16,
+    opacity: 0.7,
   },
 });

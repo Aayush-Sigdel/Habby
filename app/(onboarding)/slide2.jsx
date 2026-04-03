@@ -11,9 +11,9 @@ export default function Slide2() {
       currentIndex={1}
       cardTint={theme.colors.primaryBg}
       lottieSource={require("../../assets/animations/fire.json")}
-      title="Stay disciplined"
-      description="Start focus timers right from your habits."
-      buttonLabel="Next"
+      title="OPERATIONAL FOCUS"
+      description="EXECUTE DEEP WORK SESSIONS WITH INTEGRATED PRECISION TIMERS."
+      buttonLabel="PROCEED"
       onPress={() => router.push("/(onboarding)/slide3")}
       onSkip={() => router.replace("/(main)/home")}
     />

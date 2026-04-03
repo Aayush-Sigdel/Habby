@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -6,282 +6,154 @@ import {
   Dimensions,
   TouchableOpacity,
   StatusBar,
-  Image,
 } from "react-native";
 import Animated, {
-  FadeIn,
   FadeInDown,
   FadeInUp,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
 } from "react-native-reanimated";
 import LottieView from "lottie-react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
+import { trackEvent } from "../../utils/posthog";
 
 const { width } = Dimensions.get("window");
-const DEFAULT_TOTAL_SLIDES = 3;
-const DOT_HEIGHT = 10;
-const DOT_ACTIVE_WIDTH = 28;
-const DOT_IDLE_WIDTH = 10;
 
-function ProgressDot({ active }) {
-  const animWidth = useSharedValue(active ? DOT_ACTIVE_WIDTH : DOT_IDLE_WIDTH);
-  const animBg = useSharedValue(active ? theme.colors.textPrimary : theme.colors.surfaceMuted);
-
-  useEffect(() => {
-    animWidth.value = withTiming(active ? DOT_ACTIVE_WIDTH : DOT_IDLE_WIDTH, {
-      duration: 200,
-    });
-  }, [active]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    width: animWidth.value,
-    backgroundColor: active ? theme.colors.textPrimary : theme.colors.surfaceMuted,
-  }));
-
-  return <Animated.View style={[styles.progressDot, animatedStyle]} />;
-}
-
-export default function OnboardingSlide({
-  currentIndex = 0,
-  totalSlides = DEFAULT_TOTAL_SLIDES,
-  cardTint = theme.colors.primary,
+const OnboardingSlide = ({
+  currentIndex,
   lottieSource,
   title,
   description,
-  buttonLabel = "CONTINUE",
+  buttonLabel,
   onPress,
   onSkip,
-  footerHint,
-}) {
+  cardTint,
+}) => {
+  const insets = useSafeAreaInsets();
+
+  const handlePress = () => {
+    haptics.medium();
+    trackEvent('onboarding_next_clicked', { slide: currentIndex, title });
+    onPress();
+  };
+
+  const handleSkip = () => {
+    haptics.soft();
+    trackEvent('onboarding_skip_clicked', { slide: currentIndex });
+    onSkip();
+  };
+
   return (
-    <View style={styles.root}>
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor="transparent"
-        translucent
-      />
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" />
+      
+      {/* ── Skip Button ── */}
+      <TouchableOpacity 
+        style={[styles.skipBtn, { top: insets.top + 10 }]} 
+        onPress={handleSkip}
+      >
+        <Text style={styles.skipText}>SKIP</Text>
+      </TouchableOpacity>
 
-      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-        {/* Header */}
-        <Animated.View
-          entering={FadeInDown.duration(400)}
-          style={styles.header}
+      <View style={styles.content}>
+        {/* ── Animation Area ── */}
+        <Animated.View 
+          entering={FadeInDown.duration(600)} 
+          style={[styles.lottieContainer, { backgroundColor: cardTint || theme.colors.surfaceMuted }]}
         >
-          <View style={styles.brandChip}>
-            <Image
-              source={require("../../assets/appLogo.png")}
-              style={styles.brandIcon}
-              resizeMode="cover"
-            />
-            <Text style={styles.brandText}>FORGE</Text>
-          </View>
-
-          {currentIndex < totalSlides - 1 ? (
-            <TouchableOpacity
-              onPress={() => {
-                haptics.soft();
-                onSkip?.();
-              }}
-              style={styles.skipButton}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.skipText}>SKIP</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.skipPlaceholder} />
-          )}
+          <LottieView
+            source={lottieSource}
+            autoPlay
+            loop
+            style={styles.lottie}
+          />
         </Animated.View>
 
-        {/* Hero Illustration */}
-        <View style={styles.illustrationContainer}>
-          {lottieSource && (
-            <Animated.View entering={FadeIn.delay(100).duration(400)} style={[styles.lottieBox, { backgroundColor: cardTint }]}>
-              <LottieView
-                source={lottieSource}
-                autoPlay
-                loop
-                style={styles.heroLottie}
-              />
-            </Animated.View>
-          )}
+        {/* ── Text Area ── */}
+        <View style={styles.textContainer}>
+          <Animated.Text 
+            entering={FadeInDown.delay(200).duration(600)} 
+            style={styles.title}
+          >
+            {title.toUpperCase()}
+          </Animated.Text>
+          <Animated.Text 
+            entering={FadeInDown.delay(400).duration(600)} 
+            style={styles.description}
+          >
+            {description.toUpperCase()}
+          </Animated.Text>
         </View>
 
-        {/* Content & Controls */}
-        <Animated.View
-          entering={FadeInUp.delay(150).duration(400)}
-          style={styles.bottomContent}
+        {/* ── Progress Dots ── */}
+        <View style={styles.progressContainer}>
+          {[0, 1, 2].map((i) => (
+            <View 
+              key={i} 
+              style={[
+                styles.dot, 
+                i === currentIndex && styles.activeDot,
+                i === currentIndex && { backgroundColor: theme.colors.textPrimary }
+              ]} 
+            />
+          ))}
+        </View>
+      </View>
+
+      {/* ── Footer Button ── */}
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 24) }]}>
+        <TouchableOpacity 
+          style={styles.primaryButton} 
+          onPress={handlePress}
+          activeOpacity={0.9}
         >
-          <View style={styles.textContainer}>
-            <Text style={styles.heroTitle}>{title.toUpperCase()}</Text>
-            <Text style={styles.heroDescription}>{description.toUpperCase()}</Text>
-          </View>
-
-          <View style={styles.progressRow}>
-            {Array.from({ length: totalSlides }).map((_, index) => (
-              <ProgressDot key={index} active={index === currentIndex} />
-            ))}
-          </View>
-
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={() => {
-              haptics.medium();
-              onPress?.();
-            }}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.primaryButtonText}>{buttonLabel.toUpperCase()}</Text>
-          </TouchableOpacity>
-
-          {footerHint && (
-            <Animated.Text
-              entering={FadeIn.delay(200).duration(300)}
-              style={styles.footerHint}
-            >
-              {footerHint.toUpperCase()}
-            </Animated.Text>
-          )}
-        </Animated.View>
-      </SafeAreaView>
+          <Text style={styles.primaryButtonText}>{buttonLabel.toUpperCase()}</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  safeArea: {
-    flex: 1,
-    justifyContent: "space-between",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
-  brandChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  brandIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-  },
-  brandText: {
-    fontSize: 14,
-    fontWeight: "900",
-    letterSpacing: 1,
-    color: theme.colors.textPrimary,
-  },
-  skipButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: theme.colors.surfaceMuted,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 3,
-  },
-  skipText: {
-    fontSize: 11,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-  },
-  skipPlaceholder: {
-    width: 60,
-  },
-  illustrationContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 32,
-  },
-  lottieBox: {
-    width: '90%',
-    aspectRatio: 1,
-    borderRadius: 20,
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  skipBtn: { position: 'absolute', right: 24, zIndex: 10 },
+  skipText: { fontSize: 12, fontWeight: '900', color: theme.colors.textSecondary, letterSpacing: 1 },
+  
+  content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  
+  lottieContainer: {
+    width: width * 0.85,
+    height: width * 0.85,
+    borderRadius: 32,
     borderWidth: 3,
     borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 8,
-    justifyContent: "center",
-    alignItems: "center",
+    borderBottomWidth: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 40,
+    overflow: 'hidden'
   },
-  heroLottie: {
-    width: "75%",
-    height: "75%",
-  },
-  bottomContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  textContainer: {
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  heroTitle: {
-    fontSize: 26,
-    lineHeight: 30,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    textAlign: "center",
-    letterSpacing: -0.5,
-    marginBottom: 8,
-  },
-  heroDescription: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: theme.colors.textSecondary,
-    textAlign: "center",
-    fontWeight: "800",
-    letterSpacing: 0.5,
-  },
-  progressRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
-    marginBottom: 24,
-  },
-  progressDot: {
-    height: DOT_HEIGHT,
-    borderRadius: DOT_HEIGHT / 2,
+  lottie: { width: '80%', height: '80%' },
+  
+  textContainer: { alignItems: 'center', gap: 16 },
+  title: { fontSize: 32, fontWeight: '900', color: theme.colors.textPrimary, textAlign: 'center', letterSpacing: -1 },
+  description: { fontSize: 13, fontWeight: '800', color: theme.colors.textSecondary, textAlign: 'center', lineHeight: 20, letterSpacing: 0.5 },
+  
+  progressContainer: { flexDirection: 'row', gap: 8, marginTop: 40 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.surfaceMuted, borderWidth: 1.5, borderColor: theme.colors.textPrimary },
+  activeDot: { width: 24 },
+  
+  footer: { paddingHorizontal: 32, width: '100%' },
+  primaryButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 20,
+    borderRadius: 20,
+    alignItems: 'center',
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 6,
   },
-  primaryButton: {
-    width: "100%",
-    borderRadius: 14,
-    backgroundColor: theme.colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 14,
-    borderWidth: 2.5,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 5,
-  },
-  primaryButtonText: {
-    color: theme.colors.textPrimary,
-    fontSize: 14,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  footerHint: {
-    marginTop: 12,
-    textAlign: "center",
-    color: theme.colors.textSecondary,
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-  },
+  primaryButtonText: { color: theme.colors.textPrimary, fontSize: 18, fontWeight: '900', letterSpacing: 1 },
 });
+
+export default OnboardingSlide;

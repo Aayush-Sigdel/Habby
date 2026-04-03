@@ -73,6 +73,8 @@ const normaliseTask = (task) => {
 // ── Tactile Button (Brutalist 3D Press) ─────────────────────────────────────
 const TactileButton = ({
   onPress,
+  onPressIn,
+  onPressOut,
   disabled,
   wrapperStyle,
   innerStyle,
@@ -90,6 +92,8 @@ const TactileButton = ({
       <Pressable
         disabled={disabled}
         onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
         style={({ pressed }) => [
           styles.tactileInner,
           innerStyle,
@@ -213,6 +217,10 @@ const FocusTimerLayout = () => {
   const habitIdRef = useRef(habitId || null);
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
+
+  useEffect(() => {
+    return () => stopAdjusting();
+  }, []);
 
   const {
     focusTasks,
@@ -473,6 +481,44 @@ const FocusTimerLayout = () => {
     setTimer(newTime);
   };
 
+  const adjustTimerIntervalRef = useRef(null);
+  const adjustStepCountRef = useRef(0);
+
+  const startAdjusting = (direction) => {
+    if (isRunning || isBreak) return;
+    stopAdjusting();
+    adjustStepCountRef.current = 0;
+
+    const runAdjustment = () => {
+      let minutes = 1;
+      if (adjustStepCountRef.current > 15) {
+        minutes = 5;
+      } else if (adjustStepCountRef.current > 5) {
+        minutes = 2;
+      }
+
+      adjustTimer(direction * minutes * 60);
+      adjustStepCountRef.current++;
+
+      const nextDelay =
+        adjustStepCountRef.current > 15
+          ? 100
+          : adjustStepCountRef.current > 5
+            ? 150
+            : 300;
+      adjustTimerIntervalRef.current = setTimeout(runAdjustment, nextDelay);
+    };
+
+    runAdjustment();
+  };
+
+  const stopAdjusting = () => {
+    if (adjustTimerIntervalRef.current) {
+      clearTimeout(adjustTimerIntervalRef.current);
+      adjustTimerIntervalRef.current = null;
+    }
+  };
+
   // Scrolling logic
   const activeScrollIndex = useSharedValue(defaultIndex);
   const triggerHapticTick = () => Haptics.selectionAsync();
@@ -667,9 +713,8 @@ const FocusTimerLayout = () => {
         <View style={styles.timerMainContainer}>
           <View style={styles.timerRow}>
             <TactileButton
-              onPress={
-                isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)
-              }
+              onPressIn={() => startAdjusting(-1)}
+              onPressOut={stopAdjusting}
               disabled={isRunning || isBreak}
               wrapperStyle={styles.adjustBtnWrapper}
               innerStyle={styles.adjustBtnInner}
@@ -686,9 +731,8 @@ const FocusTimerLayout = () => {
             </Text>
 
             <TactileButton
-              onPress={
-                isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)
-              }
+              onPressIn={() => startAdjusting(1)}
+              onPressOut={stopAdjusting}
               disabled={isRunning || isBreak}
               wrapperStyle={styles.adjustBtnWrapper}
               innerStyle={styles.adjustBtnInner}
@@ -804,9 +848,8 @@ const FocusTimerLayout = () => {
 
           <View style={styles.lsDock}>
             <TactileButton
-              onPress={
-                isRunning || isBreak ? undefined : () => adjustTimer(-5 * 60)
-              }
+              onPressIn={() => startAdjusting(-1)}
+              onPressOut={stopAdjusting}
               disabled={isRunning || isBreak}
               wrapperStyle={styles.lsDockIconBtnWrap}
               innerStyle={styles.lsDockIconBtn}
@@ -842,9 +885,8 @@ const FocusTimerLayout = () => {
             )}
 
             <TactileButton
-              onPress={
-                isRunning || isBreak ? undefined : () => adjustTimer(5 * 60)
-              }
+              onPressIn={() => startAdjusting(1)}
+              onPressOut={stopAdjusting}
               disabled={isRunning || isBreak}
               wrapperStyle={styles.lsDockIconBtnWrap}
               innerStyle={styles.lsDockIconBtn}

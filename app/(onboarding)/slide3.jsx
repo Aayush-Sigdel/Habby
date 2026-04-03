@@ -11,10 +11,11 @@ export default function Slide3() {
       currentIndex={2}
       cardTint={theme.colors.accentBg}
       lottieSource={require("../../assets/animations/trophy.json")}
-      title="See your progress"
-      description="Track wins and review what works."
-      buttonLabel="Personalize"
+      title="SYSTEM OUTPUT"
+      description="ANALYZE PERFORMANCE DATA AND VISUALIZE MISSION PROGRESS."
+      buttonLabel="INITIALIZE"
       onPress={() => router.push("/(onboarding)/q1")}
+      onSkip={() => router.replace("/(main)/home")}
     />
   );
 }

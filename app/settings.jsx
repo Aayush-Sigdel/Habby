@@ -13,6 +13,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Pressable,
+  Linking,
 } from "react-native";
 import Animated, {
   FadeIn,
@@ -43,6 +44,8 @@ import {
   Headset,
   Mail,
   FileText,
+  CreditCard,
+  PlayCircle,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../contexts/AppContext";
@@ -335,6 +338,18 @@ export default function SettingsPage() {
     }
   };
 
+  const handleManageSubscription = () => {
+    if (Platform.OS === 'ios') {
+      Linking.openURL('https://apps.apple.com/account/subscriptions');
+    } else {
+      Linking.openURL('https://play.google.com/store/account/subscriptions');
+    }
+  };
+
+  const handleGoToOnboarding = () => {
+    router.push("/(onboarding)/welcome");
+  };
+
   // --- Focus Routines State ---
   const [expandedIds, setExpandedIds] = useState(new Set());
   const tasks = focusTasks
@@ -620,6 +635,66 @@ export default function SettingsPage() {
               <Text style={styles.settingLabel}>RESTORE PURCHASES</Text>
               <Text style={styles.settingSubtitle}>
                 RECOVER PREVIOUS SUBSCRIPTION
+              </Text>
+            </View>
+            <ChevronRight
+              size={24}
+              color={theme.colors.textPrimary}
+              strokeWidth={3}
+            />
+          </TouchableOpacity>
+          <Divider />
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={handleManageSubscription}
+            activeOpacity={0.6}
+          >
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.surfaceMuted },
+              ]}
+            >
+              <CreditCard
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>MANAGE SUBSCRIPTION</Text>
+              <Text style={styles.settingSubtitle}>
+                VIEW OR CANCEL ACTIVE PLAN
+              </Text>
+            </View>
+            <ChevronRight
+              size={24}
+              color={theme.colors.textPrimary}
+              strokeWidth={3}
+            />
+          </TouchableOpacity>
+          <Divider />
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={handleGoToOnboarding}
+            activeOpacity={0.6}
+          >
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.surfaceMuted },
+              ]}
+            >
+              <PlayCircle
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
+            </View>
+            <View style={styles.settingContent}>
+              <Text style={styles.settingLabel}>VIEW ONBOARDING</Text>
+              <Text style={styles.settingSubtitle}>
+                REPLAY WELCOME TUTORIAL
               </Text>
             </View>
             <ChevronRight
