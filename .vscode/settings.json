@@ -1,5 +1,4 @@
 {
-    "cSpell.words": [
-        "Pressable"
-    ]
+  "cSpell.words": ["Pressable"],
+  "java.compile.nullAnalysis.mode": "automatic"
 }

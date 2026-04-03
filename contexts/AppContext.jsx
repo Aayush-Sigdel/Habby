@@ -10,11 +10,6 @@ import { Flower2, Droplets, Dumbbell } from "lucide-react-native";
 import { getItem, setItem, clearAll } from "../utils/database";
 import { WALLPAPER_MAP } from "../constants/wallpapers";
 import { cancelScheduledNotifications } from "../utils/notifications";
-import {
-  buildHomeWidgetSnapshotFromState,
-  persistHomeWidgetSnapshot,
-} from "../utils/homeWidgetSnapshot";
-import { syncHomeWidgets } from "../utils/homeWidgetsSync";
 
 // ==========================================
 // ICON REGISTRY (serialise ←→ component)
@@ -88,7 +83,9 @@ const buildCounterHistory = (entries, target) =>
           },
         },
         checkedDays:
-          count >= target ? addCheckedDate(state.checkedDays, date) : state.checkedDays,
+          count >= target
+            ? addCheckedDate(state.checkedDays, date)
+            : state.checkedDays,
       };
     },
     { counters: {}, checkedDays: {} },
@@ -118,7 +115,9 @@ const normaliseFocusTask = (task, fallbackId) => {
         ? task.name
         : "Routine",
     focus: Number.isFinite(focus) ? Math.max(1, Math.round(focus)) : 25,
-    break: Number.isFinite(breakMinutes) ? Math.max(1, Math.round(breakMinutes)) : 5,
+    break: Number.isFinite(breakMinutes)
+      ? Math.max(1, Math.round(breakMinutes))
+      : 5,
   };
 };
 
@@ -157,7 +156,9 @@ const normaliseFocusPreferences = (prefs, fallbackPrefs) => ({
       ? prefs.autoStartBreaks
       : fallbackPrefs.autoStartBreaks,
   tickSound:
-    typeof prefs?.tickSound === "boolean" ? prefs.tickSound : fallbackPrefs.tickSound,
+    typeof prefs?.tickSound === "boolean"
+      ? prefs.tickSound
+      : fallbackPrefs.tickSound,
 });
 
 const createInitialFocusTasks = () =>
@@ -196,7 +197,7 @@ const createInitialHabits = () => [
     timerHours: 0,
     timerMinutes: 45,
     timerElapsed: {},
-  }
+  },
 ];
 
 const createInitialWidgets = () => [
@@ -207,24 +208,22 @@ const createInitialWidgets = () => [
     iconName: "tasks",
     items: [
       { id: "t1", title: "Review pull requests", completed: false },
-      { id: "t2", title: "Update documentation", completed: false }
-    ]
+      { id: "t2", title: "Update documentation", completed: false },
+    ],
   },
   {
     id: "w_default_2",
     type: "list",
     title: "Tomorrow",
     iconName: "calendar",
-    items: [
-      { id: "t3", title: "Team sync meeting", completed: false }
-    ]
+    items: [{ id: "t3", title: "Team sync meeting", completed: false }],
   },
   {
     id: "w_default_3",
     type: "note",
     title: "Journal",
     iconName: "note",
-    content: "Reflect on today's progress..."
+    content: "Reflect on today's progress...",
   },
   {
     id: "w_default_4",
@@ -233,18 +232,16 @@ const createInitialWidgets = () => [
     iconName: "star",
     items: [
       { id: "t4", title: "Inception", completed: false },
-      { id: "t5", title: "Dune", completed: false }
-    ]
+      { id: "t5", title: "Dune", completed: false },
+    ],
   },
   {
     id: "w_default_5",
     type: "list",
     title: "Shopping",
     iconName: "cart",
-    items: [
-      { id: "t6", title: "Coffee beans", completed: false }
-    ]
-  }
+    items: [{ id: "t6", title: "Coffee beans", completed: false }],
+  },
 ];
 
 const createInitialFocusPreferences = () => ({ ...DEFAULT_FOCUS_PREFERENCES });
@@ -301,12 +298,12 @@ const deserialiseBg = (stored) => {
 function loadInitialState() {
   try {
     const defaults = buildInitialState();
-    const habits       = getItem("habits");
-    const widgets      = getItem("widgets");
-    const focusTasks   = getItem("focusTasks");
-    const focusPrefs   = getItem("focusPreferences");
-    const homePrefs    = getItem("homePreferences");
-    const bg           = getItem("selectedBackground");
+    const habits = getItem("habits");
+    const widgets = getItem("widgets");
+    const focusTasks = getItem("focusTasks");
+    const focusPrefs = getItem("focusPreferences");
+    const homePrefs = getItem("homePreferences");
+    const bg = getItem("selectedBackground");
 
     return {
       habits: habits ? deserialiseHabits(habits) : defaults.habits,
@@ -317,11 +314,14 @@ function loadInitialState() {
         defaults.focusPreferences,
       ),
       homePreferences: homePrefs ?? defaults.homePreferences,
-      selectedBackground: bg ? deserialiseBg(bg) ?? defaults.selectedBackground : defaults.selectedBackground,
+      selectedBackground: bg
+        ? (deserialiseBg(bg) ?? defaults.selectedBackground)
+        : defaults.selectedBackground,
+      focusStats: getItem("focusStats") ?? {},
     };
   } catch (e) {
     console.warn("[AppContext] loadInitialState failed, using defaults:", e);
-    return buildInitialState();
+    return { ...buildInitialState(), focusStats: {} };
   }
 }
 
@@ -342,15 +342,22 @@ export const AppProvider = ({ children }) => {
   const initial = useRef(loadInitialState()).current;
 
   // --- State ---
-  const [habits, setHabits]                     = useState(initial.habits);
-  const [widgets, setWidgets]                    = useState(initial.widgets);
-  const [focusTasks, setFocusTasks]              = useState(initial.focusTasks);
-  const [focusPreferences, setFocusPreferences]  = useState(initial.focusPreferences);
-  const [homePreferences, setHomePreferences]    = useState(initial.homePreferences);
-  const [selectedBackground, setSelectedBackground] = useState(initial.selectedBackground);
+  const [habits, setHabits] = useState(initial.habits);
+  const [widgets, setWidgets] = useState(initial.widgets);
+  const [focusTasks, setFocusTasks] = useState(initial.focusTasks);
+  const [focusPreferences, setFocusPreferences] = useState(
+    initial.focusPreferences,
+  );
+  const [homePreferences, setHomePreferences] = useState(
+    initial.homePreferences,
+  );
+  const [selectedBackground, setSelectedBackground] = useState(
+    initial.selectedBackground,
+  );
+  const [focusStats, setFocusStats] = useState(initial.focusStats);
 
   // Transient — not persisted
-  const [activeTimer, setActiveTimer]            = useState(null);
+  const [activeTimer, setActiveTimer] = useState(null);
 
   // ── Auto-persist on state changes ──────────────────────────────────────────
   const mounted = useRef(false);
@@ -360,7 +367,7 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     if (!mounted.current) return;
-    
+
     if (habitsTimeoutRef.current) clearTimeout(habitsTimeoutRef.current);
     habitsTimeoutRef.current = setTimeout(() => {
       setItem("habits", serialiseHabits(habits));
@@ -397,43 +404,49 @@ export const AppProvider = ({ children }) => {
   }, [selectedBackground]);
 
   useEffect(() => {
-    const snapshot = buildHomeWidgetSnapshotFromState({
-      habits,
-      widgets,
-      homePreferences,
-    });
-
-    latestWidgetSnapshot.current = snapshot;
-    persistHomeWidgetSnapshot(snapshot);
-
     if (!mounted.current) return;
-    
-    const syncTimeout = setTimeout(() => {
-      void syncHomeWidgets(snapshot);
-    }, 500);
-    
-    return () => clearTimeout(syncTimeout);
-  }, [habits, widgets, homePreferences]);
+    setItem("focusStats", focusStats);
+  }, [focusStats]);
 
   // Flip AFTER all persist effects have run (declared last on purpose)
   useEffect(() => {
     mounted.current = true;
-    if (latestWidgetSnapshot.current) {
-      void syncHomeWidgets(latestWidgetSnapshot.current);
-    }
   }, []);
 
+  // ── Focus Stats Helpers ───────────────────────────────────────────────────
+  const addFocusTime = useCallback((seconds) => {
+    const dateKey = new Date().toISOString().split("T")[0];
+    setFocusStats((prev) => ({
+      ...prev,
+      [dateKey]: (prev[dateKey] || 0) + seconds,
+    }));
+  }, []);
+
+  const getDailyFocusTime = useCallback(
+    (date = new Date()) => {
+      const dateKey = date.toISOString().split("T")[0];
+      return focusStats[dateKey] || 0;
+    },
+    [focusStats],
+  );
+
   // ── Timer helpers (unchanged) ──────────────────────────────────────────────
+
   const startTimer = useCallback((taskName, totalSeconds) => {
-    setActiveTimer({ taskName, totalSeconds, remainingSeconds: totalSeconds, isRunning: true });
+    setActiveTimer({
+      taskName,
+      totalSeconds,
+      remainingSeconds: totalSeconds,
+      isRunning: true,
+    });
   }, []);
 
   const updateTimerRemaining = useCallback((remainingSeconds) => {
-    setActiveTimer((prev) => prev ? { ...prev, remainingSeconds } : null);
+    setActiveTimer((prev) => (prev ? { ...prev, remainingSeconds } : null));
   }, []);
 
   const updateTimerRunning = useCallback((isRunning) => {
-    setActiveTimer((prev) => prev ? { ...prev, isRunning } : null);
+    setActiveTimer((prev) => (prev ? { ...prev, isRunning } : null));
   }, []);
 
   const clearTimer = useCallback(() => {
@@ -450,7 +463,10 @@ export const AppProvider = ({ children }) => {
         if (h.id !== habitId) return h;
         const days = h.checkedDays?.[wk] || [];
         if (days.includes(dayIndex)) return h;
-        return { ...h, checkedDays: { ...h.checkedDays, [wk]: [...days, dayIndex] } };
+        return {
+          ...h,
+          checkedDays: { ...h.checkedDays, [wk]: [...days, dayIndex] },
+        };
       }),
     );
   }, []);
@@ -458,12 +474,19 @@ export const AppProvider = ({ children }) => {
   // ── Clear all data (factory reset → initial defaults) ──────────────────────
   const clearAllData = useCallback(async () => {
     const defaults = buildInitialState();
-    const habitNotificationIds = habits.flatMap((habit) => habit.reminder?.notificationIds || []);
+    const habitNotificationIds = habits.flatMap(
+      (habit) => habit.reminder?.notificationIds || [],
+    );
     const taskNotificationIds = widgets.flatMap((widget) =>
-      (widget.items || []).flatMap((task) => task.reminder?.notificationIds || []),
+      (widget.items || []).flatMap(
+        (task) => task.reminder?.notificationIds || [],
+      ),
     );
 
-    await cancelScheduledNotifications([...habitNotificationIds, ...taskNotificationIds]);
+    await cancelScheduledNotifications([
+      ...habitNotificationIds,
+      ...taskNotificationIds,
+    ]);
     clearAll();
     setHabits(defaults.habits);
     setWidgets(defaults.widgets);
@@ -471,6 +494,7 @@ export const AppProvider = ({ children }) => {
     setFocusPreferences(defaults.focusPreferences);
     setHomePreferences(defaults.homePreferences);
     setSelectedBackground(defaults.selectedBackground);
+    setFocusStats({});
     setActiveTimer(null);
   }, [habits, widgets]);
 
@@ -489,6 +513,9 @@ export const AppProvider = ({ children }) => {
         setHomePreferences,
         selectedBackground,
         setSelectedBackground,
+        focusStats,
+        addFocusTime,
+        getDailyFocusTime,
         activeTimer,
         startTimer,
         updateTimerRemaining,

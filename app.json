@@ -45,76 +45,11 @@
         "calendarPermission": "The app needs to access your calendar to sync your habits.",
         "remindersPermission": "The app needs to access your reminders to sync your habits."
       }
-    ],
-    [
-      "react-native-android-widget",
-      {
-        "widgets": [
-          {
-            "name": "StreakWidget",
-            "label": "Streak",
-            "description": "Shows your current streak and today's habit progress.",
-            "minWidth": "120dp",
-            "minHeight": "120dp",
-            "targetCellWidth": 2,
-            "targetCellHeight": 2,
-            "resizeMode": "horizontal|vertical",
-            "updatePeriodMillis": 1800000
-          },
-          {
-            "name": "HabitWidget",
-            "label": "Habit",
-            "description": "Shows your next habit and completion count.",
-            "minWidth": "250dp",
-            "minHeight": "120dp",
-            "targetCellWidth": 4,
-            "targetCellHeight": 2,
-            "resizeMode": "horizontal|vertical",
-            "updatePeriodMillis": 1800000
-          },
-          {
-            "name": "TaskWidget",
-            "label": "Task",
-            "description": "Shows pending tasks from your pinned task list.",
-            "minWidth": "250dp",
-            "minHeight": "180dp",
-            "targetCellWidth": 4,
-            "targetCellHeight": 3,
-            "resizeMode": "horizontal|vertical",
-            "updatePeriodMillis": 1800000
-          }
-        ]
-      }
-    ],
-    [
-      "react-native-widget-extension",
-      {
-        "widgetsFolder": "widgets/ios",
-        "deploymentTarget": "14.0",
-        "groupIdentifier": "group.com.habby.app"
-      }
     ]
   ],
   "extra": {
     "router": {},
     "eas": {
-      "build": {
-        "experimental": {
-          "ios": {
-            "appExtensions": [
-              {
-                "targetName": "ForgeWidgets",
-                "bundleIdentifier": "com.habby.app.ForgeWidgets",
-                "entitlements": {
-                  "com.apple.security.application-groups": [
-                    "group.com.habby.app"
-                  ]
-                }
-              }
-            ]
-          }
-        }
-      },
       "projectId": "a405d8e6-1e7c-44bd-8256-2d4f6056b498"
     }
   },

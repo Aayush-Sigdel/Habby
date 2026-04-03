@@ -12,7 +12,7 @@ import {
   Modal,
   TextInput,
   KeyboardAvoidingView,
-  Pressable
+  Pressable,
 } from "react-native";
 import Animated, {
   FadeIn,
@@ -42,7 +42,7 @@ import {
   ListChecks,
   Headset,
   Mail,
-  FileText
+  FileText,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../contexts/AppContext";
@@ -136,7 +136,11 @@ const TaskItem = ({ task, onToggle, onUpdate, onDelete }) => {
             </Text>
           </View>
           <Animated.View style={[styles.iconContainer, arrowStyle]}>
-            <ChevronDown color={theme.colors.textPrimary} size={24} strokeWidth={3} />
+            <ChevronDown
+              color={theme.colors.textPrimary}
+              size={24}
+              strokeWidth={3}
+            />
           </Animated.View>
         </Pressable>
 
@@ -166,14 +170,27 @@ const TaskItem = ({ task, onToggle, onUpdate, onDelete }) => {
   );
 };
 
-const SettingRow = ({ icon: Icon, iconColor, iconBg, label, subtitle, value, onToggle, isStepper, onMinus, onPlus }) => (
+const SettingRow = ({
+  icon: Icon,
+  iconColor,
+  iconBg,
+  label,
+  subtitle,
+  value,
+  onToggle,
+  isStepper,
+  onMinus,
+  onPlus,
+}) => (
   <View style={styles.settingRow}>
     <View style={[styles.settingIconWrap, { backgroundColor: iconBg }]}>
       <Icon size={20} color={iconColor} strokeWidth={2.5} />
     </View>
     <View style={styles.settingContent}>
       <Text style={styles.settingLabel}>{label.toUpperCase()}</Text>
-      {subtitle && <Text style={styles.settingSubtitle}>{subtitle.toUpperCase()}</Text>}
+      {subtitle && (
+        <Text style={styles.settingSubtitle}>{subtitle.toUpperCase()}</Text>
+      )}
     </View>
     {isStepper ? (
       <View style={styles.stepperWrap}>
@@ -189,7 +206,10 @@ const SettingRow = ({ icon: Icon, iconColor, iconBg, label, subtitle, value, onT
       <Switch
         value={value}
         onValueChange={onToggle}
-        trackColor={{ false: theme.colors.surfaceMuted, true: theme.colors.textPrimary }}
+        trackColor={{
+          false: theme.colors.surfaceMuted,
+          true: theme.colors.textPrimary,
+        }}
         thumbColor={theme.colors.surface}
       />
     )}
@@ -202,6 +222,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const { isProActive, appUserId, restorePurchases } = useSubscription();
   const {
+    habits,
     focusTasks,
     setFocusTasks,
     focusPreferences,
@@ -216,7 +237,7 @@ export default function SettingsPage() {
     () => widgets.filter((widget) => widget.type === "list"),
     [widgets],
   );
-  
+
   // Convert old single ID to array if necessary, or use array
   const pinnedWidgetIds = useMemo(() => {
     if (Array.isArray(homePreferences.pinnedWidgetIds)) {
@@ -226,7 +247,25 @@ export default function SettingsPage() {
       return [homePreferences.pinnedTaskWidgetId];
     }
     return listWidgets[0] ? [listWidgets[0].id] : [];
-  }, [homePreferences.pinnedWidgetIds, homePreferences.pinnedTaskWidgetId, listWidgets]);
+  }, [
+    homePreferences.pinnedWidgetIds,
+    homePreferences.pinnedTaskWidgetId,
+    listWidgets,
+  ]);
+
+  const selectedTaskWidgetId = useMemo(
+    () =>
+      homePreferences?.pinnedTaskWidgetId ||
+      pinnedWidgetIds[0] ||
+      listWidgets[0]?.id ||
+      null,
+    [homePreferences?.pinnedTaskWidgetId, pinnedWidgetIds, listWidgets],
+  );
+
+  const selectedHabitId = useMemo(
+    () => homePreferences?.pinnedHabitId || habits[0]?.id || null,
+    [homePreferences?.pinnedHabitId, habits],
+  );
 
   const updatePref = (key, value) => {
     setFocusPreferences((prev) => ({ ...prev, [key]: value }));
@@ -250,21 +289,23 @@ export default function SettingsPage() {
             Alert.alert("DONE", "Starter data restored.");
           },
         },
-      ]
+      ],
     );
   };
 
   const handleSelectWidget = (widgetId) => {
     haptics.selection();
     setHomePreferences((prev) => {
-      const currentPinned = Array.isArray(prev.pinnedWidgetIds) 
-        ? prev.pinnedWidgetIds 
-        : (prev.pinnedTaskWidgetId ? [prev.pinnedTaskWidgetId] : []);
-      
+      const currentPinned = Array.isArray(prev.pinnedWidgetIds)
+        ? prev.pinnedWidgetIds
+        : prev.pinnedTaskWidgetId
+          ? [prev.pinnedTaskWidgetId]
+          : [];
+
       let nextPinned;
       if (currentPinned.includes(widgetId)) {
         // Unpin
-        nextPinned = currentPinned.filter(id => id !== widgetId);
+        nextPinned = currentPinned.filter((id) => id !== widgetId);
       } else {
         // Pin (max 5)
         if (currentPinned.length >= 5) {
@@ -326,7 +367,9 @@ export default function SettingsPage() {
   };
 
   const deleteTask = (id) => {
-    setFocusTasks((prev) => prev.filter((t) => t.id !== id || t.name === "Custom"));
+    setFocusTasks((prev) =>
+      prev.filter((t) => t.id !== id || t.name === "Custom"),
+    );
   };
 
   const openAddModal = () => {
@@ -351,7 +394,12 @@ export default function SettingsPage() {
       setFocusTasks((prev) =>
         prev.map((t) =>
           t.id === modalConfig.taskId
-            ? { ...t, name: taskForm.name, focus: taskForm.focus, break: taskForm.break }
+            ? {
+                ...t,
+                name: taskForm.name,
+                focus: taskForm.focus,
+                break: taskForm.break,
+              }
             : t,
         ),
       );
@@ -361,29 +409,48 @@ export default function SettingsPage() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={theme.colors.background}
+      />
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.8}>
-          <ArrowLeft size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          activeOpacity={0.8}
+        >
+          <ArrowLeft
+            size={24}
+            color={theme.colors.textPrimary}
+            strokeWidth={3}
+          />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>SETTINGS</Text>
         <View style={{ width: 44 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         {/* ── ROUTINES ── */}
         <Text style={styles.sectionTitle}>FOCUS ROUTINES</Text>
         <View style={styles.sectionContainer}>
           {tasks.length === 0 ? (
             <View style={styles.emptyState}>
               <View style={styles.emptyStateIcon}>
-                <Timer color={theme.colors.textPrimary} size={32} strokeWidth={2} />
+                <Timer
+                  color={theme.colors.textPrimary}
+                  size={32}
+                  strokeWidth={2}
+                />
               </View>
               <Text style={styles.emptyStateTitle}>NO ROUTINES</Text>
-              <Text style={styles.emptyStateSub}>ADD A ROUTINE TO START FOCUSING.</Text>
+              <Text style={styles.emptyStateSub}>
+                ADD A ROUTINE TO START FOCUSING.
+              </Text>
             </View>
           ) : (
             tasks.map((task) => (
@@ -397,7 +464,11 @@ export default function SettingsPage() {
             ))
           )}
 
-          <TouchableOpacity style={styles.addButton} onPress={openAddModal} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={openAddModal}
+            activeOpacity={0.8}
+          >
             <Plus color={theme.colors.textPrimary} size={20} strokeWidth={3} />
             <Text style={styles.addButtonText}>NEW ROUTINE</Text>
           </TouchableOpacity>
@@ -442,7 +513,11 @@ export default function SettingsPage() {
         <View style={styles.card}>
           <View style={styles.homeSelectorIntro}>
             <View style={styles.settingIconWrap}>
-              <LayoutGrid size={20} color={theme.colors.textPrimary} strokeWidth={2.5} />
+              <LayoutGrid
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={2.5}
+              />
             </View>
             <View style={styles.homeSelectorCopy}>
               <Text style={styles.settingLabel}>PINNED WIDGETS</Text>
@@ -454,13 +529,17 @@ export default function SettingsPage() {
           <Divider />
           {listWidgets.length === 0 ? (
             <View style={styles.homeSelectorEmpty}>
-              <Text style={styles.settingSubtitle}>NO LIST WIDGETS CREATED YET.</Text>
+              <Text style={styles.settingSubtitle}>
+                NO LIST WIDGETS CREATED YET.
+              </Text>
             </View>
           ) : (
             listWidgets.map((widget, index) => {
               const isSelected = pinnedWidgetIds.includes(widget.id);
               const total = widget.items?.length || 0;
-              const pending = (widget.items || []).filter((item) => !item.completed).length;
+              const pending = (widget.items || []).filter(
+                (item) => !item.completed,
+              ).length;
 
               return (
                 <React.Fragment key={widget.id}>
@@ -471,7 +550,9 @@ export default function SettingsPage() {
                     onPress={() => handleSelectWidget(widget.id)}
                   >
                     <View style={styles.widgetOptionContent}>
-                      <Text style={styles.widgetOptionTitle}>{widget.title.toUpperCase()}</Text>
+                      <Text style={styles.widgetOptionTitle}>
+                        {widget.title.toUpperCase()}
+                      </Text>
                       <Text style={styles.widgetOptionMeta}>
                         {pending} PENDING · {total} TOTAL
                       </Text>
@@ -479,7 +560,11 @@ export default function SettingsPage() {
                     <View style={styles.widgetOptionCheck}>
                       {isSelected ? (
                         <View style={styles.widgetOptionCheckActive}>
-                          <Check size={16} color={theme.colors.surface} strokeWidth={4} />
+                          <Check
+                            size={16}
+                            color={theme.colors.surface}
+                            strokeWidth={4}
+                          />
                         </View>
                       ) : (
                         <View style={styles.widgetOptionCheckInactive} />
@@ -496,90 +581,212 @@ export default function SettingsPage() {
         <Text style={styles.sectionTitle}>SYSTEM</Text>
         <View style={styles.card}>
           <View style={styles.settingRow}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.accent }]}>
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.accent },
+              ]}
+            >
               <Crown size={20} color={theme.colors.surface} strokeWidth={3} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>{appUserId ? "PRO ACCOUNT" : "ANONYMOUS"}</Text>
+              <Text style={styles.settingLabel}>
+                {appUserId ? "PRO ACCOUNT" : "ANONYMOUS"}
+              </Text>
               <Text style={styles.settingSubtitle}>
                 {isProActive ? "PRO SUBSCRIBER" : "FREE PLAN"}
               </Text>
             </View>
           </View>
           <Divider />
-          <TouchableOpacity style={styles.settingRow} onPress={handleRestoreSubscription} activeOpacity={0.6}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.primary }]}>
-              <RefreshCcw size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={handleRestoreSubscription}
+            activeOpacity={0.6}
+          >
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.primary },
+              ]}
+            >
+              <RefreshCcw
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
             </View>
             <View style={styles.settingContent}>
               <Text style={styles.settingLabel}>RESTORE PURCHASES</Text>
-              <Text style={styles.settingSubtitle}>RECOVER PREVIOUS SUBSCRIPTION</Text>
+              <Text style={styles.settingSubtitle}>
+                RECOVER PREVIOUS SUBSCRIPTION
+              </Text>
             </View>
-            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+            <ChevronRight
+              size={24}
+              color={theme.colors.textPrimary}
+              strokeWidth={3}
+            />
           </TouchableOpacity>
           <Divider />
-          <TouchableOpacity style={styles.settingRow} onPress={handleClearData} activeOpacity={0.6}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.danger }]}>
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={handleClearData}
+            activeOpacity={0.6}
+          >
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.danger },
+              ]}
+            >
               <Trash2 size={20} color={theme.colors.surface} strokeWidth={3} />
             </View>
             <View style={styles.settingContent}>
-              <Text style={[styles.settingLabel, { color: theme.colors.danger }]}>FACTORY RESET</Text>
+              <Text
+                style={[styles.settingLabel, { color: theme.colors.danger }]}
+              >
+                FACTORY RESET
+              </Text>
               <Text style={styles.settingSubtitle}>ERASE ALL LOCAL DATA</Text>
             </View>
-            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+            <ChevronRight
+              size={24}
+              color={theme.colors.textPrimary}
+              strokeWidth={3}
+            />
           </TouchableOpacity>
         </View>
 
         {/* ── SUPPORT & ABOUT ── */}
         <Text style={styles.sectionTitle}>SUPPORT</Text>
         <View style={styles.card}>
-          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6} onPress={() => router.push("/help")}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
-              <Headset size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+          <TouchableOpacity
+            style={styles.settingRow}
+            activeOpacity={0.6}
+            onPress={() => router.push("/help")}
+          >
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.surfaceMuted },
+              ]}
+            >
+              <Headset
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
             </View>
             <View style={styles.settingContent}>
               <Text style={styles.settingLabel}>HELP CENTER</Text>
               <Text style={styles.settingSubtitle}>FAQ & TROUBLESHOOTING</Text>
             </View>
-            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+            <ChevronRight
+              size={24}
+              color={theme.colors.textPrimary}
+              strokeWidth={3}
+            />
           </TouchableOpacity>
           <Divider />
-          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6} onPress={() => router.push("/contact")}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
-              <Mail size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+          <TouchableOpacity
+            style={styles.settingRow}
+            activeOpacity={0.6}
+            onPress={() => router.push("/contact")}
+          >
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.surfaceMuted },
+              ]}
+            >
+              <Mail
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
             </View>
             <View style={styles.settingContent}>
               <Text style={styles.settingLabel}>CONTACT US</Text>
-              <Text style={styles.settingSubtitle}>GET IN TOUCH WITH THE TEAM</Text>
+              <Text style={styles.settingSubtitle}>
+                GET IN TOUCH WITH THE TEAM
+              </Text>
             </View>
-            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+            <ChevronRight
+              size={24}
+              color={theme.colors.textPrimary}
+              strokeWidth={3}
+            />
           </TouchableOpacity>
           <Divider />
-          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6} onPress={() => router.push("/terms")}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
-              <FileText size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+          <TouchableOpacity
+            style={styles.settingRow}
+            activeOpacity={0.6}
+            onPress={() => router.push("/terms")}
+          >
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.surfaceMuted },
+              ]}
+            >
+              <FileText
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
             </View>
             <View style={styles.settingContent}>
               <Text style={styles.settingLabel}>TERMS OF SERVICE</Text>
               <Text style={styles.settingSubtitle}>USAGE GUIDELINES</Text>
             </View>
-            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+            <ChevronRight
+              size={24}
+              color={theme.colors.textPrimary}
+              strokeWidth={3}
+            />
           </TouchableOpacity>
           <Divider />
-          <TouchableOpacity style={styles.settingRow} activeOpacity={0.6} onPress={() => router.push("/privacy")}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
-              <FileText size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+          <TouchableOpacity
+            style={styles.settingRow}
+            activeOpacity={0.6}
+            onPress={() => router.push("/privacy")}
+          >
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.surfaceMuted },
+              ]}
+            >
+              <FileText
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
             </View>
             <View style={styles.settingContent}>
               <Text style={styles.settingLabel}>PRIVACY POLICY</Text>
               <Text style={styles.settingSubtitle}>DATA HANDLING</Text>
             </View>
-            <ChevronRight size={24} color={theme.colors.textPrimary} strokeWidth={3} />
+            <ChevronRight
+              size={24}
+              color={theme.colors.textPrimary}
+              strokeWidth={3}
+            />
           </TouchableOpacity>
           <Divider />
           <View style={styles.settingRow}>
-            <View style={[styles.settingIconWrap, { backgroundColor: theme.colors.surfaceMuted }]}>
-              <Info size={20} color={theme.colors.textPrimary} strokeWidth={3} />
+            <View
+              style={[
+                styles.settingIconWrap,
+                { backgroundColor: theme.colors.surfaceMuted },
+              ]}
+            >
+              <Info
+                size={20}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
             </View>
             <View style={styles.settingContent}>
               <Text style={styles.settingLabel}>VERSION</Text>
@@ -587,7 +794,6 @@ export default function SettingsPage() {
             </View>
           </View>
         </View>
-
       </ScrollView>
 
       {/* Routine Modal */}
@@ -601,13 +807,19 @@ export default function SettingsPage() {
               {modalConfig.mode === "add" ? "CREATE ROUTINE" : "EDIT ROUTINE"}
             </Text>
 
-            <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+            <ScrollView
+              style={{ flexShrink: 1 }}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 16 }}
+            >
               <TextInput
                 style={styles.modalInput}
                 placeholder="ROUTINE NAME"
                 placeholderTextColor={theme.colors.textSecondary}
                 value={taskForm.name}
-                onChangeText={(text) => setTaskForm({ ...taskForm, name: text })}
+                onChangeText={(text) =>
+                  setTaskForm({ ...taskForm, name: text })
+                }
                 autoFocus={modalConfig.mode === "add"}
               />
 
@@ -644,7 +856,9 @@ export default function SettingsPage() {
 
             <View style={styles.modalActions}>
               <TouchableOpacity
-                onPress={() => setModalConfig({ ...modalConfig, visible: false })}
+                onPress={() =>
+                  setModalConfig({ ...modalConfig, visible: false })
+                }
                 style={styles.cancelButton}
               >
                 <Text style={styles.cancelButtonText}>CANCEL</Text>
@@ -659,7 +873,6 @@ export default function SettingsPage() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-
     </View>
   );
 }
@@ -669,7 +882,8 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 60 },
 
   header: {
-    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight || 40) + 12 : 56,
+    paddingTop:
+      Platform.OS === "android" ? (StatusBar.currentHeight || 40) + 12 : 56,
     paddingHorizontal: 16,
     paddingBottom: 16,
     flexDirection: "row",
@@ -1032,7 +1246,7 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: "center",
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: "rgba(0,0,0,0.5)",
     padding: 16,
   },
   modalCard: {

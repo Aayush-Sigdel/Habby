@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import {
   StyleSheet,
   View,
@@ -10,21 +10,14 @@ import {
   LayoutAnimation,
   UIManager,
 } from "react-native";
-import Animated, {
-  FadeInDown,
-  useSharedValue,
-  useAnimatedStyle,
-  useAnimatedProps,
-  withTiming,
-  Easing,
-  interpolate,
-  Extrapolation,
-} from "react-native-reanimated";
-import Svg, { Circle } from "react-native-svg";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import {
   Check,
   ChevronRight,
+  Calendar as CalendarIcon,
+  List,
+  FileText,
   Flower2,
   Activity,
   Heart,
@@ -36,21 +29,26 @@ import {
   BookOpen,
   Music,
   Camera,
+  ShoppingCart,
+  Inbox,
+  AlertTriangle,
+  ClipboardList,
+  Moon,
+  Sun,
+  Briefcase,
+  Wallet,
   Plus,
   Settings,
   Timer,
   CheckSquare,
-  Flame,
   BarChart2,
-  TrendingUp,
   LayoutGrid,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { getWeekKey, useAppContext } from "../../contexts/AppContext";
 import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+import { getFeedbackMessage, getSuggestedRoutines } from "../../utils/feedback";
 
 const HABIT_ICONS = {
   flower: Flower2,
@@ -66,6 +64,54 @@ const HABIT_ICONS = {
   camera: Camera,
 };
 
+const WIDGET_ICONS = {
+  list: List,
+  note: FileText,
+  calendar: CalendarIcon,
+  heart: Heart,
+  cart: ShoppingCart,
+  book: BookOpen,
+  star: Star,
+  inbox: Inbox,
+  alert: AlertTriangle,
+  tasks: ClipboardList,
+  activity: Activity,
+  coffee: Coffee,
+  target: Target,
+  zap: Zap,
+  moon: Moon,
+  sun: Sun,
+  dumbbell: Dumbbell,
+  briefcase: Briefcase,
+  music: Music,
+  wallet: Wallet,
+  camera: Camera,
+};
+
+const WIDGET_ACCENT = {
+  list: theme.colors.primary,
+  note: theme.colors.accent,
+  calendar: theme.colors.primary,
+  heart: theme.colors.accent,
+  cart: theme.colors.accent,
+  book: theme.colors.primary,
+  star: theme.colors.accent,
+  inbox: theme.colors.primary,
+  alert: theme.colors.accent,
+  tasks: theme.colors.primary,
+  activity: theme.colors.primary,
+  coffee: theme.colors.accent,
+  target: theme.colors.primary,
+  zap: theme.colors.accent,
+  moon: theme.colors.accent,
+  sun: theme.colors.primary,
+  dumbbell: theme.colors.primary,
+  briefcase: theme.colors.accent,
+  music: theme.colors.primary,
+  wallet: theme.colors.accent,
+  camera: theme.colors.primary,
+};
+
 if (
   Platform.OS === "android" &&
   UIManager.setLayoutAnimationEnabledExperimental
@@ -79,8 +125,38 @@ const startOfDay = (value) => {
 };
 
 const getDayIndex = (date) => {
-  const day = date.getDay();
+  const d = new Date(date);
+  const day = d.getDay();
   return day === 0 ? 6 : day - 1;
+};
+
+const getWeekRange = (date) => {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = (day + 6) % 7;
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - diff);
+  monday.setHours(0, 0, 0, 0);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+
+  return { start: monday, end: sunday };
+};
+
+const getMonthRange = (date) => {
+  const start = new Date(date.getFullYear(), date.getMonth(), 1);
+  const end = new Date(
+    date.getFullYear(),
+    date.getMonth() + 1,
+    0,
+    23,
+    59,
+    59,
+    999,
+  );
+  return { start, end };
 };
 
 const formatDuration = (hours = 0, minutes = 25) => {
@@ -110,6 +186,29 @@ const isHabitCompleteOnDate = (habit, date) => {
   return false;
 };
 
+const calculateProgress = (habits, startDate, endDate) => {
+  if (habits.length === 0) return 0;
+  let totalPossible = 0;
+  let totalCompleted = 0;
+
+  const cursor = new Date(startDate);
+  const end = new Date(endDate);
+
+  while (cursor <= end) {
+    totalPossible += habits.length;
+    habits.forEach((habit) => {
+      if (isHabitCompleteOnDate(habit, cursor)) {
+        totalCompleted++;
+      }
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  return totalPossible > 0
+    ? Math.round((totalCompleted / totalPossible) * 100)
+    : 0;
+};
+
 const calculateDailyStreak = (habits, today) => {
   if (!habits.length) return 0;
   let streak = 0;
@@ -121,68 +220,191 @@ const calculateDailyStreak = (habits, today) => {
   return streak;
 };
 
-const ProgressRing = ({ progress, total, current }) => {
-  const size = 80;
-  const strokeWidth = 10;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = radius * 2 * Math.PI;
-  const arcLength = circumference * 0.75;
+const CalendarDay = ({ date, isSelected, isToday, onSelect, habits }) => {
+  if (!date) return <View style={styles.calendarDayEmpty} />;
 
-  const progressValue = useSharedValue(0);
-
-  useEffect(() => {
-    progressValue.value = withTiming(progress, {
-      duration: 1500,
-      easing: Easing.out(Easing.exp),
-    });
-  }, [progress]);
-
-  const animatedProps = useAnimatedProps(() => {
-    const currentArc = arcLength * progressValue.value;
-    return {
-      strokeDashoffset: arcLength - currentArc,
-    };
-  });
+  const dayName = date
+    .toLocaleDateString("en-US", { weekday: "short" })
+    .toUpperCase();
+  const dayDate = date.getDate();
+  const isCompleted =
+    habits.length > 0 && habits.every((h) => isHabitCompleteOnDate(h, date));
+  const hasProgress = habits.some((h) => isHabitCompleteOnDate(h, date));
 
   return (
-    <View style={styles.ringContainer}>
-      <Svg width={size} height={size}>
-        <Circle
-          stroke={theme.colors.surface}
-          fill="none"
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          strokeWidth={strokeWidth}
-          strokeDasharray={`${arcLength} ${circumference}`}
-          strokeDashoffset={0}
-          strokeLinecap="round"
-          rotation="135"
-          originX={size / 2}
-          originY={size / 2}
-        />
-        <AnimatedCircle
-          stroke={theme.colors.textPrimary}
-          fill="none"
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          strokeWidth={strokeWidth}
-          strokeDasharray={`${arcLength} ${circumference}`}
-          animatedProps={animatedProps}
-          strokeLinecap="round"
-          rotation="135"
-          originX={size / 2}
-          originY={size / 2}
-        />
-      </Svg>
-      <View style={styles.ringInner}>
-        <Text style={styles.ringValue}>{current}</Text>
-        <Text style={styles.ringLabel}>DONE</Text>
+    <TouchableOpacity
+      onPress={() => onSelect(date)}
+      style={[
+        styles.calendarDay,
+        isSelected && styles.calendarDaySelected,
+        isToday && !isSelected && styles.calendarDayToday,
+      ]}
+      activeOpacity={0.8}
+    >
+      <Text
+        style={[
+          styles.calendarDayName,
+          isSelected && styles.calendarDayTextSelected,
+        ]}
+      >
+        {dayName}
+      </Text>
+      <Text
+        style={[
+          styles.calendarDayDate,
+          isSelected && styles.calendarDayTextSelected,
+        ]}
+      >
+        {dayDate}
+      </Text>
+      {isCompleted ? (
+        <View style={styles.calendarProgressCheck}>
+          <Check size={8} color={theme.colors.surface} strokeWidth={5} />
+        </View>
+      ) : hasProgress ? (
+        <View style={styles.calendarProgressDot} />
+      ) : null}
+    </TouchableOpacity>
+  );
+};
+
+const Calendar = ({ habits, today, selectedDate, onDateSelect }) => {
+  const router = useRouter();
+  const completedOnSelectedDate = useMemo(
+    () =>
+      habits.filter((habit) => isHabitCompleteOnDate(habit, selectedDate))
+        .length,
+    [habits, selectedDate],
+  );
+
+  const stripDays = useMemo(() => {
+    const days = [];
+    for (let i = -3; i <= 3; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      days.push(d);
+    }
+    return days;
+  }, [today]);
+
+  return (
+    <View style={styles.calendarContainer}>
+      <TouchableOpacity
+        onPress={() => router.push("/calendar")}
+        style={styles.calendarHeader}
+        activeOpacity={0.7}
+      >
+        <View style={styles.calendarTitleGroup}>
+          <CalendarIcon size={16} color={theme.colors.textPrimary} />
+          <Text style={styles.calendarTitle}>
+            {today
+              .toLocaleDateString("en-US", { month: "long", year: "numeric" })
+              .toUpperCase()}
+          </Text>
+        </View>
+        <View style={styles.calendarSummaryPill}>
+          <Text style={styles.calendarSummaryText}>
+            {completedOnSelectedDate}/{habits.length} DONE
+          </Text>
+        </View>
+        <ChevronRight size={20} color={theme.colors.textPrimary} />
+      </TouchableOpacity>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.calendarStrip}
+      >
+        {stripDays.map((date, i) => (
+          <CalendarDay
+            key={i}
+            date={date}
+            isSelected={date.toDateString() === selectedDate.toDateString()}
+            isToday={date.toDateString() === today.toDateString()}
+            onSelect={onDateSelect}
+            habits={habits}
+          />
+        ))}
+      </ScrollView>
+
+      <View style={styles.calendarLegendRow}>
+        <View style={styles.legendItem}>
+          <View style={styles.legendDone} />
+          <Text style={styles.legendText}>DONE</Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={styles.legendPartial} />
+          <Text style={styles.legendText}>PARTIAL</Text>
+        </View>
       </View>
     </View>
   );
 };
+
+const FeedbackSection = ({ habits, streak, score }) => {
+  const message = useMemo(
+    () => getFeedbackMessage(habits, streak, score),
+    [streak, score, habits],
+  );
+
+  return (
+    <Animated.View entering={FadeInDown.delay(200)} style={styles.feedbackCard}>
+      <Text style={styles.feedbackText}>{message.toUpperCase()}</Text>
+    </Animated.View>
+  );
+};
+
+const SuggestedRoutines = ({ habits }) => {
+  const router = useRouter();
+  const suggestions = useMemo(() => getSuggestedRoutines(habits), [habits]);
+
+  if (suggestions.length === 0) return null;
+
+  return (
+    <View style={styles.suggestionsContainer}>
+      <Text style={styles.sectionTitle}>SUGGESTED FOR YOU</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.suggestionsScroll}
+      >
+        {suggestions.map((item, idx) => (
+          <TouchableOpacity
+            key={idx}
+            style={[styles.suggestionCard, { borderColor: item.color }]}
+            onPress={() => router.push("/(main)/habits")}
+          >
+            <Text style={styles.suggestionTime}>{item.time.toUpperCase()}</Text>
+            <Text style={styles.suggestionTitle}>
+              {item.title.toUpperCase()}
+            </Text>
+            <Plus size={16} color={theme.colors.textPrimary} strokeWidth={3} />
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
+
+const ProgressRow = ({ label, value, progress, color }) => (
+  <View style={styles.progressMetricRow}>
+    <View style={styles.progressMetricHead}>
+      <Text style={styles.progressMetricLabel}>{label}</Text>
+      <Text style={styles.progressMetricValue}>{value}</Text>
+    </View>
+    <View style={styles.progressMetricTrack}>
+      <View
+        style={[
+          styles.progressMetricFill,
+          {
+            backgroundColor: color,
+            width: `${Math.max(0, Math.min(progress, 100))}%`,
+          },
+        ]}
+      />
+    </View>
+  </View>
+);
 
 const HabitCardBrutalist = React.memo(({ habit, onAction, today, index }) => {
   const habitType = habit.habitType || "check";
@@ -333,11 +555,30 @@ export default function HomeScreen() {
     setWidgets,
     homePreferences,
     activeTimer,
+    getDailyFocusTime,
   } = useAppContext();
   const router = useRouter();
   const today = startOfDay(new Date());
-  const todayKey = getWeekKey(today);
-  const todayIndex = getDayIndex(today);
+  const [selectedDate, setSelectedDate] = React.useState(today);
+  const todayKey = getWeekKey(selectedDate);
+  const todayIndex = getDayIndex(selectedDate);
+
+  const dailyFocusTime = useMemo(
+    () => getDailyFocusTime(selectedDate),
+    [getDailyFocusTime, selectedDate],
+  );
+
+  const weeklyProgress = useMemo(() => {
+    const { start, end } = getWeekRange(new Date());
+    const currentEnd = new Date() < end ? new Date() : end;
+    return calculateProgress(habits, start, currentEnd);
+  }, [habits]);
+
+  const monthlyProgress = useMemo(() => {
+    const { start, end } = getMonthRange(new Date());
+    const currentEnd = new Date() < end ? new Date() : end;
+    return calculateProgress(habits, start, currentEnd);
+  }, [habits]);
 
   const listWidgets = useMemo(
     () => widgets.filter((widget) => widget.type === "list"),
@@ -371,10 +612,30 @@ export default function HomeScreen() {
     [allPinnedTasks],
   );
   const completedPinnedTasks = allPinnedTasks.length - allPendingTasks.length;
+  const focusMinutes = useMemo(
+    () => Math.floor(dailyFocusTime / 60),
+    [dailyFocusTime],
+  );
+  const habitsPercent = useMemo(
+    () =>
+      habits.length > 0
+        ? Math.round((completedHabitsCount / habits.length) * 100)
+        : 0,
+    [completedHabitsCount, habits.length],
+  );
+  const tasksPercent = useMemo(
+    () =>
+      allPinnedTasks.length > 0
+        ? Math.round((completedPinnedTasks / allPinnedTasks.length) * 100)
+        : 0,
+    [completedPinnedTasks, allPinnedTasks.length],
+  );
 
   const completedHabitsCount = useMemo(
-    () => habits.filter((habit) => isHabitCompleteOnDate(habit, today)).length,
-    [habits, today],
+    () =>
+      habits.filter((habit) => isHabitCompleteOnDate(habit, selectedDate))
+        .length,
+    [habits, selectedDate],
   );
   const dailyStreak = useMemo(
     () => calculateDailyStreak(habits, today),
@@ -571,6 +832,23 @@ export default function HomeScreen() {
         >
           {/* Padding container for content since header is now fixed */}
           <View style={styles.contentPadding}>
+            {/* Calendar Strip/Grid */}
+            <Calendar
+              habits={habits}
+              today={today}
+              selectedDate={selectedDate}
+              onDateSelect={(date) => {
+                haptics.selection();
+                setSelectedDate(date);
+              }}
+            />
+
+            <FeedbackSection
+              habits={habits}
+              streak={dailyStreak}
+              score={productivityScore}
+            />
+
             {/* Progress Master Card */}
             <Animated.View
               entering={FadeInDown.duration(400)}
@@ -580,100 +858,83 @@ export default function HomeScreen() {
                 <View style={styles.progressIconBox}>
                   <BarChart2
                     size={16}
-                    color={theme.colors.surface}
+                    color={theme.colors.textPrimary}
                     strokeWidth={3}
                   />
                 </View>
-                <Text style={styles.progressTitle}>YOUR PROGRESS</Text>
+                <Text style={styles.progressTitle}>TODAY SNAPSHOT</Text>
+                <View style={styles.scorePill}>
+                  <Text style={styles.scorePillText}>{productivityScore}%</Text>
+                </View>
               </View>
 
-              <View style={styles.progressBodyRow}>
-                <View style={styles.progressLeft}>
-                  <Text style={styles.progressPercent}>
-                    {productivityScore}
-                    <Text style={styles.progressPercentSymbol}>%</Text>
-                  </Text>
-                  <View style={styles.progressDateBox}>
-                    <Text style={styles.progressDateText}>
-                      {today
-                        .toLocaleDateString("en-US", {
-                          day: "numeric",
-                          month: "short",
-                        })
-                        .toUpperCase()}
-                    </Text>
-                  </View>
-                </View>
+              <View style={styles.progressDateBox}>
+                <Text style={styles.progressDateText}>
+                  {selectedDate
+                    .toLocaleDateString("en-US", {
+                      day: "numeric",
+                      month: "short",
+                    })
+                    .toUpperCase()}
+                </Text>
+              </View>
 
-                <ProgressRing
-                  progress={
-                    habits.length > 0 ? completedHabitsCount / habits.length : 0
-                  }
-                  total={habits.length}
-                  current={completedHabitsCount}
+              <View style={styles.progressMetricsWrap}>
+                <ProgressRow
+                  label="Habits"
+                  value={`${completedHabitsCount}/${habits.length || 0}`}
+                  progress={habitsPercent}
+                  color={theme.colors.primary}
+                />
+                <ProgressRow
+                  label="Tasks"
+                  value={`${completedPinnedTasks}/${allPinnedTasks.length || 0}`}
+                  progress={tasksPercent}
+                  color={theme.colors.accent}
                 />
               </View>
-            </Animated.View>
 
-            {/* Stats Row */}
-            <Animated.View
-              entering={FadeInDown.duration(400).delay(100)}
-              style={styles.statsRow}
-            >
-              <View style={styles.statCard}>
-                <View style={styles.statHeader}>
-                  <Text style={styles.statLabel}>DAY STREAK</Text>
-                  <View
-                    style={[
-                      styles.statIconWrapper,
-                      { backgroundColor: theme.colors.accent },
-                    ]}
-                  >
-                    <Flame
-                      size={12}
-                      color={theme.colors.surface}
-                      strokeWidth={3}
-                    />
-                  </View>
+              <View style={styles.overviewGrid}>
+                <View style={styles.overviewCellDark}>
+                  <Text style={styles.overviewLabelDark}>FOCUS</Text>
+                  <Text style={styles.overviewValueDark}>{focusMinutes}M</Text>
                 </View>
-                <Text style={styles.statValue}>{dailyStreak}</Text>
-                <View style={styles.statFooter}>
-                  <TrendingUp
-                    size={12}
-                    color={theme.colors.textPrimary}
-                    strokeWidth={3}
-                  />
-                  <Text style={styles.statFooterText}>ON FIRE</Text>
+                <View style={styles.overviewCellDark}>
+                  <Text style={styles.overviewLabelDark}>OPEN TASKS</Text>
+                  <Text style={styles.overviewValueDark}>
+                    {allPendingTasks.length}
+                  </Text>
+                </View>
+                <View style={styles.overviewCellDark}>
+                  <Text style={styles.overviewLabelDark}>STREAK</Text>
+                  <Text style={styles.overviewValueDark}>{dailyStreak}D</Text>
+                </View>
+                <View style={styles.overviewCellDark}>
+                  <Text style={styles.overviewLabelDark}>DONE TODAY</Text>
+                  <Text style={styles.overviewValueDark}>
+                    {completedHabitsCount}
+                  </Text>
                 </View>
               </View>
 
-              <View style={styles.statCard}>
-                <View style={styles.statHeader}>
-                  <Text style={styles.statLabel}>OPEN TASKS</Text>
-                  <View
-                    style={[
-                      styles.statIconWrapper,
-                      { backgroundColor: theme.colors.primary },
-                    ]}
-                  >
-                    <CheckSquare
-                      size={12}
-                      color={theme.colors.textPrimary}
-                      strokeWidth={3}
-                    />
-                  </View>
+              <View style={styles.extraProgressRow}>
+                <View style={styles.extraProgressItem}>
+                  <Text style={styles.extraProgressLabel}>WEEKLY</Text>
+                  <Text style={styles.extraProgressValue}>
+                    {weeklyProgress}%
+                  </Text>
                 </View>
-                <Text style={styles.statValue}>{allPendingTasks.length}</Text>
-                <View style={styles.statFooter}>
-                  <Activity
-                    size={12}
-                    color={theme.colors.textPrimary}
-                    strokeWidth={3}
-                  />
-                  <Text style={styles.statFooterText}>ACTION NEEDED</Text>
+                <View style={styles.extraProgressDivider} />
+                <View style={styles.extraProgressItem}>
+                  <Text style={styles.extraProgressLabel}>MONTHLY</Text>
+                  <Text style={styles.extraProgressValue}>
+                    {monthlyProgress}%
+                  </Text>
                 </View>
               </View>
             </Animated.View>
+
+            <SuggestedRoutines habits={habits} />
 
             {activeTimerPill}
 
@@ -710,7 +971,7 @@ export default function HomeScreen() {
                     <HabitCardBrutalist
                       key={habit.id}
                       habit={habit}
-                      today={today}
+                      today={selectedDate}
                       index={index}
                       onAction={handleHabitAction}
                     />
@@ -750,6 +1011,11 @@ export default function HomeScreen() {
                 pinnedWidgets.map((widget, wIdx) => {
                   const tasks = widget.items || [];
                   const pending = tasks.filter((t) => !t.completed);
+                  const done = tasks.length - pending.length;
+                  const WidgetIcon =
+                    WIDGET_ICONS[widget.iconName] || LayoutGrid;
+                  const accent =
+                    WIDGET_ACCENT[widget.iconName] || theme.colors.primary;
 
                   return (
                     <Animated.View
@@ -759,10 +1025,42 @@ export default function HomeScreen() {
                       )}
                       style={styles.taskListContainer}
                     >
+                      <View
+                        style={[
+                          styles.taskCardAccentBar,
+                          { backgroundColor: accent },
+                        ]}
+                      />
+
                       <View style={styles.taskHeaderRow}>
-                        <Text style={styles.taskWidgetTitle}>
-                          {widget.title.toUpperCase()}
-                        </Text>
+                        <View style={styles.taskHeaderMain}>
+                          <View
+                            style={[
+                              styles.taskWidgetIconBox,
+                              { backgroundColor: accent },
+                            ]}
+                          >
+                            <WidgetIcon
+                              size={14}
+                              color={theme.colors.textPrimary}
+                              strokeWidth={2.6}
+                            />
+                          </View>
+                          <View>
+                            <Text style={styles.taskWidgetTitle}>
+                              {widget.title.toUpperCase()}
+                            </Text>
+                            <Text style={styles.taskWidgetMeta}>
+                              {done}/{tasks.length || 0} DONE
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.taskCountPill}>
+                          <Text style={styles.taskCountPillText}>
+                            {pending.length} OPEN
+                          </Text>
+                        </View>
                       </View>
                       {pending.length === 0 ? (
                         <View style={styles.emptyList}>
@@ -799,6 +1097,11 @@ export default function HomeScreen() {
                               <Text style={styles.taskText} numberOfLines={1}>
                                 {task.title.toUpperCase()}
                               </Text>
+                              <ChevronRight
+                                size={14}
+                                color={theme.colors.textSecondary}
+                                strokeWidth={3}
+                              />
                             </TouchableOpacity>
                           ))}
                           {pending.length > 3 && (
@@ -887,7 +1190,7 @@ const styles = StyleSheet.create({
   },
 
   progressCard: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.surface,
     borderWidth: 2.5,
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 6,
@@ -904,7 +1207,7 @@ const styles = StyleSheet.create({
   progressIconBox: {
     width: 28,
     height: 28,
-    backgroundColor: theme.colors.textPrimary,
+    backgroundColor: theme.colors.primary,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -912,36 +1215,65 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.textPrimary,
   },
   progressTitle: {
+    flex: 1,
     fontSize: 14,
     fontWeight: "900",
     color: theme.colors.textPrimary,
+    letterSpacing: 0.4,
+  },
+  scorePill: {
+    backgroundColor: theme.colors.textPrimary,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+  },
+  scorePillText: {
+    color: theme.colors.surface,
+    fontSize: 11,
+    fontWeight: "900",
     letterSpacing: 0.5,
   },
-  progressBodyRow: {
+  progressMetricsWrap: {
+    gap: 10,
+    marginTop: 12,
+  },
+  progressMetricRow: {
+    gap: 6,
+  },
+  progressMetricHead: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
+    alignItems: "center",
   },
-  progressLeft: {
-    justifyContent: "center",
-  },
-  progressPercent: {
-    fontSize: 42,
+  progressMetricLabel: {
+    fontSize: 11,
     fontWeight: "900",
     color: theme.colors.textPrimary,
-    letterSpacing: -2,
-    lineHeight: 46,
   },
-  progressPercentSymbol: {
-    fontSize: 24,
+  progressMetricValue: {
+    fontSize: 11,
     fontWeight: "900",
+    color: theme.colors.textSecondary,
+  },
+  progressMetricTrack: {
+    height: 10,
+    backgroundColor: theme.colors.surfaceMuted,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    overflow: "hidden",
+  },
+  progressMetricFill: {
+    height: "100%",
   },
   progressDateBox: {
-    marginTop: 4,
-    backgroundColor: theme.colors.surface,
+    marginTop: 8,
+    backgroundColor: theme.colors.primaryBg,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
     alignSelf: "flex-start",
@@ -952,81 +1284,33 @@ const styles = StyleSheet.create({
     color: theme.colors.textPrimary,
     letterSpacing: 0.5,
   },
-  ringContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ringInner: {
-    position: "absolute",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ringValue: {
-    fontSize: 20,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    letterSpacing: -1,
-  },
-  ringLabel: {
-    fontSize: 9,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    opacity: 0.8,
-    letterSpacing: 0.5,
-  },
-
-  statsRow: {
+  overviewGrid: {
     flexDirection: "row",
-    gap: 12,
-    marginBottom: 20,
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 14,
   },
-  statCard: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 2.5,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 5,
-    borderRadius: 14,
-    padding: 12,
-  },
-  statHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  statLabel: {
-    fontSize: 10,
-    fontWeight: "900",
-    color: theme.colors.textSecondary,
-    letterSpacing: 0.5,
-  },
-  statIconWrapper: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
+  overviewCellDark: {
+    width: "47%",
+    backgroundColor: theme.colors.darkBlue,
     borderWidth: 2,
     borderColor: theme.colors.textPrimary,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
   },
-  statValue: {
-    fontSize: 28,
+  overviewLabelDark: {
+    fontSize: 8,
     fontWeight: "900",
-    color: theme.colors.textPrimary,
-    marginBottom: 6,
-    letterSpacing: -1,
-  },
-  statFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  statFooterText: {
-    fontSize: 9,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
+    color: "rgba(255,255,255,0.75)",
     letterSpacing: 0.5,
+  },
+  overviewValueDark: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: theme.colors.surface,
+    marginTop: 2,
+    letterSpacing: -0.3,
   },
 
   activeTimerBar: {
@@ -1067,14 +1351,63 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     marginBottom: 12,
+    overflow: "hidden",
+  },
+  taskCardAccentBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 5,
   },
   taskHeaderRow: {
-    marginBottom: 6,
+    marginBottom: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 2,
+  },
+  taskHeaderMain: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flex: 1,
+    paddingRight: 10,
+  },
+  taskWidgetIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    alignItems: "center",
+    justifyContent: "center",
   },
   taskWidgetTitle: {
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
+  },
+  taskWidgetMeta: {
+    fontSize: 9,
     fontWeight: "900",
     color: theme.colors.textSecondary,
+    letterSpacing: 0.5,
+    marginTop: 2,
+  },
+  taskCountPill: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  taskCountPillText: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
     letterSpacing: 0.5,
   },
   taskRow: {
@@ -1093,7 +1426,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.textPrimary,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: theme.colors.surfaceMuted,
+    backgroundColor: theme.colors.textPrimary,
   },
   taskText: {
     fontSize: 12,
@@ -1108,7 +1441,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderTopWidth: 2,
     borderTopColor: theme.colors.surfaceMuted,
-    borderStyle: "dashed",
+    backgroundColor: theme.colors.primaryBg,
+    borderRadius: 8,
+    paddingBottom: 8,
   },
   taskMoreText: {
     fontSize: 10,
@@ -1292,5 +1627,249 @@ const styles = StyleSheet.create({
 
   footerSpacer: {
     height: 60,
+  },
+
+  // Calendar Styles
+  calendarContainer: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2.5,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 5,
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 16,
+  },
+  calendarHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    marginBottom: 12,
+    paddingHorizontal: 4,
+    gap: 8,
+  },
+  calendarTitleGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  calendarTitle: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
+  },
+  calendarSummaryPill: {
+    marginLeft: "auto",
+    backgroundColor: theme.colors.primaryBg,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  calendarSummaryText: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    letterSpacing: 0.5,
+  },
+  expandButton: {
+    padding: 4,
+  },
+  calendarStrip: {
+    paddingBottom: 4,
+    gap: 8,
+  },
+  calendarDay: {
+    width: 45,
+    height: 60,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  },
+  calendarDaySelected: {
+    backgroundColor: theme.colors.primary,
+    borderBottomWidth: 4,
+    transform: [{ translateY: -2 }],
+  },
+  calendarDayToday: {
+    borderColor: theme.colors.primary,
+    borderWidth: 3,
+  },
+  calendarDayName: {
+    fontSize: 8,
+    fontWeight: "900",
+    color: theme.colors.textSecondary,
+  },
+  calendarDayDate: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+  },
+  calendarDayTextSelected: {
+    color: theme.colors.textPrimary,
+  },
+  calendarProgressDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: theme.colors.accent,
+    position: "absolute",
+    bottom: 6,
+  },
+  calendarProgressCheck: {
+    position: "absolute",
+    bottom: 4,
+    backgroundColor: theme.colors.success,
+    borderRadius: 4,
+    padding: 1,
+  },
+  calendarLegendRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 2,
+    borderColor: theme.colors.borderLight,
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  legendDone: {
+    width: 10,
+    height: 10,
+    borderRadius: 3,
+    backgroundColor: theme.colors.success,
+    borderWidth: 1.5,
+    borderColor: theme.colors.textPrimary,
+  },
+  legendPartial: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: theme.colors.accent,
+    borderWidth: 1.5,
+    borderColor: theme.colors.textPrimary,
+  },
+  legendText: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: theme.colors.textSecondary,
+    letterSpacing: 0.4,
+  },
+  calendarGrid: {
+    paddingTop: 4,
+  },
+  weekDaysRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 8,
+    paddingHorizontal: 2,
+  },
+  weekDayLabel: {
+    width: 40,
+    textAlign: "center",
+    fontSize: 10,
+    fontWeight: "900",
+    color: theme.colors.textSecondary,
+  },
+  daysGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    justifyContent: "center",
+  },
+  calendarDayEmpty: {
+    width: 40,
+    height: 50,
+  },
+
+  // Extra Progress Styles
+  extraProgressRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 2,
+    borderColor: "rgba(54, 79, 107, 0.15)",
+  },
+  extraProgressItem: {
+    flex: 1,
+    alignItems: "center",
+  },
+  extraProgressDivider: {
+    width: 2,
+    height: 24,
+    backgroundColor: "rgba(54, 79, 107, 0.15)",
+  },
+  extraProgressLabel: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    opacity: 0.7,
+    letterSpacing: 0.5,
+    marginBottom: 2,
+  },
+  extraProgressValue: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+  },
+
+  // Feedback Styles
+  feedbackCard: {
+    backgroundColor: theme.colors.textPrimary,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    marginBottom: 16,
+    borderBottomWidth: 5,
+    transform: [{ rotate: "0.5deg" }],
+  },
+  feedbackText: {
+    color: theme.colors.surface,
+    fontSize: 12,
+    fontWeight: "900",
+    textAlign: "center",
+    letterSpacing: 0.5,
+  },
+
+  // Suggestions
+  suggestionsContainer: {
+    marginBottom: 20,
+  },
+  suggestionsScroll: {
+    gap: 12,
+    paddingVertical: 4,
+  },
+  suggestionCard: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderRadius: 14,
+    padding: 12,
+    width: 140,
+    borderBottomWidth: 5,
+    alignItems: "center",
+    gap: 4,
+  },
+  suggestionTime: {
+    fontSize: 8,
+    fontWeight: "900",
+    color: theme.colors.textSecondary,
+  },
+  suggestionTitle: {
+    fontSize: 12,
+    fontWeight: "900",
+    color: theme.colors.textPrimary,
+    textAlign: "center",
+    height: 32,
   },
 });

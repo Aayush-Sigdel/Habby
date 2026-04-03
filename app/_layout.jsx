@@ -43,6 +43,7 @@ export default function Layout() {
               <Stack.Screen name="index" />
               <Stack.Screen name="(onboarding)" options={{ animation: "fade", animationDuration: 300 }} />
               <Stack.Screen name="(main)" options={{ animation: 'ios_from_left', animationDuration: 300 }} />
+              <Stack.Screen name="calendar" options={{ animation: 'slide_from_bottom', animationDuration: 250 }} />
               <Stack.Screen name="settings" options={{ animation: 'slide_from_right', animationDuration: 250 }} />
             </Stack>
           </BottomSheetModalProvider>

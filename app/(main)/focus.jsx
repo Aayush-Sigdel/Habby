@@ -381,7 +381,10 @@ const FocusTimerLayout = () => {
         const next = current - 1;
         timerRef.current = next;
         setTimer(next);
-        if (!isBreakRef.current) updateTimerRemaining(next);
+        if (!isBreakRef.current) {
+          updateTimerRemaining(next);
+          addFocusTime(1);
+        }
       }, 1000);
     }
     return () => clearInterval(interval);
