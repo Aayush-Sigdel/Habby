@@ -32,10 +32,13 @@ import {
   Music,
   Camera,
   Check,
-  Timer,
+  Timer as TimerIcon,
   Hash,
   X,
+  ChevronRight,
+  Sparkles,
   Calendar,
+  Clock,
 } from "lucide-react-native";
 import theme from "../../constants/theme";
 import { TacticalScheduler } from "../Common/TacticalScheduler";
@@ -55,13 +58,13 @@ const HABIT_ICONS = [
 ];
 
 const HABIT_TYPES = [
-  { key: "check", Icon: Check, label: "CHECK", color: theme.colors.accent, desc: "Simple completion" },
-  { key: "timer", Icon: Timer, label: "TIMER", color: theme.colors.primary, desc: "Time-based goal" },
-  { key: "counter", Icon: Hash, label: "COUNT", color: "#9B59B6", desc: "Numeric target" },
+  { key: "check", Icon: Check, label: "CHECK", color: theme.colors.accent, desc: "Simple Done" },
+  { key: "timer", Icon: TimerIcon, label: "TIMER", color: theme.colors.primary, desc: "Focus Time" },
+  { key: "counter", Icon: Hash, label: "COUNT", color: "#9B59B6", desc: "Goal Tracking" },
 ];
 
 export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
-  { mode = "add", habit, onSave, onSyncCalendar, focusTasks, calendarSyncing, lastSyncLabel },
+  { mode = "add", habit, onSave, onSyncCalendar, focusTasks = [], calendarSyncing, lastSyncLabel },
   ref
 ) {
   const [title, setTitle] = useState("");
@@ -73,6 +76,7 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
   const [reminderHour, setReminderHour] = useState(9);
   const [reminderMinute, setReminderMinute] = useState(0);
   const [repeatDays, setRepeatDays] = useState([0, 1, 2, 3, 4, 5, 6]);
+  const [linkedRoutineId, setLinkedRoutineId] = useState(null);
 
   useEffect(() => {
     if (habit) {
@@ -82,6 +86,7 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
       setCounterTarget(habit.counterTarget || 8);
       setCounterUnit(habit.counterUnit || "GLASSES");
       setRepeatDays(habit.repeatDays || [0, 1, 2, 3, 4, 5, 6]);
+      setLinkedRoutineId(habit.linkedRoutineId || null);
       if (habit.reminder?.enabled) {
         setReminderEnabled(true);
         const h = habit.reminder.ampm === "PM" && habit.reminder.hour < 12 
@@ -98,6 +103,7 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
       setTitle(""); setIconName("flower"); setHabitType("check"); setCounterTarget(8);
       setCounterUnit("GLASSES"); setRepeatDays([0, 1, 2, 3, 4, 5, 6]);
       setReminderEnabled(false); setReminderHour(9); setReminderMinute(0);
+      setLinkedRoutineId(null);
     }
   }, [habit]);
 
@@ -117,6 +123,7 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
       counterTarget,
       counterUnit,
       repeatDays,
+      linkedRoutineId: habitType === 'timer' ? linkedRoutineId : null,
       reminder: { enabled: reminderEnabled, hour: reminderHour, minute: reminderMinute }
     });
     ref.current?.dismiss();
@@ -168,14 +175,22 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
 
         {/* Section: Logic Type */}
         <View style={styles.controlBlock}>
-          <Text style={styles.blockLabel}>OPERATION MODE</Text>
+          <View style={styles.blockHeader}>
+            <Sparkles size={12} color={theme.colors.primary} strokeWidth={3} />
+            <Text style={styles.blockLabel}>OPERATION MODE</Text>
+          </View>
           <View style={styles.typeGrid}>
             {HABIT_TYPES.map((t) => {
               const active = habitType === t.key;
               return (
                 <TouchableOpacity
                   key={t.key}
-                  onPress={() => setHabitType(t.key)}
+                  onPress={() => {
+                    setHabitType(t.key);
+                    if (t.key === 'timer' && !linkedRoutineId && focusTasks.length > 0) {
+                      setLinkedRoutineId(focusTasks[0].id);
+                    }
+                  }}
                   style={[styles.typeCard, active && { borderColor: t.color, backgroundColor: theme.colors.surface }]}
                 >
                   <View style={[styles.typeIconBox, active && { backgroundColor: t.color }]}>
@@ -190,26 +205,48 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
           </View>
         </View>
 
-        {/* Section: Iconography */}
-        <View style={styles.controlBlock}>
-          <Text style={styles.blockLabel}>VISUAL IDENTIFIER</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.iconStrip}>
-            {HABIT_ICONS.map((i) => (
-              <TouchableOpacity
-                key={i.name}
-                onPress={() => setIconName(i.name)}
-                style={[styles.iconChip, iconName === i.name && styles.iconChipActive]}
-              >
-                <i.Icon size={22} color={iconName === i.name ? theme.colors.surface : theme.colors.textPrimary} strokeWidth={2.5} />
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+        {/* Timer Specific: Linked Routine */}
+        {habitType === 'timer' && (
+          <View style={styles.controlBlock}>
+            <View style={styles.blockHeader}>
+              <TimerIcon size={12} color={theme.colors.primary} strokeWidth={3} />
+              <Text style={styles.blockLabel}>LINKED FOCUS ROUTINE</Text>
+            </View>
+            <View style={styles.routineList}>
+              {focusTasks.map((task) => {
+                const isSelected = linkedRoutineId === task.id;
+                return (
+                  <TouchableOpacity
+                    key={task.id}
+                    onPress={() => setLinkedRoutineId(task.id)}
+                    style={[styles.routineCard, isSelected && styles.routineCardActive]}
+                  >
+                    <View style={styles.routineInfo}>
+                      <Text style={[styles.routineName, isSelected && styles.routineTextActive]}>{task.name.toUpperCase()}</Text>
+                      <Text style={[styles.routineMeta, isSelected && styles.routineTextActive]}>{task.focus}M FOCUS • {task.break}M BREAK</Text>
+                    </View>
+                    <View style={[styles.radioCircle, isSelected && styles.radioCircleActive]}>
+                      {isSelected && <Check size={12} color={theme.colors.surface} strokeWidth={4} />}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+              {focusTasks.length === 0 && (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyStateText}>NO ROUTINES DEFINED IN SETTINGS</Text>
+                </View>
+              )}
+            </View>
+          </View>
+        )}
 
         {/* Section: Habit Logic Specifics */}
         {habitType === 'counter' && (
           <View style={styles.controlBlock}>
-            <Text style={styles.blockLabel}>QUANTITATIVE TARGET</Text>
+            <View style={styles.blockHeader}>
+              <Hash size={12} color={theme.colors.primary} strokeWidth={3} />
+              <Text style={styles.blockLabel}>QUANTITATIVE TARGET</Text>
+            </View>
             <View style={styles.counterBox}>
               <View style={styles.counterPrimary}>
                 <TouchableOpacity onPress={() => setCounterTarget(t => Math.max(1, t - 1))} style={styles.mathBtn}><Text style={styles.mathText}>-</Text></TouchableOpacity>
@@ -227,9 +264,31 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
           </View>
         )}
 
+        {/* Section: Iconography */}
+        <View style={styles.controlBlock}>
+          <View style={styles.blockHeader}>
+            <Target size={12} color={theme.colors.primary} strokeWidth={3} />
+            <Text style={styles.blockLabel}>VISUAL IDENTIFIER</Text>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.iconStrip}>
+            {HABIT_ICONS.map((i) => (
+              <TouchableOpacity
+                key={i.name}
+                onPress={() => setIconName(i.name)}
+                style={[styles.iconChip, iconName === i.name && styles.iconChipActive]}
+              >
+                <i.Icon size={22} color={iconName === i.name ? theme.colors.surface : theme.colors.textPrimary} strokeWidth={2.5} />
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
         {/* Section: Temporal Logic */}
         <View style={styles.controlBlock}>
-          <Text style={styles.blockLabel}>TEMPORAL FREQUENCY</Text>
+          <View style={styles.blockHeader}>
+            <Calendar size={12} color={theme.colors.primary} strokeWidth={3} />
+            <Text style={styles.blockLabel}>TEMPORAL FREQUENCY</Text>
+          </View>
           <View style={styles.daysRow}>
             {["M", "T", "W", "T", "F", "S", "S"].map((day, i) => {
               const active = repeatDays.includes(i);
@@ -247,7 +306,10 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
         </View>
 
         <View style={styles.controlBlock}>
-          <Text style={styles.blockLabel}>PRECISION SCHEDULING</Text>
+          <View style={styles.blockHeader}>
+            <Clock size={12} color={theme.colors.primary} strokeWidth={3} />
+            <Text style={styles.blockLabel}>PRECISION SCHEDULING</Text>
+          </View>
           <TacticalScheduler
             hour={reminderHour} minute={reminderMinute}
             setTime={(h, m) => { setReminderHour(h); setReminderMinute(m); }}
@@ -259,7 +321,7 @@ export const HabitEditorSheet = React.forwardRef(function HabitEditorSheet(
 
         {/* Final Execution */}
         <TouchableOpacity style={styles.deployBtn} onPress={handleSave}>
-          <Text style={styles.deployBtnText}>INITIALIZE HABIT</Text>
+          <Text style={styles.deployBtnText}>{mode === 'add' ? "INITIALIZE HABIT" : "UPDATE HABIT"}</Text>
           <View style={styles.deployBtnIcon}><Check size={20} color={theme.colors.textPrimary} strokeWidth={4} /></View>
         </TouchableOpacity>
         
@@ -288,7 +350,8 @@ const styles = StyleSheet.create({
   heroBadgeText: { fontSize: 9, fontWeight: "900", color: theme.colors.textSecondary, letterSpacing: 1 },
 
   controlBlock: { marginBottom: 24 },
-  blockLabel: { fontSize: 10, fontWeight: "900", color: theme.colors.textSecondary, letterSpacing: 1.5, marginBottom: 12, marginLeft: 4 },
+  blockHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, marginLeft: 4 },
+  blockLabel: { fontSize: 10, fontWeight: "900", color: theme.colors.textSecondary, letterSpacing: 1.5 },
   
   typeGrid: { flexDirection: "row", gap: 10 },
   typeCard: { flex: 1, backgroundColor: theme.colors.surfaceMuted, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 18, padding: 12, borderBottomWidth: 4, alignItems: "center" },
@@ -296,6 +359,16 @@ const styles = StyleSheet.create({
   typeLabel: { fontSize: 10, fontWeight: "900", color: theme.colors.textSecondary },
   typeDesc: { fontSize: 7, fontWeight: "800", color: theme.colors.textSecondary, marginTop: 2, textAlign: "center" },
   activeIndicator: { position: "absolute", top: -6, right: -6, width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: theme.colors.textPrimary },
+
+  routineList: { gap: 10 },
+  routineCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 16, padding: 14, borderBottomWidth: 4 },
+  routineCardActive: { backgroundColor: theme.colors.textPrimary, borderColor: theme.colors.textPrimary },
+  routineInfo: { flex: 1 },
+  routineName: { fontSize: 14, fontWeight: '900', color: theme.colors.textPrimary, letterSpacing: 0.5 },
+  routineMeta: { fontSize: 9, fontWeight: '800', color: theme.colors.textSecondary, marginTop: 2, letterSpacing: 0.5 },
+  routineTextActive: { color: theme.colors.surface },
+  radioCircle: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: theme.colors.textPrimary, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.background },
+  radioCircleActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.surface },
 
   iconStrip: { gap: 12, paddingVertical: 4, paddingRight: 20 },
   iconChip: { width: 54, height: 54, borderRadius: 16, backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.textPrimary, alignItems: "center", justifyContent: "center", borderBottomWidth: 4 },
@@ -318,4 +391,6 @@ const styles = StyleSheet.create({
   deployBtn: { backgroundColor: theme.colors.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", borderRadius: 24, paddingVertical: 20, borderWidth: 2, borderColor: theme.colors.textPrimary, borderBottomWidth: 8, marginTop: 10 },
   deployBtnText: { fontSize: 18, fontWeight: "900", color: theme.colors.textPrimary, letterSpacing: 1, marginRight: 12 },
   deployBtnIcon: { backgroundColor: theme.colors.surface, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: theme.colors.textPrimary, alignItems: "center", justifyContent: "center" },
+  emptyState: { padding: 20, alignItems: 'center', backgroundColor: theme.colors.surfaceMuted, borderRadius: 16, borderWidth: 2, borderColor: theme.colors.textPrimary, borderStyle: 'dashed' },
+  emptyStateText: { fontSize: 10, fontWeight: '900', color: theme.colors.textSecondary, letterSpacing: 1 }
 });

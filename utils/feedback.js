@@ -63,7 +63,7 @@ export const getSuggestedRoutines = (habits) => {
   if (habits.length === 0) {
     return [
       { title: "Morning Stretch", icon: "activity", color: "#3FC1C9", time: "Morning" },
-      { title: "Deep Work", icon: "target", color: "#364F6B", time: "Afternoon" },
+      { title: "Meditation", icon: "heart", color: "#364F6B", time: "Afternoon" },
       { title: "Evening Read", icon: "book", color: "#FC5185", time: "Evening" },
     ];
   }

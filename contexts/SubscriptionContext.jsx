@@ -12,10 +12,12 @@ import { identifyUser } from "../utils/posthog";
 
 const RC_API_KEY_APPLE = process.env.EXPO_PUBLIC_RC_API_KEY_APPLE;
 const RC_API_KEY_GOOGLE = process.env.EXPO_PUBLIC_RC_API_KEY_GOOGLE;
-const RC_APP_USER_ID_STORAGE_KEY = "@habby:rc_app_user_id";
+const RC_APP_USER_ID_STORAGE_KEY = "@flow:rc_app_user_id";
 
 // The entitlement identifier configured in RevenueCat dashboard
 const ENTITLEMENT_ID = "ArnapurnaLabs Pro";
+
+let isRCConfigured = false;
 
 const SubscriptionContext = createContext(null);
 

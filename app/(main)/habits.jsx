@@ -15,8 +15,9 @@ import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import HabitCard from "../../components/Habit/HabitCard";
 import { HabitEditorSheet } from "../../components/Habit/HabitEditorSheet";
 import { useAppContext } from "../../contexts/AppContext";
+import { GuidePopup } from "../../components/Common/GuidePopup";
 
-import { Plus } from "lucide-react-native";
+import { Plus, Coins } from "lucide-react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import theme from "../../constants/theme";
 import {
@@ -27,13 +28,6 @@ import {
 } from "../../utils/notifications";
 import { syncHabitToCalendar } from "../../utils/calendarSync";
 import { haptics } from "../../utils/haptics";
-
-if (
-  Platform.OS === "android" &&
-  UIManager.setLayoutAnimationEnabledExperimental
-) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 const formatDisplayTime = (hour, minute) => {
   const d = new Date();
@@ -49,7 +43,14 @@ const to12HourReminder = (hour24, minute) => ({
 
 export default function HabitsScreen() {
   const router = useRouter();
-  const { habits, setHabits, focusTasks, setFocusTasks } = useAppContext();
+  const {
+    habits,
+    setHabits,
+    focusTasks,
+    setFocusTasks,
+    toggleHabitDay,
+    points,
+  } = useAppContext();
 
   const reminderNotificationIdsRef = useRef({});
   const reminderSyncVersionRef = useRef({});
@@ -133,7 +134,10 @@ export default function HabitsScreen() {
     }
 
     if (!result.granted) {
-      Alert.alert("Notifications Off", "Enable notifications in settings to receive reminders.");
+      Alert.alert(
+        "Notifications Off",
+        "Enable notifications in settings to receive reminders.",
+      );
       return { ...nextReminder, enabled: false, notificationIds: [] };
     }
 
@@ -165,8 +169,18 @@ export default function HabitsScreen() {
   };
 
   const handleSaveHabit = async (data) => {
-    const { title, habitType, iconName, reminder, linkedRoutineId, newRoutineFocusMin, newRoutineBreakMin, counterTarget, counterUnit } = data;
-    
+    const {
+      title,
+      habitType,
+      iconName,
+      reminder,
+      linkedRoutineId,
+      newRoutineFocusMin,
+      newRoutineBreakMin,
+      counterTarget,
+      counterUnit,
+    } = data;
+
     const time12h = to12HourReminder(reminder.hour, reminder.minute);
     const newReminder = reminder.enabled
       ? {
@@ -185,7 +199,7 @@ export default function HabitsScreen() {
 
       if (habitType === "timer") {
         if (linkedRoutineId) {
-          const existing = focusTasks.find(t => t.id === linkedRoutineId);
+          const existing = focusTasks.find((t) => t.id === linkedRoutineId);
           resolvedFocusMin = existing?.focus || 25;
         } else {
           const newRoutine = {
@@ -226,6 +240,7 @@ export default function HabitsScreen() {
           counterUnit: habitType === "counter" ? counterUnit : undefined,
           counters: {},
           reminder: syncedReminder || newReminder,
+          createdAt: new Date().toISOString(),
         },
       ]);
     } else {
@@ -246,8 +261,14 @@ export default function HabitsScreen() {
                 title,
                 habitType,
                 iconName,
-                counterTarget: habitType === "counter" ? counterTarget : h.counterTarget,
-                counterUnit: habitType === "counter" ? counterUnit : h.counterUnit,
+                linkedRoutineId: habitType === 'timer' ? linkedRoutineId : null,
+                timerMinutes: habitType === 'timer' 
+                  ? (focusTasks.find(t => t.id === linkedRoutineId)?.focus || h.timerMinutes)
+                  : h.timerMinutes,
+                counterTarget:
+                  habitType === "counter" ? counterTarget : h.counterTarget,
+                counterUnit:
+                  habitType === "counter" ? counterUnit : h.counterUnit,
                 reminder: syncedReminder || newReminder,
               }
             : h,
@@ -314,6 +335,12 @@ export default function HabitsScreen() {
   return (
     <View style={styles.container}>
       <ScreenWrapper>
+        <GuidePopup 
+          guideKey="habits_intro"
+          title="Habit Tracking"
+          description="Build long-term consistency. Tap to check off simple habits, or start focus sessions for time-based goals."
+          bottom={100}
+        />
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={styles.headerGreeting}>HABITS</Text>
@@ -321,14 +348,29 @@ export default function HabitsScreen() {
               <Text style={styles.headerCountText}>{habits.length} ACTIVE</Text>
             </View>
           </View>
-          <TouchableOpacity
-            onPress={openHabitAdd}
-            style={styles.headerButton}
-            activeOpacity={0.8}
-          >
-            <Plus size={24} color={theme.colors.textPrimary} strokeWidth={3} />
-          </TouchableOpacity>
+          <View style={styles.headerRight}>
+            <View style={styles.pointsPill}>
+              <Coins
+                size={14}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
+              <Text style={styles.pointsText}>{points}</Text>
+            </View>
+            <TouchableOpacity
+              onPress={openHabitAdd}
+              style={styles.headerButton}
+              activeOpacity={0.8}
+            >
+              <Plus
+                size={24}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
+        <View style={styles.headerDivider} />
 
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -352,20 +394,14 @@ export default function HabitsScreen() {
                     habit={habit}
                     onDelete={deleteHabit}
                     onEdit={openEdit}
-                    onToggleDay={(habitId, weekKey, newDays) => {
-                      setHabits((prev) =>
-                        prev.map((h) =>
-                          h.id === habitId
-                            ? {
-                                ...h,
-                                checkedDays: {
-                                  ...h.checkedDays,
-                                  [weekKey]: newDays,
-                                },
-                              }
-                            : h,
-                        ),
-                      );
+                    onToggleDay={(
+                      habitId,
+                      weekKey,
+                      newDays,
+                      dayIndex,
+                      isChecked,
+                    ) => {
+                      toggleHabitDay(habitId, weekKey, dayIndex, isChecked);
                     }}
                     onCountUpdate={handleCountUpdate}
                     onSwipeableWillOpen={handleSwipeableWillOpen}
@@ -409,14 +445,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    paddingHorizontal: 16,
-    paddingBottom: 24,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    paddingTop: Platform.OS === "android" ? 12 : 0,
     backgroundColor: theme.colors.background,
   },
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  pointsPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+  },
+  pointsText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 12,
   },
   headerGreeting: {
     fontSize: 28,
@@ -451,11 +510,10 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: theme.colors.textPrimary,
     opacity: 0.1,
-    marginBottom: 16,
-    marginHorizontal: 16,
+    marginHorizontal: 20,
   },
   sectionBlock: {
-    paddingHorizontal: 16,
+    padding: 16,
   },
   emptyTape: {
     backgroundColor: theme.colors.surfaceMuted,

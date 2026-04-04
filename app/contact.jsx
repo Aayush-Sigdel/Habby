@@ -8,15 +8,15 @@ export default function ContactUs() {
   const router = useRouter();
 
   const handleEmail = () => {
-    Linking.openURL("mailto:support@habby.app");
+    Linking.openURL("mailto:support@flow.app");
   };
 
   const handleTwitter = () => {
-    Linking.openURL("https://twitter.com/habbyapp");
+    Linking.openURL("https://twitter.com/flowapp");
   };
   
   const handleWebsite = () => {
-    Linking.openURL("https://habby.app");
+    Linking.openURL("https://flow.app");
   };
 
   return (
@@ -39,7 +39,7 @@ export default function ContactUs() {
             </View>
             <View style={styles.contactContent}>
               <Text style={styles.contactLabel}>EMAIL</Text>
-              <Text style={styles.contactSubtitle}>support@habby.app</Text>
+              <Text style={styles.contactSubtitle}>support@flow.app</Text>
             </View>
           </TouchableOpacity>
 
@@ -51,7 +51,7 @@ export default function ContactUs() {
             </View>
             <View style={styles.contactContent}>
               <Text style={styles.contactLabel}>TWITTER</Text>
-              <Text style={styles.contactSubtitle}>@habbyapp</Text>
+              <Text style={styles.contactSubtitle}>@flowapp</Text>
             </View>
           </TouchableOpacity>
 
@@ -63,7 +63,7 @@ export default function ContactUs() {
             </View>
             <View style={styles.contactContent}>
               <Text style={styles.contactLabel}>WEBSITE</Text>
-              <Text style={styles.contactSubtitle}>https://habby.app</Text>
+              <Text style={styles.contactSubtitle}>https://flow.app</Text>
             </View>
           </TouchableOpacity>
         </View>

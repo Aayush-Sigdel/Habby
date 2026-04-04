@@ -152,7 +152,7 @@ export default function ContractScreen() {
                 color={theme.colors.textPrimary}
                 strokeWidth={3}
               />
-              <Text style={styles.heroBadgeText}>FORGE COMMITMENT</Text>
+              <Text style={styles.heroBadgeText}>FLOW COMMITMENT</Text>
             </View>
           </View>
 

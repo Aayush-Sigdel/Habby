@@ -22,13 +22,13 @@ export default function TermsOfService() {
           <Text style={styles.lastUpdated}>Last Updated: March 29, 2026</Text>
           
           <Text style={styles.heading}>1. Acceptance of Terms</Text>
-          <Text style={styles.text}>By accessing and using the Habby app, you accept and agree to be bound by the terms and provision of this agreement.</Text>
+          <Text style={styles.text}>By accessing and using the Flow app, you accept and agree to be bound by the terms and provision of this agreement.</Text>
 
           <Text style={styles.heading}>2. Subscription and Pro Features</Text>
-          <Text style={styles.text}>Habby offers a premium subscription that unlocks additional features. Subscriptions are billed automatically unless canceled before the end of the current period.</Text>
+          <Text style={styles.text}>Flow offers a premium subscription that unlocks additional features. Subscriptions are billed automatically unless canceled before the end of the current period.</Text>
 
           <Text style={styles.heading}>3. User Conduct</Text>
-          <Text style={styles.text}>You agree to use Habby only for lawful purposes and in a way that does not infringe the rights of, restrict, or inhibit anyone else's use of the app.</Text>
+          <Text style={styles.text}>You agree to use Flow only for lawful purposes and in a way that does not infringe the rights of, restrict, or inhibit anyone else's use of the app.</Text>
 
           <Text style={styles.heading}>4. Modifications to Terms</Text>
           <Text style={styles.text}>We reserve the right to modify these terms at any time. Your continued use of the app following any changes indicates your acceptance of the new terms.</Text>

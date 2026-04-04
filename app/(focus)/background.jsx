@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import {
   StyleSheet,
   Text,
@@ -7,7 +7,8 @@ import {
   Dimensions,
   Image,
   Platform,
-  StatusBar
+  StatusBar,
+  Alert
 } from "react-native";
 
 import Animated, {
@@ -19,14 +20,18 @@ import Animated, {
   FadeInDown,
 } from "react-native-reanimated";
 
+import * as ImagePicker from "expo-image-picker";
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
-import { ArrowLeft, Sparkles, Image as ImageIcon, CheckCircle2 } from "lucide-react-native";
+import { ArrowLeft, Sparkles, Image as ImageIcon, CheckCircle2, Plus, Trash2, Coins } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useAppContext } from "../../contexts/AppContext";
 import { WALLPAPERS } from "../../constants/wallpapers";
-import theme from "../../constants/theme";
+import { haptics } from "../../utils/haptics";
+import { GuidePopup } from "../../components/Common/GuidePopup";
 
 const { width } = Dimensions.get("window");
+
+const COST_BACKGROUND = 50;
 
 // Card Dimensions & Spacing
 const ITEM_WIDTH = width * 0.70;
@@ -36,15 +41,12 @@ const FULL_ITEM_WIDTH = ITEM_WIDTH + SPACING;
 
 // Duplicate array to fake an infinite loop
 const INFINITE_MULTIPLIER = 50;
-const INFINITE_DATA = Array(INFINITE_MULTIPLIER)
-  .fill(WALLPAPERS)
-  .flat()
-  .map((item, index) => ({ ...item, uniqueKey: `${item.id}-${index}` }));
-
-const INITIAL_INDEX = Math.floor(INFINITE_DATA.length / 2);
 
 // --- Individual Card Component ---
-const WallpaperCard = ({ item, index, scrollX }) => {
+const WallpaperCard = ({ item, index, scrollX, theme }) => {
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const isUpload = item.id === "upload_btn";
+
   const animStyle = useAnimatedStyle(() => {
     const inputRange = [
       (index - 1) * FULL_ITEM_WIDTH,
@@ -52,31 +54,9 @@ const WallpaperCard = ({ item, index, scrollX }) => {
       (index + 1) * FULL_ITEM_WIDTH,
     ];
 
-    // Card Rotation (Fanning out effect)
-    const rotateZ = interpolate(
-      scrollX.value,
-      inputRange,
-      [-10, 0, 10],
-      "clamp",
-    );
-
-    // Y Translation (Pushing side cards down)
-    const translateY = interpolate(
-      scrollX.value,
-      inputRange,
-      [40, 0, 40],
-      "clamp",
-    );
-
-    // Scaling (Center card is largest)
-    const scale = interpolate(
-      scrollX.value,
-      inputRange,
-      [0.85, 1, 0.85],
-      "clamp",
-    );
-
-    // Opacity (Fading out distant cards)
+    const rotateZ = interpolate(scrollX.value, inputRange, [-10, 0, 10], "clamp");
+    const translateY = interpolate(scrollX.value, inputRange, [40, 0, 40], "clamp");
+    const scale = interpolate(scrollX.value, inputRange, [0.85, 1, 0.85], "clamp");
     const opacity = interpolate(
       scrollX.value,
       [
@@ -95,6 +75,17 @@ const WallpaperCard = ({ item, index, scrollX }) => {
       transform: [{ translateY }, { rotateZ: `${rotateZ}deg` }, { scale }],
     };
   });
+
+  if (isUpload) {
+    return (
+      <View style={styles.cardContainer}>
+        <Animated.View style={[styles.cardWrapper, styles.uploadCard, animStyle]}>
+          <Plus color={theme.colors.textPrimary} size={48} strokeWidth={3} />
+          <Text style={styles.uploadText}>UPLOAD YOUR OWN</Text>
+        </Animated.View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.cardContainer}>
@@ -118,78 +109,193 @@ const WallpaperCard = ({ item, index, scrollX }) => {
 // --- Main Screen ---
 const WallpaperSelector = () => {
   const router = useRouter();
-  const { selectedBackground, setSelectedBackground } = useAppContext();
-  const flatListRef = useRef(null);
-  const scrollX = useSharedValue(INITIAL_INDEX * FULL_ITEM_WIDTH);
+  const {
+    selectedBackground,
+    setSelectedBackground,
+    customBackgrounds,
+    addCustomBackground,
+    deleteCustomBackground,
+    theme,
+    points,
+    spendPoints
+  } = useAppContext();
 
-  const [activeIndex, setActiveIndex] = useState(
-    INITIAL_INDEX % WALLPAPERS.length,
-  );
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
+  const allWallpapers = useMemo(() => [
+    { id: "upload_btn", title: "Upload", type: "Custom", author: "You" },
+    ...customBackgrounds,
+    ...WALLPAPERS
+  ], [customBackgrounds]);
+
+  const infiniteData = useMemo(() => Array(INFINITE_MULTIPLIER)
+    .fill(allWallpapers)
+    .flat()
+    .map((item, index) => ({ ...item, uniqueKey: `${item.id}-${index}` })), [allWallpapers]);
+
+  const initialIndex = Math.floor(infiniteData.length / 2);
+  const flatListRef = useRef(null);
+  const scrollX = useSharedValue(initialIndex * FULL_ITEM_WIDTH);
+
+  const [activeIndex, setActiveIndex] = useState(initialIndex % allWallpapers.length);
   const [isApplying, setIsApplying] = useState(false);
 
-  const activeWallpaper = WALLPAPERS[activeIndex];
+  const activeWallpaper = allWallpapers[activeIndex];
   const selectedId = selectedBackground?.id ?? null;
 
-  // Scroll Handler for animations
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollX.value = event.contentOffset.x;
     },
   });
 
-  // Track active item for the details text
   const onViewableItemsChanged = useRef(({ viewableItems }) => {
     if (viewableItems.length > 0) {
       const index = viewableItems[0].index;
-      setActiveIndex(index % WALLPAPERS.length);
+      setActiveIndex(index % allWallpapers.length);
     }
   }).current;
 
-  // Jump to the middle of the infinite list on mount
   useEffect(() => {
     setTimeout(() => {
       flatListRef.current?.scrollToIndex({
-        index: INITIAL_INDEX,
+        index: initialIndex,
         animated: false,
       });
     }, 100);
   }, []);
 
+  const handleUpload = async () => {
+    // 1. First check if user can afford it
+    if (points < COST_BACKGROUND) {
+      Alert.alert(
+        "NOT ENOUGH POINTS", 
+        `Uploading a custom background costs ${COST_BACKGROUND} points. Complete more habits to earn points!`
+      );
+      return;
+    }
+
+    // 2. Only then trigger the pick
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaType.Images,
+      allowsEditing: true,
+      aspect: [9, 16],
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      // 3. Final check and spend
+      if (spendPoints(COST_BACKGROUND)) {
+        addCustomBackground(result.assets[0].uri);
+        haptics.success();
+        // 4. Redirect immediately
+        router.back();
+      } else {
+        Alert.alert("NOT ENOUGH POINTS", "Transaction failed. Please try again.");
+      }
+    }
+  };
+
+  const handleDeleteCustom = () => {
+    const isCustom = activeWallpaper?.id?.toString().startsWith("custom_");
+    if (!isCustom) return;
+
+    Alert.alert("DELETE BACKGROUND", "Are you sure you want to remove this image?", [
+      { text: "CANCEL", style: "cancel" },
+      { 
+        text: "DELETE", 
+        style: "destructive", 
+        onPress: () => {
+          deleteCustomBackground(activeWallpaper.id);
+          haptics.soft();
+        } 
+      }
+    ]);
+  };
+
   const handleApply = () => {
+    if (activeWallpaper.id === "upload_btn") {
+      handleUpload();
+      return;
+    }
+    
     if (selectedId === activeWallpaper.id) {
-      // Already applied — go back
       router.back();
       return;
     }
-    setIsApplying(true);
-    setTimeout(() => {
-      setSelectedBackground(activeWallpaper);
-      setIsApplying(false);
-      router.back();
-    }, 600);
+
+    if (points < COST_BACKGROUND) {
+      Alert.alert("NOT ENOUGH POINTS", `Unlocking this background costs ${COST_BACKGROUND} points.`);
+      return;
+    }
+
+    Alert.alert(
+      "CHANGE BACKGROUND",
+      `Unlock this background for ${COST_BACKGROUND} points?`,
+      [
+        { text: "CANCEL", style: "cancel" },
+        {
+          text: "UNLOCK",
+          onPress: () => {
+            if (spendPoints(COST_BACKGROUND)) {
+              setIsApplying(true);
+              setTimeout(() => {
+                setSelectedBackground(activeWallpaper);
+                setIsApplying(false);
+                haptics.success();
+                router.back();
+              }, 600);
+            } else {
+              Alert.alert("NOT ENOUGH POINTS", "Complete more habits to earn points!");
+            }
+          }
+        }
+      ]
+    );
   };
 
   return (
-    <ScreenWrapper>
+    <ScreenWrapper style={{ backgroundColor: theme.colors.background }}>
       <StatusBar barStyle="dark-content" />
+      <GuidePopup 
+        guideKey="backgrounds_info"
+        title="Custom Appearance"
+        description="Personalize your focus space. Unlocking new backgrounds costs 50 points. You can also upload your own images!"
+        bottom={200}
+      />
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
-          <Pressable
-            style={styles.headerIconButton}
-            onPress={() => router.back()}
-          >
-            <ArrowLeft color={theme.colors.textPrimary} size={24} strokeWidth={3} />
-          </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pressable
+              style={styles.headerIconButton}
+              onPress={() => router.back()}
+            >
+              <ArrowLeft color={theme.colors.textPrimary} size={24} strokeWidth={3} />
+            </Pressable>
+            {activeWallpaper?.id?.toString().startsWith("custom_") && (
+              <Pressable
+                style={[styles.headerIconButton, { borderColor: theme.colors.danger }]}
+                onPress={handleDeleteCustom}
+              >
+                <Trash2 color={theme.colors.danger} size={22} strokeWidth={3} />
+              </Pressable>
+            )}
+          </View>
+          
           <Text style={styles.headerTitle}>WALLPAPER</Text>
-          <View style={{ width: 44 }} />
+          
+          <View style={styles.pointsPill}>
+            <Coins size={14} color={theme.colors.textPrimary} strokeWidth={3} />
+            <Text style={styles.pointsText}>{points}</Text>
+          </View>
         </View>
 
         {/* Carousel Section */}
         <View style={styles.carouselSection}>
           <Animated.FlatList
             ref={flatListRef}
-            data={INFINITE_DATA}
+            data={infiniteData}
             keyExtractor={(item) => item.uniqueKey}
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -210,7 +316,7 @@ const WallpaperSelector = () => {
               index,
             })}
             renderItem={({ item, index }) => (
-              <WallpaperCard item={item} index={index} scrollX={scrollX} />
+              <WallpaperCard item={item} index={index} scrollX={scrollX} theme={theme} />
             )}
           />
         </View>
@@ -218,13 +324,13 @@ const WallpaperSelector = () => {
         {/* Details & Action Section */}
         <View style={styles.bottomSection}>
           <Animated.View
-            key={activeWallpaper.id}
+            key={activeWallpaper?.id}
             entering={FadeInDown.duration(400).springify()}
             style={styles.detailsContainer}
           >
-            <Text style={styles.wallpaperTitle}>{activeWallpaper.title.toUpperCase()}</Text>
+            <Text style={styles.wallpaperTitle}>{activeWallpaper?.title.toUpperCase()}</Text>
             <Text style={styles.wallpaperAuthor}>
-              BY {activeWallpaper.author.toUpperCase()}
+              BY {activeWallpaper?.author.toUpperCase()}
             </Text>
           </Animated.View>
 
@@ -232,19 +338,25 @@ const WallpaperSelector = () => {
             style={({ pressed }) => [
               styles.applyButton,
               pressed && styles.applyButtonPressed,
-              selectedId === activeWallpaper.id && styles.applyButtonActive,
+              selectedId === activeWallpaper?.id && styles.applyButtonActive,
+              activeWallpaper?.id === "upload_btn" && { backgroundColor: theme.colors.accent }
             ]}
             onPress={handleApply}
           >
             {isApplying ? (
               <Text style={styles.applyButtonText}>DEPLOYING...</Text>
-            ) : selectedId === activeWallpaper.id ? (
+            ) : selectedId === activeWallpaper?.id ? (
               <>
                 <CheckCircle2 color={theme.colors.textSecondary} size={24} strokeWidth={3} />
                 <Text style={styles.applyButtonTextActive}>ACTIVE</Text>
               </>
             ) : (
-              <Text style={styles.applyButtonText}>SET BACKGROUND</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {activeWallpaper?.id !== "upload_btn" && <Coins size={18} color={theme.colors.textPrimary} strokeWidth={3} />}
+                <Text style={styles.applyButtonText}>
+                  {activeWallpaper?.id === "upload_btn" ? "PICK IMAGE" : `${COST_BACKGROUND} PTS`}
+                </Text>
+              </View>
             )}
           </Pressable>
         </View>
@@ -255,7 +367,7 @@ const WallpaperSelector = () => {
 
 export default WallpaperSelector;
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -291,6 +403,23 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 5,
   },
+  pointsPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+  },
+  pointsText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 14,
+  },
 
   /* Carousel Styles */
   carouselSection: {
@@ -312,6 +441,20 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 12,
     borderRightWidth: 8,
+  },
+  uploadCard: {
+    justifyContent: "center",
+    alignItems: "center",
+    borderStyle: "dashed",
+    backgroundColor: theme.colors.surfaceMuted,
+  },
+  uploadText: {
+    marginTop: 16,
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "900",
+    textAlign: "center",
+    paddingHorizontal: 20,
   },
   cardImage: {
     width: "100%",

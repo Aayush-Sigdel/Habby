@@ -1,24 +1,30 @@
-# Reanimated example
+# Flow
 
-<p>
-  <!-- iOS -->
-  <img alt="Supports Expo iOS" longdesc="Supports Expo iOS" src="https://img.shields.io/badge/iOS-4630EB.svg?style=flat-square&logo=APPLE&labelColor=999999&logoColor=fff" />
-  <!-- Android -->
-  <img alt="Supports Expo Android" longdesc="Supports Expo Android" src="https://img.shields.io/badge/Android-4630EB.svg?style=flat-square&logo=ANDROID&labelColor=A4C639&logoColor=fff" />
-  <!-- Web -->
-</p>
+Flow is a neo-brutalist habit tracking and focus app built with Expo and React Native.
 
-## Launch your own
+## Features
 
-[![Launch with Expo](https://github.com/expo/examples/blob/master/.gh-assets/launch.svg?raw=true)](https://launch.expo.dev/?github=https://github.com/expo/examples/tree/master/with-reanimated)
+- **Habit Tracking**: Track daily habits with check, counter, and timer modes.
+- **Focus Mode**: Deep focus sessions with customizable routines and backgrounds.
+- **Task Management**: Simple checklists and intel notes widgets.
+- **Personalization**: Customize colors, border radius, and spacing.
+- **Flow Points**: Earn points by completing habits and building streaks to unlock premium backgrounds and extra widgets.
 
-## 🚀 How to use
+## 🚀 Getting Started
 
-> `npx create-expo my-app --example with-reanimated`
+1.  Install dependencies:
+    ```bash
+    npm install
+    ```
+2.  Start the development server:
+    ```bash
+    npm start
+    ```
 
-- Run `yarn` or `npm install`
-- Run `yarn start` or `npm run start` to try it out.
+## 📝 Technologies
 
-## 📝 Notes
-
-- [`react-native-reanimated` docs](https://docs.swmansion.com/react-native-reanimated/)
+- **Framework**: Expo / React Native
+- **Animations**: React Native Reanimated
+- **Icons**: Lucide React Native / Phosphor React Native
+- **Storage**: Expo SQLite / Async Storage
+- **Styling**: Vanilla CSS-in-JS (Neo-Brutalist)

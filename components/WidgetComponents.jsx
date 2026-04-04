@@ -54,6 +54,11 @@ import {
   ArrowDown,
   X,
   ChevronRight,
+  Sparkles,
+  Type,
+  Layout,
+  Clock,
+  Coins,
 } from "lucide-react-native";
 import theme from "../constants/theme";
 import { TacticalScheduler } from "./Common/TacticalScheduler";
@@ -287,6 +292,7 @@ export const TaskEditorSheet = React.forwardRef(function TaskEditorSheet(
       snapPoints={["88%"]}
       backdropComponent={(p) => <BottomSheetBackdrop {...p} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.6} />}
       backgroundStyle={styles.sheetBg}
+      handleIndicatorStyle={styles.sheetHandle}
     >
       <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
         <View style={styles.proHeader}>
@@ -300,19 +306,30 @@ export const TaskEditorSheet = React.forwardRef(function TaskEditorSheet(
           <View style={{ width: 40 }} />
         </View>
 
-        <View style={styles.proSection}>
-          <Text style={styles.proSectionLabel}>TASK IDENTIFIER</Text>
-          <TextInput 
-            style={styles.proInput} 
-            value={title} 
-            onChangeText={setTitle} 
-            placeholder="DEFINE OBJECTIVE..." 
-            placeholderTextColor="rgba(0,0,0,0.3)"
-          />
+        <View style={styles.heroSection}>
+          <View style={[styles.heroIconContainer, { backgroundColor: theme.colors.primary }]}>
+            <ClipboardList size={40} color={theme.colors.surface} strokeWidth={2} />
+          </View>
+          <View style={styles.heroTextContainer}>
+            <TextInput
+              style={styles.heroInput}
+              placeholder="DEFINE OBJECTIVE..."
+              placeholderTextColor="rgba(0,0,0,0.3)"
+              value={title}
+              onChangeText={setTitle}
+              autoFocus={mode === 'add'}
+            />
+            <View style={styles.heroBadge}>
+              <Text style={styles.heroBadgeText}>TASK IDENTIFIER</Text>
+            </View>
+          </View>
         </View>
 
         <View style={styles.proSection}>
-          <Text style={styles.proSectionLabel}>TEMPORAL ALLOCATION</Text>
+          <View style={styles.blockHeader}>
+            <Clock size={12} color={theme.colors.primary} strokeWidth={3} />
+            <Text style={styles.proSectionLabel}>TEMPORAL ALLOCATION</Text>
+          </View>
           <TacticalScheduler
             date={taskDate} setDate={setTaskDate} hour={reminderHour} minute={reminderMinute}
             setTime={(h, m) => { setReminderHour(h); setReminderMinute(m); }}
@@ -324,9 +341,13 @@ export const TaskEditorSheet = React.forwardRef(function TaskEditorSheet(
 
         <TouchableOpacity 
           style={styles.proDeployBtn} 
-          onPress={() => { onSave({ id: task?.id, title, reminder: { enabled: reminderEnabled, hour: reminderHour, minute: reminderMinute }, date: taskDate }); ref.current?.dismiss(); }}
+          onPress={() => { 
+            if (!title.trim()) return;
+            onSave({ id: task?.id, title, reminder: { enabled: reminderEnabled, hour: reminderHour, minute: reminderMinute }, date: taskDate }); 
+            ref.current?.dismiss(); 
+          }}
         >
-          <Text style={styles.proDeployBtnText}>DEPLOY TASK</Text>
+          <Text style={styles.proDeployBtnText}>{mode === 'add' ? "DEPLOY TASK" : "UPDATE TASK"}</Text>
           <View style={styles.proDeployIconBox}><Check size={20} color={theme.colors.textPrimary} strokeWidth={4} /></View>
         </TouchableOpacity>
 
@@ -347,7 +368,7 @@ export const TaskEditorSheet = React.forwardRef(function TaskEditorSheet(
 // ==========================================
 
 export const WidgetEditorSheet = React.forwardRef(function WidgetEditorSheet(
-  { mode = "add", widget, onSave },
+  { mode = "add", widget, onSave, existingWidgets = [], points = 0 },
   ref,
 ) {
   const [title, setTitle] = useState("");
@@ -362,13 +383,23 @@ export const WidgetEditorSheet = React.forwardRef(function WidgetEditorSheet(
     }
   }, [widget]);
 
+  const WIDGET_TYPES = [
+    { key: 'list', label: 'CHECKLIST', Icon: List, desc: 'Multiple tasks' },
+    { key: 'note', label: 'INTEL NOTE', Icon: FileText, desc: 'Quick thoughts' }
+  ];
+
+  const listWidgetCount = existingWidgets.filter(w => w.type === 'list').length;
+  const showCost = mode === 'add' && type === 'list' && listWidgetCount >= 3;
+  const canAfford = points >= 200;
+
   return (
     <BottomSheetModal
       ref={ref}
       index={0}
-      snapPoints={["68%"]}
+      snapPoints={["85%"]}
       backdropComponent={(p) => <BottomSheetBackdrop {...p} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.6} />}
       backgroundStyle={styles.sheetBg}
+      handleIndicatorStyle={styles.sheetHandle}
     >
       <BottomSheetScrollView contentContainerStyle={styles.sheetContent}>
         <View style={styles.proHeader}>
@@ -380,19 +411,56 @@ export const WidgetEditorSheet = React.forwardRef(function WidgetEditorSheet(
           <View style={{ width: 40 }} />
         </View>
 
-        <View style={styles.proSection}>
-          <Text style={styles.proSectionLabel}>WIDGET IDENTIFIER</Text>
-          <TextInput 
-            style={styles.proInput} 
-            value={title} 
-            onChangeText={setTitle} 
-            placeholder="NAME THIS COMPONENT..." 
-            placeholderTextColor="rgba(0,0,0,0.3)"
-          />
+        <View style={styles.heroSection}>
+          <View style={[styles.heroIconContainer, { backgroundColor: theme.colors.accent }]}>
+            {React.createElement(resolveIcon(iconName), { size: 40, color: theme.colors.surface, strokeWidth: 2 })}
+          </View>
+          <View style={styles.heroTextContainer}>
+            <TextInput
+              style={styles.heroInput}
+              placeholder="NAME THIS COMPONENT..."
+              placeholderTextColor="rgba(0,0,0,0.3)"
+              value={title}
+              onChangeText={setTitle}
+              autoFocus={mode === 'add'}
+            />
+            <View style={styles.heroBadge}>
+              <Text style={styles.heroBadgeText}>WIDGET IDENTIFIER</Text>
+            </View>
+          </View>
         </View>
 
         <View style={styles.proSection}>
-          <Text style={styles.proSectionLabel}>REPRESENTATION ICON</Text>
+          <View style={styles.blockHeader}>
+            <Layout size={12} color={theme.colors.primary} strokeWidth={3} />
+            <Text style={styles.proSectionLabel}>COMPONENT TYPE</Text>
+          </View>
+          <View style={styles.typeGrid}>
+            {WIDGET_TYPES.map((t) => {
+              const active = type === t.key;
+              return (
+                <TouchableOpacity
+                  key={t.key}
+                  onPress={() => setType(t.key)}
+                  style={[styles.typeCard, active && { borderColor: theme.colors.primary, backgroundColor: theme.colors.surface }]}
+                >
+                  <View style={[styles.typeIconBox, active && { backgroundColor: theme.colors.primary }]}>
+                    <t.Icon size={18} color={active ? theme.colors.surface : theme.colors.textSecondary} strokeWidth={3} />
+                  </View>
+                  <Text style={[styles.typeLabel, active && { color: theme.colors.textPrimary }]}>{t.label}</Text>
+                  <Text style={styles.typeDesc}>{t.desc.toUpperCase()}</Text>
+                  {active && <View style={[styles.activeIndicator, { backgroundColor: theme.colors.primary }]} />}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.proSection}>
+          <View style={styles.blockHeader}>
+            <Sparkles size={12} color={theme.colors.primary} strokeWidth={3} />
+            <Text style={styles.proSectionLabel}>REPRESENTATION ICON</Text>
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.proIconStrip}>
             {WIDGET_ICONS.map(({ name, Icon: PickIcon }) => (
               <TouchableOpacity key={name} onPress={() => setIconName(name)} style={[styles.proIconChip, iconName === name && styles.proIconChipActive]}>
@@ -403,10 +471,31 @@ export const WidgetEditorSheet = React.forwardRef(function WidgetEditorSheet(
         </View>
 
         <TouchableOpacity 
-          style={styles.proDeployBtn} 
-          onPress={() => { onSave({ id: widget?.id, title, iconName, type }); ref.current?.dismiss(); }}
+          style={[
+            styles.proDeployBtn, 
+            showCost && { backgroundColor: canAfford ? theme.colors.accent : theme.colors.surfaceMuted }
+          ]} 
+          onPress={() => { 
+            if (!title.trim()) return;
+            if (showCost && !canAfford) {
+              Alert.alert("NOT ENOUGH POINTS", "You need 200 points to create an extra list widget.");
+              return;
+            }
+            onSave({ id: widget?.id, title, iconName, type }); 
+            ref.current?.dismiss(); 
+          }}
         >
-          <Text style={styles.proDeployBtnText}>ACTIVATE WIDGET</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={[styles.proDeployBtnText, showCost && !canAfford && { color: theme.colors.textSecondary }]}>
+              {mode === 'add' ? (showCost ? "PURCHASE & ACTIVATE" : "ACTIVATE COMPONENT") : "UPDATE COMPONENT"}
+            </Text>
+            {showCost && (
+              <View style={[styles.costBadge, !canAfford && { borderColor: theme.colors.textSecondary }]}>
+                <Coins size={12} color={canAfford ? theme.colors.textPrimary : theme.colors.textSecondary} strokeWidth={3} />
+                <Text style={[styles.costBadgeText, !canAfford && { color: theme.colors.textSecondary }]}>200</Text>
+              </View>
+            )}
+          </View>
           <View style={styles.proDeployIconBox}><Check size={20} color={theme.colors.textPrimary} strokeWidth={4} /></View>
         </TouchableOpacity>
         <View style={{ height: 40 }} />
@@ -468,6 +557,7 @@ const styles = StyleSheet.create({
   clearBtn: { padding: 8, marginRight: 4, backgroundColor: theme.colors.surfaceMuted, borderRadius: 8, borderWidth: 1.5, borderColor: theme.colors.textPrimary },
 
   sheetBg: { backgroundColor: theme.colors.background, borderRadius: 40, borderWidth: 2, borderColor: theme.colors.textPrimary },
+  sheetHandle: { backgroundColor: theme.colors.textPrimary, width: 50, height: 5, borderRadius: 10, marginTop: 10 },
   sheetContent: { paddingHorizontal: 24, paddingTop: 12 },
   proHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24, marginTop: 10 },
   proHeaderTitleContainer: { alignItems: "center" },
@@ -475,7 +565,16 @@ const styles = StyleSheet.create({
   proSheetTitle: { fontSize: 18, fontWeight: "900", color: theme.colors.textPrimary, letterSpacing: 1 },
   proSheetSubtitle: { fontSize: 8, fontWeight: "800", color: theme.colors.textSecondary, letterSpacing: 2, marginTop: 2 },
   proSection: { marginBottom: 24 },
-  proSectionLabel: { fontSize: 10, fontWeight: "900", color: theme.colors.textSecondary, letterSpacing: 1.5, marginBottom: 12, marginLeft: 4 },
+  proSectionLabel: { fontSize: 10, fontWeight: "900", color: theme.colors.textSecondary, letterSpacing: 1.5 },
+  
+  heroSection: { flexDirection: "row", alignItems: "center", backgroundColor: theme.colors.surface, padding: 16, borderRadius: 24, borderWidth: 2, borderColor: theme.colors.textPrimary, borderBottomWidth: 6, marginBottom: 24 },
+  heroIconContainer: { width: 70, height: 70, borderRadius: 20, borderWidth: 2, borderColor: theme.colors.textPrimary, alignItems: "center", justifyContent: "center" },
+  heroTextContainer: { flex: 1, marginLeft: 16 },
+  heroInput: { fontSize: 22, fontWeight: "900", color: theme.colors.textPrimary, padding: 0 },
+  heroBadge: { alignSelf: "flex-start", backgroundColor: "rgba(0,0,0,0.05)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, marginTop: 6 },
+  heroBadgeText: { fontSize: 9, fontWeight: "900", color: theme.colors.textSecondary, letterSpacing: 1 },
+
+  blockHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, marginLeft: 4 },
   proInput: { backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 18, padding: 18, fontSize: 16, fontWeight: "900", color: theme.colors.textPrimary, borderBottomWidth: 6 },
   proIconStrip: { gap: 14, paddingVertical: 4, paddingRight: 24 },
   proIconChip: { width: 56, height: 56, borderRadius: 18, backgroundColor: theme.colors.surface, borderWidth: 2, borderColor: theme.colors.textPrimary, alignItems: "center", justifyContent: "center", borderBottomWidth: 4 },
@@ -484,5 +583,76 @@ const styles = StyleSheet.create({
   proDeployBtnText: { fontSize: 18, fontWeight: "900", color: theme.colors.textPrimary, letterSpacing: 1, marginRight: 12 },
   proDeployIconBox: { backgroundColor: theme.colors.surface, width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: theme.colors.textPrimary, alignItems: "center", justifyContent: "center" },
   proAbortBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 18, paddingVertical: 16, borderRadius: 20, backgroundColor: theme.colors.surfaceMuted, borderWidth: 2, borderColor: theme.colors.textPrimary, borderBottomWidth: 4 },
-  proAbortBtnText: { fontSize: 12, fontWeight: "900", color: theme.colors.danger, letterSpacing: 1 }
+  proAbortBtnText: { fontSize: 12, fontWeight: "900", color: theme.colors.danger, letterSpacing: 1 },
+
+  costBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: theme.colors.textPrimary,
+  },
+  costBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: theme.colors.textPrimary,
+  },
+
+  typeGrid: { flexDirection: "row", gap: 10 },
+  typeCard: { flex: 1, backgroundColor: theme.colors.surfaceMuted, borderWidth: 2, borderColor: theme.colors.textPrimary, borderRadius: 18, padding: 12, borderBottomWidth: 4, alignItems: "center" },
+  typeIconBox: { width: 36, height: 36, borderRadius: 10, backgroundColor: theme.colors.background, borderWidth: 1.5, borderColor: theme.colors.textPrimary, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  typeLabel: { fontSize: 10, fontWeight: "900", color: theme.colors.textSecondary },
+  typeDesc: { fontSize: 7, fontWeight: "800", color: theme.colors.textSecondary, marginTop: 2, textAlign: "center" },
+  activeIndicator: { position: "absolute", top: -6, right: -6, width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: theme.colors.textPrimary },
+
+  timeRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  timeLabel: {
+    color: theme.colors.textPrimary,
+    fontSize: 12,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  timeControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  timeButton: {
+    backgroundColor: theme.colors.surfaceMuted,
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 3,
+  },
+  timeButtonText: {
+    color: theme.colors.textPrimary,
+    fontSize: 18,
+    fontWeight: "900",
+    marginTop: -2,
+  },
+  timeValue: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 16,
+    minWidth: 36,
+    textAlign: "center",
+  },
 });

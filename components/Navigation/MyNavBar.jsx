@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions, Text } from "react-native";
 import Animated, {
   interpolate,
@@ -13,17 +13,17 @@ import Animated, {
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BookOpen, House, Timer, ListChecks, Target } from "lucide-react-native";
-import theme from "../../constants/theme";
+import { House, Timer, ListChecks, Target } from "lucide-react-native";
+import { useAppContext } from "../../contexts/AppContext";
 import { haptics } from "../../utils/haptics";
 
 export const NAVBAR_HEIGHT = 60;
 export const NAVBAR_BOTTOM_OFFSET = 16;
 export const NAVBAR_TOTAL_SPACE = NAVBAR_HEIGHT + NAVBAR_BOTTOM_OFFSET + 16;
 
-const PILL_INSET = 4;
-const SPRING_CONFIG = { damping: 16, stiffness: 160, mass: 0.8 };
-const BOUNCE_SPRING = { damping: 8, stiffness: 280, mass: 0.6 };
+const PILL_INSET = 8;
+const SPRING_CONFIG = { damping: 20, stiffness: 140, mass: 1 };
+const BOUNCE_SPRING = { damping: 12, stiffness: 180, mass: 0.8 };
 
 const getIcon = (routeName) => {
   switch (routeName) {
@@ -60,7 +60,9 @@ const TabButton = ({
   index,
   routes_length,
   pillExtra,
+  theme,
 }) => {
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const bounce = useSharedValue(1);
   const wiggle = useSharedValue(0);
 
@@ -69,9 +71,13 @@ const TabButton = ({
     const pw = tabWidth + pillExtra;
     const tabCenter = index * tabWidth + tabWidth / 2;
     const barW = tabWidth * routes_length;
+    
+    // Calculate where this tab's pill would be if it were the active one
     const thisTargetX = Math.max(PILL_INSET, Math.min(tabCenter - pw / 2, barW - pw - PILL_INSET));
     const distanceX = Math.abs(indicatorPosition.value - thisTargetX);
-    return interpolate(distanceX, [0, tabWidth], [1, 0], Extrapolation.CLAMP);
+    
+    // When distance is 0, progress is 1 (fully active)
+    return interpolate(distanceX, [0, tabWidth / 2], [1, 0], Extrapolation.CLAMP);
   });
 
   const contentShift = useDerivedValue(() => {
@@ -102,16 +108,16 @@ const TabButton = ({
 
   const iconStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: interpolate(progress.value, [0, 1], [0, -2]) },
-      { scale: bounce.value * interpolate(progress.value, [0, 1], [1, 1.1]) },
+      { translateY: interpolate(progress.value, [0, 1], [0, -1]) },
+      { scale: bounce.value * interpolate(progress.value, [0, 1], [1, 1.05]) },
       { rotate: `${wiggle.value}deg` },
     ],
   }));
 
   const labelWrapStyle = useAnimatedStyle(() => ({
-    maxWidth: interpolate(progress.value, [0, 1], [0, 100]),
-    opacity: interpolate(progress.value, [0, 0.5, 1], [0, 0, 1]),
-    marginLeft: interpolate(progress.value, [0, 1], [0, 4]),
+    maxWidth: interpolate(progress.value, [0, 1], [0, 80]),
+    opacity: interpolate(progress.value, [0, 0.6, 1], [0, 0, 1]),
+    marginLeft: interpolate(progress.value, [0, 1], [0, 6]),
   }));
 
   const activeIconStyle = useAnimatedStyle(() => ({
@@ -152,7 +158,7 @@ const TabButton = ({
               <IconComponent
                 size={18}
                 color={theme.colors.textPrimary}
-                strokeWidth={3}
+                strokeWidth={2.5}
               />
             </Animated.View>
           </View>
@@ -169,6 +175,8 @@ const TabButton = ({
 };
 
 const MyNavBar = ({ state, descriptors, navigation }) => {
+  const { theme } = useAppContext();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const [barWidth, setBarWidth] = useState(0);
   const indicatorPosition = useSharedValue(0);
   const isDragging = useSharedValue(0);
@@ -177,8 +185,8 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
 
   const routes = state.routes;
   const tabWidth = barWidth > 0 ? barWidth / routes.length : 0;
-  const PILL_EXTRA = 10;
-  const pillWidth = tabWidth + PILL_EXTRA;
+  const PILL_EXTRA = 8; // Slightly more compact
+  const basePillWidth = tabWidth > 0 ? tabWidth + PILL_EXTRA : 0;
 
   const triggerHaptic = useCallback(() => {
     haptics.soft();
@@ -213,11 +221,15 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
     })
     .onUpdate((e) => {
       if (!tabWidth) return;
-      const maxDrag = barWidth - pillWidth - PILL_INSET;
-      const targetX = e.x - pillWidth / 2;
+      const stretchW = interpolate(isDragging.value, [0, 1], [0, 10]);
+      const currentPillWidth = basePillWidth + stretchW;
+      
+      const maxDrag = barWidth - currentPillWidth - PILL_INSET;
+      const targetX = e.x - currentPillWidth / 2;
+      
       indicatorPosition.value = Math.max(
-        PILL_INSET,
-        Math.min(targetX, maxDrag),
+        PILL_INSET + stretchW / 2,
+        Math.min(targetX + stretchW / 2, maxDrag + stretchW / 2),
       );
     })
     .onEnd((e) => {
@@ -233,7 +245,7 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
     const stretchW = interpolate(isDragging.value, [0, 1], [0, 10]);
 
     return {
-      width: pillWidth + stretchW,
+      width: basePillWidth + stretchW,
       transform: [
         { translateX: indicatorPosition.value - stretchW / 2 },
         { scaleY: stretchY },
@@ -267,6 +279,7 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
                 routes_length={routes.length}
                 pillExtra={PILL_EXTRA}
                 onPress={() => navigateToIndex(index)}
+                theme={theme}
               />
             );
           })}
@@ -278,7 +291,7 @@ const MyNavBar = ({ state, descriptors, navigation }) => {
 
 export default MyNavBar;
 
-const styles = StyleSheet.create({
+const createStyles = (theme) => StyleSheet.create({
   shadowWrap: {
     position: "absolute",
     left: 20,
@@ -290,7 +303,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: theme.colors.surface,
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 3,
     borderColor: theme.colors.textPrimary,
     borderBottomWidth: 6,
@@ -307,7 +320,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,
-    gap: 4,
   },
   iconContainer: {
     width: 18,
@@ -315,6 +327,8 @@ const styles = StyleSheet.create({
   },
   iconLayer: {
     ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   labelWrap: {
     overflow: "hidden",
@@ -322,15 +336,15 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.surface,
     fontWeight: "900",
-    fontSize: 11,
-    letterSpacing: 0.5,
+    fontSize: 10,
+    letterSpacing: 0.8,
   },
   slidingPill: {
     position: "absolute",
     backgroundColor: theme.colors.textPrimary,
     top: PILL_INSET,
     bottom: PILL_INSET,
-    borderRadius: 10,
+    borderRadius: 14,
     left: 0,
     zIndex: 1,
   },

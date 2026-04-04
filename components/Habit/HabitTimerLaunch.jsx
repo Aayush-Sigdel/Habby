@@ -10,7 +10,7 @@ import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Timer, CheckCircle2, ChevronRight } from "lucide-react-native";
 import { useRouter } from "expo-router";
-import { getWeekKey } from "../../contexts/AppContext";
+import { getWeekKey, useAppContext } from "../../contexts/AppContext";
 import theme from "../../constants/theme";
 import { haptics } from "../../utils/haptics";
 
@@ -24,11 +24,15 @@ const fmtDuration = (hours = 0, minutes = 25) => {
 
 const HabitTimerLaunch = ({ habit }) => {
   const router = useRouter();
+  const { focusTasks } = useAppContext();
   const weekKey = getWeekKey();
   const todayIndex = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
 
   const isDone = (habit.checkedDays?.[weekKey] || []).includes(todayIndex);
-  const linkedRoutineName = habit.linkedRoutineName || "";
+  const linkedRoutine = habit.linkedRoutineId 
+    ? focusTasks.find(t => t.id === habit.linkedRoutineId)
+    : null;
+  const linkedRoutineName = linkedRoutine?.name || habit.linkedRoutineName || "";
   const targetMinutes =
     (habit.timerHours || 0) * 60 + (habit.timerMinutes || 25);
   const label = fmtDuration(habit.timerHours || 0, habit.timerMinutes || 25);

@@ -87,9 +87,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace 'com.habby.app'
+    namespace 'com.arnapurnalabs.flow'
     defaultConfig {
-        applicationId 'com.habby.app'
+        applicationId 'com.arnapurnalabs.flow'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

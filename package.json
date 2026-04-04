@@ -45,7 +45,7 @@
     "react-native-worklet": "^0.0.0",
     "react-native-worklets": "0.5.1"
   },
-  "name": "forge",
+  "name": "flow",
   "version": "1.0.0",
   "private": true,
   "scripts": {

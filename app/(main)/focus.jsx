@@ -36,7 +36,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import ScreenWrapper from "../../components/Common/ScreenWrapper";
 import { useAppContext } from "../../contexts/AppContext";
-import theme from "../../constants/theme";
+import { GuidePopup } from "../../components/Common/GuidePopup";
 
 // ── Layout Constants ────────────────────────────────────────────────────────
 const ITEM_HEIGHT = 80;
@@ -79,12 +79,12 @@ const TactileButton = ({
   wrapperStyle,
   innerStyle,
   children,
-  shadowColor = theme.colors.textPrimary,
+  shadowColor,
 }) => {
   return (
     <View
       style={[
-        styles.tactileWrapper,
+        styles_base.tactileWrapper,
         wrapperStyle,
         { backgroundColor: shadowColor },
       ]}
@@ -95,10 +95,10 @@ const TactileButton = ({
         onPressIn={onPressIn}
         onPressOut={onPressOut}
         style={({ pressed }) => [
-          styles.tactileInner,
+          styles_base.tactileInner,
           innerStyle,
-          pressed && !disabled && styles.tactilePressed,
-          disabled && styles.tactileDisabled,
+          pressed && !disabled && styles_base.tactilePressed,
+          disabled && styles_base.tactileDisabled,
         ]}
       >
         {children}
@@ -130,17 +130,24 @@ const AnimatedSegment = ({
   return (
     <View
       style={[
-        styles.segmentBlock,
+        styles_base.segmentBlock,
         index === total - 1 && { borderRightWidth: 0 },
       ]}
     >
-      <Animated.View style={[styles.segmentFill, animStyle]} />
+      <Animated.View style={[styles_base.segmentFill, animStyle]} />
     </View>
   );
 };
 
 // ── Animated Task Item ──────────────────────────────────────────────────────
-const AnimatedTaskItem = ({ item, index, scrollY, onPress, textColor }) => {
+const AnimatedTaskItem = ({
+  item,
+  index,
+  scrollY,
+  onPress,
+  textColor,
+  activeColor,
+}) => {
   const inputRange = [
     (index - 1) * ITEM_HEIGHT,
     index * ITEM_HEIGHT,
@@ -152,7 +159,7 @@ const AnimatedTaskItem = ({ item, index, scrollY, onPress, textColor }) => {
       Math.abs(scrollY.value - index * ITEM_HEIGHT) < ITEM_HEIGHT / 2;
 
     return {
-      color: isCenter ? theme.colors.textPrimary : textColor,
+      color: isCenter ? activeColor : textColor,
     };
   });
 
@@ -194,16 +201,20 @@ const AnimatedTaskItem = ({ item, index, scrollY, onPress, textColor }) => {
   });
 
   return (
-    <Pressable style={styles.taskRow} onPress={() => onPress(index)}>
-      <Animated.View style={[styles.taskRowContent, animatedRowStyle]}>
-        <View style={[styles.scrollerLine, { backgroundColor: textColor }]} />
+    <Pressable style={styles_base.taskRow} onPress={() => onPress(index)}>
+      <Animated.View style={[styles_base.taskRowContent, animatedRowStyle]}>
+        <View
+          style={[styles_base.scrollerLine, { backgroundColor: textColor }]}
+        />
         <Animated.Text
-          style={[styles.taskText, animatedTextStyle]}
+          style={[styles_base.taskText, animatedTextStyle]}
           numberOfLines={1}
         >
           {item.name.toUpperCase()}
         </Animated.Text>
-        <View style={[styles.scrollerLine, { backgroundColor: textColor }]} />
+        <View
+          style={[styles_base.scrollerLine, { backgroundColor: textColor }]}
+        />
       </Animated.View>
     </Pressable>
   );
@@ -218,10 +229,6 @@ const FocusTimerLayout = () => {
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
 
-  useEffect(() => {
-    return () => stopAdjusting();
-  }, []);
-
   const {
     focusTasks,
     setFocusTasks,
@@ -232,8 +239,16 @@ const FocusTimerLayout = () => {
     updateTimerRunning,
     clearTimer,
     markHabitDayDone,
+    addFocusTime,
     activeTimer,
+    theme,
   } = useAppContext();
+
+  const styles = useMemo(() => createStyles(theme), [theme]);
+
+  useEffect(() => {
+    return () => stopAdjusting();
+  }, []);
 
   const hasBackground = !!selectedBackground?.source;
   const baseBg = theme.colors.background;
@@ -366,6 +381,7 @@ const FocusTimerLayout = () => {
               );
             if (habitIdRef.current)
               runOnJS(markHabitDayDone)(habitIdRef.current);
+            runOnJS(addFocusTime)(task.focus * 60);
             clearTimer();
             isBreakRef.current = true;
             setIsBreak(true);
@@ -391,12 +407,11 @@ const FocusTimerLayout = () => {
         setTimer(next);
         if (!isBreakRef.current) {
           updateTimerRemaining(next);
-          addFocusTime(1);
         }
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [isRunning, clearTimer, markHabitDayDone, updateTimerRemaining]);
+  }, [isRunning, clearTimer, markHabitDayDone, updateTimerRemaining, addFocusTime]);
 
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
@@ -672,6 +687,7 @@ const FocusTimerLayout = () => {
             scrollY={scrollY}
             onPress={onTaskPress}
             textColor={textColor}
+            activeColor={theme.colors.textPrimary}
           />
         )}
       />
@@ -686,6 +702,12 @@ const FocusTimerLayout = () => {
       ]}
     >
       <StatusBar barStyle="dark-content" />
+      <GuidePopup 
+        guideKey="focus_intro"
+        title="Deep Focus"
+        description="Eliminate distractions. Pick a routine and start the timer to commit to your task. Earn points for every successful session!"
+        bottom={150}
+      />
       {headerIcons}
 
       {activeTimerPill}
@@ -718,6 +740,7 @@ const FocusTimerLayout = () => {
               disabled={isRunning || isBreak}
               wrapperStyle={styles.adjustBtnWrapper}
               innerStyle={styles.adjustBtnInner}
+              shadowColor={theme.colors.textPrimary}
             >
               <Minus color={iconColor} size={28} strokeWidth={4} />
             </TactileButton>
@@ -736,6 +759,7 @@ const FocusTimerLayout = () => {
               disabled={isRunning || isBreak}
               wrapperStyle={styles.adjustBtnWrapper}
               innerStyle={styles.adjustBtnInner}
+              shadowColor={theme.colors.textPrimary}
             >
               <Plus color={iconColor} size={28} strokeWidth={4} />
             </TactileButton>
@@ -754,6 +778,7 @@ const FocusTimerLayout = () => {
               styles.mainBtnInner,
               isBreak && { backgroundColor: theme.colors.success },
             ]}
+            shadowColor={theme.colors.textPrimary}
           >
             {isRunning ? (
               <Pause color={theme.colors.surface} size={28} strokeWidth={3} />
@@ -771,6 +796,7 @@ const FocusTimerLayout = () => {
                 onPress={onResetPress}
                 wrapperStyle={styles.abortBtnWrapper}
                 innerStyle={styles.abortBtnInner}
+                shadowColor={theme.colors.textPrimary}
               >
                 <XSquare
                   color={theme.colors.textPrimary}
@@ -791,113 +817,118 @@ const FocusTimerLayout = () => {
     </View>
   );
 
-  // Landscape omitted for brevity, but similarly structured
-  if (isLandscape) {
-    return (
-      <View style={[styles.mainWrapper, { backgroundColor: baseBg }]}>
-        <StatusBar hidden={true} />
-        <View
-          style={[
-            styles.lsContainer,
-            {
-              paddingBottom: Math.max(insets.bottom + 12, 12),
-              paddingLeft: Math.max(insets.left + 12, 12),
-              paddingRight: Math.max(insets.right + 12, 12),
-            },
-          ]}
-        >
-          <View style={styles.lsHeader}>
-            <Pressable
-              style={styles.brutalistIconButtonSmall}
-              onPress={() => router.push("/(focus)/background")}
-            >
-              <SelectionBackgroundIcon
-                color={iconColor}
-                size={18}
-                weight="bold"
-              />
-            </Pressable>
-            <View style={styles.lsTitleRow}>
-              <Text style={[styles.lsTitle, isBreak && styles.breakTitleText]}>
-                {isBreak ? "BREAK" : "FOCUS"} MODE
-              </Text>
-              {progressBlocks}
-            </View>
-            <Pressable
-              style={styles.brutalistIconButtonSmall}
-              onPress={() => router.push("/settings")}
-            >
-              <Menu color={iconColor} size={18} strokeWidth={3} />
-            </Pressable>
+  const landscapeContent = (
+    <View
+      style={[
+        styles.mainWrapper,
+        { backgroundColor: hasBackground ? "transparent" : baseBg },
+      ]}
+    >
+      <StatusBar hidden={true} />
+      <View
+        style={[
+          styles.lsContainer,
+          {
+            paddingBottom: Math.max(insets.bottom + 12, 12),
+            paddingLeft: Math.max(insets.left + 12, 12),
+            paddingRight: Math.max(insets.right + 12, 12),
+          },
+        ]}
+      >
+        <View style={styles.lsHeader}>
+          <Pressable
+            style={styles.brutalistIconButtonSmall}
+            onPress={() => router.push("/(focus)/background")}
+          >
+            <SelectionBackgroundIcon
+              color={iconColor}
+              size={18}
+              weight="bold"
+            />
+          </Pressable>
+          <View style={styles.lsTitleRow}>
+            <Text style={[styles.lsTitle, isBreak && styles.breakTitleText]}>
+              {isBreak ? "BREAK" : "FOCUS"} MODE
+            </Text>
+            {progressBlocks}
           </View>
+          <Pressable
+            style={styles.brutalistIconButtonSmall}
+            onPress={() => router.push("/settings")}
+          >
+            <Menu color={iconColor} size={18} strokeWidth={3} />
+          </Pressable>
+        </View>
 
-          <View style={styles.lsBody}>
-            <View style={styles.lsLeft}>{taskPicker}</View>
-            <View style={styles.lsDivider} />
-            <View style={styles.lsRight}>
-              <Text
-                style={[
-                  styles.lsTimerDisplay,
-                  isBreak && styles.breakTimerText,
-                ]}
-              >
-                {formatTime(timer)}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.lsDock}>
-            <TactileButton
-              onPressIn={() => startAdjusting(-1)}
-              onPressOut={stopAdjusting}
-              disabled={isRunning || isBreak}
-              wrapperStyle={styles.lsDockIconBtnWrap}
-              innerStyle={styles.lsDockIconBtn}
+        <View style={styles.lsBody}>
+          <View style={styles.lsLeft}>{taskPicker}</View>
+          <View style={styles.lsDivider} />
+          <View style={styles.lsRight}>
+            <Text
+              style={[styles.lsTimerDisplay, isBreak && styles.breakTimerText]}
             >
-              <Minus color={iconColor} size={20} strokeWidth={4} />
-            </TactileButton>
-
-            <TactileButton
-              onPress={onStartPress}
-              wrapperStyle={styles.lsDockMainBtnWrap}
-              innerStyle={styles.lsDockMainBtn}
-            >
-              {isRunning ? (
-                <Pause color={theme.colors.surface} size={20} strokeWidth={3} />
-              ) : (
-                <Play color={theme.colors.surface} size={20} strokeWidth={3} />
-              )}
-              <Text style={styles.dockMainText}>
-                {isRunning ? "PAUSE" : isBreak ? "REST" : "START"}
-              </Text>
-            </TactileButton>
-
-            {(isRunning || isBreak || timer < activeTask.focus * 60) && (
-              <TactileButton
-                onPress={onResetPress}
-                wrapperStyle={styles.lsDockGhostBtnWrap}
-                innerStyle={styles.lsDockGhostBtn}
-              >
-                <Text style={styles.dockGhostText}>
-                  {isBreak ? "SKIP" : "ABORT"}
-                </Text>
-              </TactileButton>
-            )}
-
-            <TactileButton
-              onPressIn={() => startAdjusting(1)}
-              onPressOut={stopAdjusting}
-              disabled={isRunning || isBreak}
-              wrapperStyle={styles.lsDockIconBtnWrap}
-              innerStyle={styles.lsDockIconBtn}
-            >
-              <Plus color={iconColor} size={20} strokeWidth={4} />
-            </TactileButton>
+              {formatTime(timer)}
+            </Text>
           </View>
         </View>
+
+        <View style={styles.lsDock}>
+          <TactileButton
+            onPressIn={() => startAdjusting(-1)}
+            onPressOut={stopAdjusting}
+            disabled={isRunning || isBreak}
+            wrapperStyle={styles.lsDockIconBtnWrap}
+            innerStyle={styles.lsDockIconBtn}
+            shadowColor={theme.colors.textPrimary}
+          >
+            <Minus color={iconColor} size={20} strokeWidth={4} />
+          </TactileButton>
+
+          <TactileButton
+            onPress={onStartPress}
+            wrapperStyle={styles.lsDockMainBtnWrap}
+            innerStyle={styles.lsDockMainBtn}
+            shadowColor={theme.colors.textPrimary}
+          >
+            {isRunning ? (
+              <Pause color={theme.colors.surface} size={20} strokeWidth={3} />
+            ) : (
+              <Play color={theme.colors.surface} size={20} strokeWidth={3} />
+            )}
+            <Text style={styles.dockMainText}>
+              {isRunning ? "PAUSE" : isBreak ? "REST" : "START"}
+            </Text>
+          </TactileButton>
+
+          {(isRunning || isBreak || timer < activeTask.focus * 60) && (
+            <TactileButton
+              onPress={onResetPress}
+              wrapperStyle={styles.lsDockGhostBtnWrap}
+              innerStyle={styles.lsDockGhostBtn}
+              shadowColor={theme.colors.textPrimary}
+            >
+              <Text style={styles.dockGhostText}>
+                {isBreak ? "SKIP" : "ABORT"}
+              </Text>
+            </TactileButton>
+          )}
+
+          <TactileButton
+            onPressIn={() => startAdjusting(1)}
+            onPressOut={stopAdjusting}
+            disabled={isRunning || isBreak}
+            wrapperStyle={styles.lsDockIconBtnWrap}
+            innerStyle={styles.lsDockIconBtn}
+            shadowColor={theme.colors.textPrimary}
+          >
+            <Plus color={iconColor} size={20} strokeWidth={4} />
+          </TactileButton>
+        </View>
       </View>
-    );
-  }
+    </View>
+  );
+
+  const activeContent = isLandscape ? landscapeContent : screenContent;
 
   if (hasBackground) {
     return (
@@ -907,213 +938,39 @@ const FocusTimerLayout = () => {
         imageStyle={{ resizeMode: "cover" }}
       >
         <View style={styles.backgroundOverlay} />
-        {screenContent}
+        {activeContent}
       </ImageBackground>
     );
   }
-  return screenContent;
+  return activeContent;
 };
 
 export default FocusTimerLayout;
 
-const styles = StyleSheet.create({
-  mainWrapper: { flex: 1 },
-  backgroundImage: { flex: 1 },
-  backgroundOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(255,255,255,0.85)",
-  },
-
-  content: {
-    flex: 1,
-    paddingHorizontal: 20,
-    justifyContent: "space-between",
-  },
-// Header
-header: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  width: "100%",
-  paddingHorizontal: 20,
-  marginBottom: 8,
-},
-  brutalistIconButton: {
-    width: 36,
-    height: 36,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 4,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  activeTimerBar: {
-    backgroundColor: theme.colors.accent,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 4,
-    borderRadius: 14,
-    padding: 12,
-    marginHorizontal: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10,
-  },
-  activeTimerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  activeTimerText: {
-    fontSize: 10,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    letterSpacing: 0.5,
-  },
-  activeTimerClock: {
-    fontSize: 14,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    fontVariant: ["tabular-nums"],
-  },
-
-  topSection: {
-    alignItems: "center",
-    gap: 6,
-  },
-
-  // Badges & Titles
-  habitBadge: {
-    backgroundColor: theme.colors.primary,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 3,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    transform: [{ rotate: "-2deg" }],
-  },
-  habitBadgeText: {
-    fontSize: 9,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    letterSpacing: 1,
-  },
-  titleContainer: { alignItems: "center" },
-  titleText: {
-    fontSize: 28,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    lineHeight: 30,
-    letterSpacing: -1,
-    textTransform: "uppercase",
-  },
-  breakTitleText: { color: theme.colors.success },
-
-  // Timer Section
-  timerMainContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-    paddingVertical: 0,
-  },
-  timerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+const styles_base = StyleSheet.create({
+  tactileWrapper: {},
+  tactileInner: {
     width: "100%",
-  },
-  timerDisplay: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 64,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    fontVariant: ["tabular-nums"],
-    letterSpacing: -2,
-  },
-
-  // Tactile Adjust Buttons
-  adjustBtnWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-  },
-  adjustBtnInner: {
-    backgroundColor: theme.colors.surfaceMuted,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderRadius: 12,
-  },
-
-  // Segmented Progress Bar (LCD)
-  lcdBarContainer: {
+    height: "100%",
     flexDirection: "row",
-    width: "80%",
-    height: 20,
-    backgroundColor: theme.colors.surfaceMuted,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderRadius: 6,
-    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    transform: [{ translateY: -4 }],
   },
-  lsLcdBarContainer: { width: 140, height: 20 },
+  tactilePressed: {
+    transform: [{ translateY: -1 }],
+  },
+  tactileDisabled: {
+    opacity: 0.5,
+  },
   segmentBlock: {
     flex: 1,
     borderRightWidth: 2,
-    borderColor: theme.colors.textPrimary,
+    borderColor: "black", // Fallback, will be overridden
     padding: 1,
   },
   segmentFill: {
     flex: 1,
-    borderRadius: 2,
-  },
-
-  // Selector Wheel
-  taskSelectorContainer: {
-    height: LIST_HEIGHT,
-    width: "80%",
-    justifyContent: "center",
-    alignItems: "center",
-    position: "relative",
-  },
-  selectorHighlightBox: {
-    position: "absolute",
-    top: HALF_LIST,
-    width: "100%",
-    height: ITEM_HEIGHT,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderLeftWidth: 8,
-    borderRightWidth: 8,
-    borderRadius: 14,
-    zIndex: -1,
-    shadowColor: theme.colors.textPrimary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 6,
-  },
-  selectorLineLeft: {
-    width: 14,
-    height: 4,
-    backgroundColor: theme.colors.textPrimary,
-    borderRadius: 2,
-  },
-  selectorLineRight: {
-    width: 14,
-    height: 4,
-    backgroundColor: theme.colors.textPrimary,
     borderRadius: 2,
   },
   taskRow: {
@@ -1142,188 +999,356 @@ header: {
     textAlign: "center",
     marginHorizontal: 15,
   },
-
-  // Break state labels
-  breakLabelContainer: {
-    height: LIST_HEIGHT,
-    width: 220,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 6,
-  },
-  breakLabel: {
-    color: theme.colors.success,
-    fontSize: 18,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-  },
-  breakSubLabel: {
-    color: theme.colors.textPrimary,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-  },
-
-  // --- Button & Action Area ---
-  actionAreaContainer: {
-    alignItems: "center",
-    // Fixed height to absolutely prevent layout shifting when Abort appears
-    height: 110,
-    justifyContent: "flex-start",
-  },
-  mainBtnWrapper: {
-    width: "100%",
-    height: 56,
-    borderRadius: 14,
-  },
-  mainBtnInner: {
-    backgroundColor: theme.colors.accent,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderRadius: 14,
-    gap: 8,
-  },
-  mainActionText: {
-    color: theme.colors.surface,
-    fontSize: 18,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  abortBtnPlaceholder: {
-    height: 40,
-    width: "100%",
-    marginTop: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  abortBtnWrapper: {
-    width: "60%",
-    height: 40,
-    borderRadius: 10,
-  },
-  abortBtnInner: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderRadius: 10,
-    gap: 6,
-  },
-  abortBtnText: {
-    color: theme.colors.textPrimary,
-    fontSize: 12,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-  },
-
-  // --- Core Tactile Button Logic ---
-  tactileWrapper: {
-    // The wrapper acts as the shadow / background
-  },
-  tactileInner: {
-    width: "100%",
-    height: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    transform: [{ translateY: -4 }], // The unpressed elevation
-  },
-  tactilePressed: {
-    transform: [{ translateY: -1 }], // Pushed down state
-  },
-  tactileDisabled: {
-    opacity: 0.5,
-  },
-
-  // --- Landscape Styles ---
-  lsContainer: { flex: 1, gap: 12 },
-  lsHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  brutalistIconButtonSmall: {
-    width: 32,
-    height: 32,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 3,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  lsTitleRow: { alignItems: "center", gap: 4 },
-  lsTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    letterSpacing: 0.5,
-  },
-  lsBody: { flex: 1, flexDirection: "row", alignItems: "stretch", gap: 16 },
-  lsLeft: { flex: 1, justifyContent: "center", alignItems: "center" },
-  lsDivider: {
-    width: 3,
-    backgroundColor: theme.colors.textPrimary,
-    borderRadius: 2,
-  },
-  lsRight: { flex: 1.5, justifyContent: "center", alignItems: "center" },
-  lsTimerDisplay: {
-    fontSize: 72,
-    fontWeight: "900",
-    color: theme.colors.textPrimary,
-    fontVariant: ["tabular-nums"],
-    letterSpacing: -2,
-    includeFontPadding: false,
-  },
-  lsDock: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderBottomWidth: 3,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    alignSelf: "center",
-  },
-  lsDockIconBtnWrap: { width: 36, height: 36, borderRadius: 8 },
-  lsDockIconBtn: {
-    backgroundColor: theme.colors.surfaceMuted,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderRadius: 8,
-    transform: [{ translateY: -3 }],
-  },
-  lsDockMainBtnWrap: { width: 120, height: 36, borderRadius: 8 },
-  lsDockMainBtn: {
-    backgroundColor: theme.colors.accent,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderRadius: 8,
-    gap: 6,
-    transform: [{ translateY: -3 }],
-  },
-  dockMainText: {
-    color: theme.colors.surface,
-    fontWeight: "900",
-    fontSize: 14,
-    letterSpacing: 1,
-  },
-  lsDockGhostBtnWrap: { width: 80, height: 36, borderRadius: 8 },
-  lsDockGhostBtn: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 2,
-    borderColor: theme.colors.textPrimary,
-    borderRadius: 8,
-    transform: [{ translateY: -3 }],
-  },
-  dockGhostText: {
-    color: theme.colors.textPrimary,
-    fontWeight: "900",
-    fontSize: 12,
-    letterSpacing: 0.5,
-  },
 });
+
+const createStyles = (theme) =>
+  StyleSheet.create({
+    mainWrapper: { flex: 1 },
+    backgroundImage: { flex: 1 },
+    backgroundOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: "rgba(255, 255, 255, 0.4)",
+    },
+
+    content: {
+      flex: 1,
+      paddingHorizontal: 20,
+      justifyContent: "space-between",
+    },
+    // Header
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      width: "100%",
+      paddingHorizontal: 20,
+      marginBottom: 8,
+    },
+    brutalistIconButton: {
+      width: 36,
+      height: 36,
+      backgroundColor: theme.colors.surface,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderBottomWidth: 4,
+      borderRadius: theme.borderRadius.md,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    activeTimerBar: {
+      backgroundColor: theme.colors.accent,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderBottomWidth: 4,
+      borderRadius: 14,
+      padding: 12,
+      marginHorizontal: 20,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 10,
+    },
+    activeTimerLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    activeTimerText: {
+      fontSize: 10,
+      fontWeight: "900",
+      color: theme.colors.textPrimary,
+      letterSpacing: 0.5,
+    },
+    activeTimerClock: {
+      fontSize: 14,
+      fontWeight: "900",
+      color: theme.colors.textPrimary,
+      fontVariant: ["tabular-nums"],
+    },
+
+    topSection: {
+      alignItems: "center",
+      gap: 6,
+    },
+
+    // Badges & Titles
+    habitBadge: {
+      backgroundColor: theme.colors.primary,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderBottomWidth: 3,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 6,
+      transform: [{ rotate: "-2deg" }],
+    },
+    habitBadgeText: {
+      fontSize: 9,
+      fontWeight: "900",
+      color: theme.colors.textPrimary,
+      letterSpacing: 1,
+    },
+    titleContainer: { alignItems: "center" },
+    titleText: {
+      fontSize: 28,
+      fontWeight: "900",
+      color: theme.colors.textPrimary,
+      lineHeight: 30,
+      letterSpacing: -1,
+      textTransform: "uppercase",
+    },
+    breakTitleText: { color: theme.colors.success },
+
+    // Timer Section
+    timerMainContainer: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 16,
+      paddingVertical: 0,
+    },
+    timerRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      width: "100%",
+    },
+    timerDisplay: {
+      flex: 1,
+      textAlign: "center",
+      fontSize: 64,
+      fontWeight: "900",
+      color: theme.colors.textPrimary,
+      fontVariant: ["tabular-nums"],
+      letterSpacing: -2,
+    },
+
+    // Tactile Adjust Buttons
+    adjustBtnWrapper: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+    },
+    adjustBtnInner: {
+      backgroundColor: theme.colors.surfaceMuted,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderRadius: 12,
+    },
+
+    // Segmented Progress Bar (LCD)
+    lcdBarContainer: {
+      flexDirection: "row",
+      width: "80%",
+      height: 20,
+      backgroundColor: theme.colors.surfaceMuted,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderRadius: 6,
+      overflow: "hidden",
+    },
+    lsLcdBarContainer: { width: 140, height: 20 },
+
+    // Selector Wheel
+    taskSelectorContainer: {
+      height: LIST_HEIGHT,
+      width: "80%",
+      justifyContent: "center",
+      alignItems: "center",
+      position: "relative",
+    },
+    selectorHighlightBox: {
+      position: "absolute",
+      top: HALF_LIST,
+      width: "100%",
+      height: ITEM_HEIGHT,
+      backgroundColor: theme.colors.surface,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderLeftWidth: 8,
+      borderRightWidth: 8,
+      borderRadius: 14,
+      zIndex: -1,
+      shadowColor: theme.colors.textPrimary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 1,
+      shadowRadius: 0,
+      elevation: 4,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 6,
+    },
+    selectorLineLeft: {
+      width: 14,
+      height: 4,
+      backgroundColor: theme.colors.textPrimary,
+      borderRadius: 2,
+    },
+    selectorLineRight: {
+      width: 14,
+      height: 4,
+      backgroundColor: theme.colors.textPrimary,
+      borderRadius: 2,
+    },
+
+    // Break state labels
+    breakLabelContainer: {
+      height: LIST_HEIGHT,
+      width: 220,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 6,
+    },
+    breakLabel: {
+      color: theme.colors.success,
+      fontSize: 18,
+      fontWeight: "900",
+      letterSpacing: 0.5,
+    },
+
+    // --- Button & Action Area ---
+    actionAreaContainer: {
+      alignItems: "center",
+      // Fixed height to absolutely prevent layout shifting when Abort appears
+      height: 110,
+      justifyContent: "flex-start",
+    },
+    mainBtnWrapper: {
+      width: "100%",
+      height: 56,
+      borderRadius: 14,
+    },
+    mainBtnInner: {
+      backgroundColor: theme.colors.accent,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderRadius: 14,
+      gap: 8,
+    },
+    mainActionText: {
+      color: theme.colors.surface,
+      fontSize: 18,
+      fontWeight: "Heavy",
+      letterSpacing: 1,
+    },
+    abortBtnPlaceholder: {
+      height: 40,
+      width: "100%",
+      marginTop: 10,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    abortBtnWrapper: {
+      width: "60%",
+      height: 40,
+      borderRadius: 10,
+    },
+    abortBtnInner: {
+      backgroundColor: theme.colors.surface,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderRadius: 10,
+      gap: 6,
+    },
+    abortBtnText: {
+      color: theme.colors.textPrimary,
+      fontSize: 12,
+      fontWeight: "900",
+      letterSpacing: 0.5,
+    },
+
+    // --- Landscape Styles ---
+    lsContainer: { flex: 1, gap: 12 },
+    lsHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    brutalistIconButtonSmall: {
+      width: 32,
+      height: 32,
+      backgroundColor: theme.colors.surface,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderBottomWidth: 3,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    lsTitleRow: { alignItems: "center", gap: 4 },
+    lsTitle: {
+      fontSize: 16,
+      fontWeight: "900",
+      color: theme.colors.textPrimary,
+      letterSpacing: 0.5,
+    },
+    lsBody: { flex: 1, flexDirection: "row", alignItems: "stretch", gap: 16 },
+    lsLeft: { flex: 1, justifyContent: "center", alignItems: "center" },
+    lsDivider: {
+      width: 3,
+      backgroundColor: theme.colors.textPrimary,
+      borderRadius: 2,
+    },
+    lsRight: { flex: 1.5, justifyContent: "center", alignItems: "center" },
+    lsTimerDisplay: {
+      fontSize: 72,
+      fontWeight: "900",
+      color: theme.colors.textPrimary,
+      fontVariant: ["tabular-nums"],
+      letterSpacing: -2,
+      includeFontPadding: false,
+    },
+    lsDock: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderBottomWidth: 3,
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      alignSelf: "center",
+    },
+    lsDockIconBtnWrap: { width: 36, height: 36, borderRadius: 8 },
+    lsDockIconBtn: {
+      backgroundColor: theme.colors.surfaceMuted,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderRadius: 8,
+      transform: [{ translateY: -3 }],
+    },
+    lsDockMainBtnWrap: { width: 120, height: 36, borderRadius: 8 },
+    lsDockMainBtn: {
+      backgroundColor: theme.colors.accent,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderRadius: 8,
+      gap: 6,
+      transform: [{ translateY: -3 }],
+    },
+    dockMainText: {
+      color: theme.colors.surface,
+      fontWeight: "900",
+      fontSize: 14,
+      letterSpacing: 1,
+    },
+    lsDockGhostBtnWrap: { width: 80, height: 36, borderRadius: 8 },
+    lsDockGhostBtn: {
+      backgroundColor: theme.colors.surface,
+      borderWidth: 2,
+      borderColor: theme.colors.textPrimary,
+      borderRadius: 8,
+      transform: [{ translateY: -3 }],
+    },
+    dockGhostText: {
+      color: theme.colors.textPrimary,
+      fontWeight: "900",
+      fontSize: 12,
+      letterSpacing: 0.5,
+    },
+  });

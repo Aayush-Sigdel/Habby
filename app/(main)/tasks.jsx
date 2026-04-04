@@ -18,8 +18,9 @@ import {
   WidgetEditorSheet,
 } from "../../components/WidgetComponents";
 import { useAppContext } from "../../contexts/AppContext";
+import { GuidePopup } from "../../components/Common/GuidePopup";
 
-import { Plus } from "lucide-react-native";
+import { Plus, Coins, Info } from "lucide-react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import theme from "../../constants/theme";
 import {
@@ -30,13 +31,6 @@ import {
 } from "../../utils/notifications";
 import { syncTaskToCalendar } from "../../utils/calendarSync";
 import { haptics } from "../../utils/haptics";
-
-if (
-  Platform.OS === "android" &&
-  UIManager.setLayoutAnimationEnabledExperimental
-) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 const formatDisplayDate = (date) =>
   date.toLocaleDateString([], {
@@ -59,14 +53,21 @@ const to12HourReminder = (hour24, minute) => ({
 
 export default function TasksScreen() {
   const router = useRouter();
-  const { widgets, setWidgets } = useAppContext();
+  const { widgets, setWidgets, toggleTaskStatus, spendPoints, points } =
+    useAppContext();
 
   const taskEditorSheetRef = useRef(null);
   const widgetEditorSheetRef = useRef(null);
 
   const [activeWidgetId, setActiveWidgetId] = useState(null);
-  const [taskEditorConfig, setTaskEditorConfig] = useState({ mode: "add", task: null });
-  const [widgetEditorConfig, setWidgetEditorConfig] = useState({ mode: "add", widget: null });
+  const [taskEditorConfig, setTaskEditorConfig] = useState({
+    mode: "add",
+    task: null,
+  });
+  const [widgetEditorConfig, setWidgetEditorConfig] = useState({
+    mode: "add",
+    widget: null,
+  });
 
   const [calendarSyncing, setCalendarSyncing] = useState(false);
   const [lastSyncLabel, setLastSyncLabel] = useState("");
@@ -87,7 +88,10 @@ export default function TasksScreen() {
   );
 
   const handleSwipeableWillOpen = (swipeableNode) => {
-    if (openSwipeableRef.current && openSwipeableRef.current !== swipeableNode) {
+    if (
+      openSwipeableRef.current &&
+      openSwipeableRef.current !== swipeableNode
+    ) {
       openSwipeableRef.current.close();
     }
     openSwipeableRef.current = swipeableNode;
@@ -115,7 +119,8 @@ export default function TasksScreen() {
     reminderSyncVersionRef.current[entityKey] = nextVersion;
 
     const nextReminder = normaliseReminder(reminder);
-    const idsToCancel = reminderNotificationIdsRef.current[entityKey] || previousIds;
+    const idsToCancel =
+      reminderNotificationIdsRef.current[entityKey] || previousIds;
 
     await cancelScheduledNotifications(idsToCancel);
 
@@ -125,7 +130,11 @@ export default function TasksScreen() {
 
     if (!nextReminder.enabled) return { ...nextReminder, notificationIds: [] };
 
-    const result = await scheduleReminderNotifications({ title, body, reminder: nextReminder });
+    const result = await scheduleReminderNotifications({
+      title,
+      body,
+      reminder: nextReminder,
+    });
 
     if (reminderSyncVersionRef.current[entityKey] !== nextVersion) {
       await cancelScheduledNotifications(result.notificationIds || []);
@@ -133,7 +142,10 @@ export default function TasksScreen() {
     }
 
     if (!result.granted) {
-      Alert.alert("Notifications Off", "Enable notifications in settings to receive reminders.");
+      Alert.alert(
+        "Notifications Off",
+        "Enable notifications in settings to receive reminders.",
+      );
       return { ...nextReminder, enabled: false, notificationIds: [] };
     }
 
@@ -143,15 +155,11 @@ export default function TasksScreen() {
 
   const handleToggleWidgetTask = (widgetId, taskId) => {
     haptics.soft();
-    setWidgets((prev) =>
-      prev.map((w) => {
-        if (w.id !== widgetId) return w;
-        return {
-          ...w,
-          items: w.items.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t)),
-        };
-      }),
-    );
+    const widget = widgets.find((w) => w.id === widgetId);
+    const task = widget?.items?.find((t) => t.id === taskId);
+    if (task) {
+      toggleTaskStatus(widgetId, taskId, !task.completed);
+    }
   };
 
   const handleTaskPress = (widgetId, task) => {
@@ -171,7 +179,7 @@ export default function TasksScreen() {
   const handleSaveTask = async (data) => {
     const { id, title, reminder, date } = data;
     const isEdit = taskEditorConfig.mode === "edit";
-    
+
     const time12h = to12HourReminder(reminder.hour, reminder.minute);
     const normalizedReminder = reminder.enabled
       ? {
@@ -185,7 +193,9 @@ export default function TasksScreen() {
       : defaultReminder;
 
     if (isEdit) {
-      const currentTask = widgets.flatMap((w) => w.items || []).find((t) => t.id === id);
+      const currentTask = widgets
+        .flatMap((w) => w.items || [])
+        .find((t) => t.id === id);
       const syncedReminder = await syncReminderForItem({
         entityKey: `task:${id}`,
         title,
@@ -200,7 +210,13 @@ export default function TasksScreen() {
           return {
             ...w,
             items: w.items.map((t) =>
-              t.id === id ? { ...t, title, reminder: syncedReminder || normalizedReminder } : t
+              t.id === id
+                ? {
+                    ...t,
+                    title,
+                    reminder: syncedReminder || normalizedReminder,
+                  }
+                : t,
             ),
           };
         }),
@@ -221,7 +237,13 @@ export default function TasksScreen() {
             ...w,
             items: [
               ...w.items,
-              { id: taskId, title, completed: false, reminder: syncedReminder || normalizedReminder },
+              {
+                id: taskId,
+                title,
+                completed: false,
+                reminder: syncedReminder || normalizedReminder,
+                createdAt: new Date().toISOString(),
+              },
             ],
           };
         }),
@@ -230,8 +252,12 @@ export default function TasksScreen() {
   };
 
   const handleDeleteTask = async (taskId) => {
-    const currentTask = widgets.flatMap((w) => w.items || []).find((t) => t.id === taskId);
-    await cancelScheduledNotifications(currentTask?.reminder?.notificationIds || []);
+    const currentTask = widgets
+      .flatMap((w) => w.items || [])
+      .find((t) => t.id === taskId);
+    await cancelScheduledNotifications(
+      currentTask?.reminder?.notificationIds || [],
+    );
     delete reminderNotificationIdsRef.current[`task:${taskId}`];
     setWidgets((prev) =>
       prev.map((w) => {
@@ -251,7 +277,9 @@ export default function TasksScreen() {
       const syncDate = new Date(date);
       syncDate.setHours(hour, minute, 0, 0);
       await syncTaskToCalendar(title, syncDate);
-      setLastSyncLabel(`${formatDisplayDate(date)} • ${formatDisplayTime(hour, minute)}`);
+      setLastSyncLabel(
+        `${formatDisplayDate(date)} • ${formatDisplayTime(hour, minute)}`,
+      );
     } catch (error) {
       Alert.alert("Sync Failed", "Could not create calendar event.");
     } finally {
@@ -274,28 +302,67 @@ export default function TasksScreen() {
   const handleSaveWidget = (data) => {
     const { id, title, iconName, type } = data;
     if (widgetEditorConfig.mode === "add") {
-      const base = { id: Date.now().toString(), iconName, title, type };
-      setWidgets((prev) => [
-        ...prev,
-        type === "list" ? { ...base, items: [] } : { ...base, content: "", placeholder: "Write something..." },
-      ]);
+      const currentTaskWidgets = widgets.filter((w) => w.type === "list");
+
+      const proceed = () => {
+        const base = { id: Date.now().toString(), iconName, title, type };
+        setWidgets((prev) => [
+          ...prev,
+          type === "list"
+            ? { ...base, items: [] }
+            : { ...base, content: "", placeholder: "Write something..." },
+        ]);
+      };
+
+      if (type === "list" && currentTaskWidgets.length >= 3) {
+        Alert.alert(
+          "EXTRA TASK WIDGET",
+          `Creating more than 3 task widgets costs 200 points. Proceed?`,
+          [
+            { text: "CANCEL", style: "cancel" },
+            {
+              text: "PURCHASE",
+              onPress: () => {
+                if (spendPoints(200)) {
+                  proceed();
+                  haptics.success();
+                } else {
+                  Alert.alert(
+                    "NOT ENOUGH POINTS",
+                    "Earn more points by completing habits!",
+                  );
+                }
+              },
+            },
+          ],
+        );
+      } else {
+        proceed();
+      }
     } else {
       setWidgets((prev) =>
-        prev.map((w) => (w.id === id ? { ...w, title, iconName } : w))
+        prev.map((w) => (w.id === id ? { ...w, title, iconName } : w)),
       );
     }
   };
 
   const handleDeleteWidget = async (widgetId) => {
     const widgetToDelete = widgets.find((w) => w.id === widgetId);
-    const ids = widgetToDelete?.items?.flatMap((t) => t.reminder?.notificationIds || []) || [];
+    const ids =
+      widgetToDelete?.items?.flatMap(
+        (t) => t.reminder?.notificationIds || [],
+      ) || [];
     await cancelScheduledNotifications(ids);
-    widgetToDelete?.items?.forEach((t) => delete reminderNotificationIdsRef.current[`task:${t.id}`]);
+    widgetToDelete?.items?.forEach(
+      (t) => delete reminderNotificationIdsRef.current[`task:${t.id}`],
+    );
     setWidgets((prev) => prev.filter((w) => w.id !== widgetId));
   };
 
   const handleUpdateNote = (widgetId, text) => {
-    setWidgets((prev) => prev.map((w) => (w.id === widgetId ? { ...w, content: text } : w)));
+    setWidgets((prev) =>
+      prev.map((w) => (w.id === widgetId ? { ...w, content: text } : w)),
+    );
   };
 
   const handleClearCompleted = (widgetId) => {
@@ -305,17 +372,22 @@ export default function TasksScreen() {
       "Remove all completed tasks from this widget?",
       [
         { text: "Cancel", style: "cancel" },
-        { 
-          text: "Clear", 
-          style: "destructive", 
+        {
+          text: "Clear",
+          style: "destructive",
           onPress: () => {
-            setWidgets((prev) => prev.map((w) => {
-              if (w.id !== widgetId) return w;
-              return { ...w, items: (w.items || []).filter(t => !t.completed) };
-            }));
-          }
-        }
-      ]
+            setWidgets((prev) =>
+              prev.map((w) => {
+                if (w.id !== widgetId) return w;
+                return {
+                  ...w,
+                  items: (w.items || []).filter((t) => !t.completed),
+                };
+              }),
+            );
+          },
+        },
+      ],
     );
   };
 
@@ -342,24 +414,83 @@ export default function TasksScreen() {
   return (
     <View style={styles.container}>
       <ScreenWrapper>
+        <GuidePopup 
+          guideKey="tasks_intro"
+          title="Task Management"
+          description="Stay organized with widgets. Create checklists for your objectives or use notes to capture quick intel and thoughts."
+          bottom={120}
+        />
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={styles.headerGreeting}>TASKS</Text>
             <View style={styles.headerCountBox}>
-              <Text style={styles.headerCountText}>{widgets.length} WIDGETS</Text>
+              <Text style={styles.headerCountText}>
+                {widgets.length} WIDGETS
+              </Text>
             </View>
           </View>
-          <TouchableOpacity onPress={handleCreateWidget} style={styles.headerButton} activeOpacity={0.8}>
-            <Plus size={24} color={theme.colors.textPrimary} strokeWidth={3} />
-          </TouchableOpacity>
+          <View style={styles.headerRight}>
+            <View style={styles.pointsPill}>
+              <Coins
+                size={14}
+                color={theme.colors.textPrimary}
+                strokeWidth={3}
+              />
+              <Text style={styles.pointsText}>{points}</Text>
+            </View>
+            <TouchableOpacity
+              onPress={handleCreateWidget}
+              style={[
+                styles.headerButton,
+                widgets.filter((w) => w.type === "list").length >= 3 && {
+                  width: "auto",
+                  paddingHorizontal: 12,
+                },
+              ]}
+              activeOpacity={0.8}
+            >
+              {widgets.filter((w) => w.type === "list").length >= 3 ? (
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <Coins
+                    size={16}
+                    color={theme.colors.textPrimary}
+                    strokeWidth={3}
+                  />
+                  <Text style={styles.purchaseText}>200</Text>
+                  <Plus
+                    size={20}
+                    color={theme.colors.textPrimary}
+                    strokeWidth={3}
+                  />
+                </View>
+              ) : (
+                <Plus
+                  size={24}
+                  color={theme.colors.textPrimary}
+                  strokeWidth={3}
+                />
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
+        <View style={styles.headerDivider} />
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
           <View style={styles.sectionBlock}>
             {widgets.length === 0 ? (
-              <Animated.View entering={FadeInDown.duration(400)} style={styles.emptyTape}>
+              <Animated.View
+                entering={FadeInDown.duration(400)}
+                style={styles.emptyTape}
+              >
                 <Text style={styles.emptyTapeTitle}>NO TASK LISTS</Text>
-                <Text style={styles.emptyTapeSub}>CREATE A NEW WIDGET TO START TRACKING TASKS.</Text>
+                <Text style={styles.emptyTapeSub}>
+                  CREATE A NEW WIDGET TO START TRACKING TASKS.
+                </Text>
               </Animated.View>
             ) : (
               widgets.map((widget, index) => (
@@ -403,6 +534,8 @@ export default function TasksScreen() {
         mode={widgetEditorConfig.mode}
         widget={widgetEditorConfig.widget}
         onSave={handleSaveWidget}
+        existingWidgets={widgets}
+        points={points}
       />
     </View>
   );
@@ -415,20 +548,49 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 120,
+    paddingTop: 16,
+    paddingHorizontal: 20,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    paddingHorizontal: 16,
-    paddingBottom: 24,
-    backgroundColor: theme.colors.background,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    paddingTop: Platform.OS === "android" ? 12 : 0,
   },
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  pointsPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: theme.colors.textPrimary,
+    borderBottomWidth: 4,
+  },
+  pointsText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 12,
+  },
+  purchaseText: {
+    color: theme.colors.textPrimary,
+    fontWeight: "900",
+    fontSize: 14,
   },
   headerGreeting: {
     fontSize: 28,
@@ -463,12 +625,9 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: theme.colors.textPrimary,
     opacity: 0.1,
-    marginBottom: 16,
-    marginHorizontal: 16,
+    marginHorizontal: 20,
   },
-  sectionBlock: {
-    paddingHorizontal: 16,
-  },
+  sectionBlock: {},
   emptyTape: {
     backgroundColor: theme.colors.surfaceMuted,
     borderWidth: 3,

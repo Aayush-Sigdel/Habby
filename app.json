@@ -1,9 +1,9 @@
 {
-  "name": "Habby",
-  "displayName": "Habby",
-  "slug": "habby",
+  "name": "Flow",
+  "displayName": "Flow",
+  "slug": "flow",
   "version": "1.0.0",
-  "scheme": "habby",
+  "scheme": "flow",
   "orientation": "portrait",
   "icon": "./assets/appLogo.png",
   "userInterfaceStyle": "light",
@@ -15,11 +15,11 @@
   "ios": {
     "supportsTablet": true,
     "icon": "./assets/appLogo.png",
-    "bundleIdentifier": "com.arnapurnalabs.habby",
+    "bundleIdentifier": "com.arnapurnalabs.flow",
     "buildNumber": "1"
   },
   "android": {
-    "package": "com.arnapurnalabs.habby",
+    "package": "com.arnapurnalabs.flow",
     "versionCode": 1,
     "adaptiveIcon": {
       "foregroundImage": "./assets/ottorTransparent.png",

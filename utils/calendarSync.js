@@ -15,16 +15,16 @@ export async function syncHabitToCalendar(habitTitle, date) {
 
   try {
     const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-    let appCalendar = calendars.find(cal => cal.title === 'Habby');
+    let appCalendar = calendars.find(cal => cal.title === 'Flow');
 
     if (!appCalendar) {
       const defaultCalendarSource =
         Platform.OS === 'ios'
           ? await getDefaultCalendarSource()
-          : { isLocalAccount: true, name: 'Habby' };
+          : { isLocalAccount: true, name: 'Flow' };
 
       const newCalendarID = await Calendar.createCalendarAsync({
-        title: 'Habby',
+        title: 'Flow',
         color: '#F9D923',
         entityType: Calendar.EntityTypes.EVENT,
         sourceId: defaultCalendarSource.id,
@@ -71,16 +71,16 @@ export async function syncTaskToCalendar(taskTitle, startDate, endDate) {
 
   try {
     const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-    let appCalendar = calendars.find(cal => cal.title === 'Habby');
+    let appCalendar = calendars.find(cal => cal.title === 'Flow');
 
     if (!appCalendar) {
       const defaultCalendarSource =
         Platform.OS === 'ios'
           ? await getDefaultCalendarSource()
-          : { isLocalAccount: true, name: 'Habby' };
+          : { isLocalAccount: true, name: 'Flow' };
 
       const newCalendarID = await Calendar.createCalendarAsync({
-        title: 'Habby',
+        title: 'Flow',
         color: '#F9D923',
         entityType: Calendar.EntityTypes.EVENT,
         sourceId: defaultCalendarSource.id,

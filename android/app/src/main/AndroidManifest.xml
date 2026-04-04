@@ -27,27 +27,27 @@
         <action android:name="android.intent.action.VIEW"/>
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
-        <data android:scheme="forge"/>
+        <data android:scheme="flow"/>
         <data android:scheme="exp+focus"/>
       </intent-filter>
     </activity>
   </application>
 </manifest>ction.APPWIDGET_UPDATE"/>
-        <action android:name="com.habby.app.WIDGET_CLICK"/>
+        <action android:name="com.arnapurnalabs.flow.WIDGET_CLICK"/>
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widgetprovider_streakwidget"/>
     </receiver>
     <receiver android:name=".widget.HabitWidget" android:exported="false" android:label="Habbit">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="com.habby.app.WIDGET_CLICK"/>
+        <action android:name="com.arnapurnalabs.flow.WIDGET_CLICK"/>
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widgetprovider_habitwidget"/>
     </receiver>
     <receiver android:name=".widget.TaskWidget" android:exported="false" android:label="Task">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="com.habby.app.WIDGET_CLICK"/>
+        <action android:name="com.arnapurnalabs.flow.WIDGET_CLICK"/>
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widgetprovider_taskwidget"/>
     </receiver>

@@ -166,7 +166,7 @@ const HabitCard = ({
       : [...checkedDays, dayIndex];
 
     setCheckedDays(next);
-    onToggleDay?.(habit.id, weekKey, next);
+    onToggleDay?.(habit.id, weekKey, next, dayIndex, !wasChecked);
     if (wasChecked) haptics.soft();
     else haptics.success();
   };
@@ -175,7 +175,7 @@ const HabitCard = ({
     if (!checkedDays.includes(todayIndex)) {
       const next = [...checkedDays, todayIndex];
       setCheckedDays(next);
-      onToggleDay?.(habit.id, weekKey, next);
+      onToggleDay?.(habit.id, weekKey, next, todayIndex, true);
       haptics.success();
     }
   };
@@ -183,7 +183,7 @@ const HabitCard = ({
   const handleUncomplete = () => {
     const next = checkedDays.filter((d) => d !== todayIndex);
     setCheckedDays(next);
-    onToggleDay?.(habit.id, weekKey, next);
+    onToggleDay?.(habit.id, weekKey, next, todayIndex, false);
     haptics.soft();
   };
 

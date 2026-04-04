@@ -8,7 +8,7 @@ let db = null;
 
 function getDB() {
   if (!db) {
-    db = SQLite.openDatabaseSync("habby.db");
+    db = SQLite.openDatabaseSync("flow.db");
     db.execSync(
       `CREATE TABLE IF NOT EXISTS kv (
         key   TEXT PRIMARY KEY NOT NULL,

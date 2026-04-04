@@ -12,7 +12,7 @@ export default function Slide2() {
       cardTint={theme.colors.primaryBg}
       lottieSource={require("../../assets/animations/fire.json")}
       title="OPERATIONAL FOCUS"
-      description="EXECUTE DEEP WORK SESSIONS WITH INTEGRATED PRECISION TIMERS."
+      description="EXECUTE MEDITATION SESSIONS WITH INTEGRATED PRECISION TIMERS."
       buttonLabel="PROCEED"
       onPress={() => router.push("/(onboarding)/slide3")}
       onSkip={() => router.replace("/(main)/home")}

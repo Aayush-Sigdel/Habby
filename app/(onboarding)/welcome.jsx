@@ -53,7 +53,7 @@ export default function WelcomeScreen() {
             entering={FadeInUp.delay(200).duration(500)}
             style={styles.brandText}
           >
-            WELCOME TO FORGE
+            WELCOME TO FLOW
           </Animated.Text>
           <Animated.Text
             entering={FadeInUp.delay(300).duration(500)}
