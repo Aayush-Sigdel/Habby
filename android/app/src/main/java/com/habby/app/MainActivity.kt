@@ -1,4 +1,4 @@
-package com.flow.app
+package com.arnapurnalabs.flow
 
 import android.os.Build
 import android.os.Bundle
