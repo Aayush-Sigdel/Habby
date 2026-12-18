@@ -1,0 +1,23 @@
+<!-- Flow's Mango mark from assets/brand/mark.svg. Flat fills support API 24. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp" android:height="56dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <path android:pathData="M59,43Q55,28 72,17" android:strokeColor="#167656"
+        android:strokeWidth="4.5" android:strokeLineCap="round" />
+    <path android:pathData="M60,31Q58,7 87,7Q86,30 60,31" android:fillColor="#00835F" />
+    <path android:pathData="M60,31Q57,11 34,15Q37,33 60,31" android:fillColor="#3ABA72" />
+    <path android:pathData="M60,32Q54,23 45,21M62,28L77,15" android:strokeColor="#1D7953"
+        android:strokeWidth="1.8" android:strokeLineCap="round" />
+    <path android:pathData="M15,75C15,50 34,30 60,30S105,50 105,75Q105,103 60,103T15,75Z"
+        android:fillColor="#FFDB76" android:strokeColor="#D17536" android:strokeWidth="1.8" />
+    <path android:pathData="M27,56Q34,41 50,39" android:strokeColor="#CCFFFFFF"
+        android:strokeWidth="5" android:strokeLineCap="round" />
+    <path android:pathData="M38,59a5,5 0,0 1,10,0v10a5,5 0,0 1,-10,0ZM72,59a5,5 0,0 1,10,0v10a5,5 0,0 1,-10,0Z"
+        android:fillColor="#193343" />
+    <path android:pathData="M40,58.5a1.5,2.1 0,1 0,3,0a1.5,2.1 0,1 0,-3,0M74,58.5a1.5,2.1 0,1 0,3,0a1.5,2.1 0,1 0,-3,0"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="M25,77a7,4 0,1 0,14,0a7,4 0,1 0,-14,0M81,77a7,4 0,1 0,14,0a7,4 0,1 0,-14,0"
+        android:fillColor="#FF825C" />
+    <path android:pathData="M54,75Q60,83 66,75" android:strokeColor="#193343"
+        android:strokeLineCap="round" android:strokeWidth="3.3" />
+</vector>

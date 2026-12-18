@@ -1,0 +1,25 @@
+<resources>
+    <string name="flow_widget_name">Flow · Habits and Focus</string>
+    <string name="flow_widget_description">See dated habit counts and Focus times on your home screen. Tap either row to open Flow.</string>
+    <string name="flow_widget_brand">Flow</string>
+    <string name="flow_widget_date">Flow  ·  %1$s</string>
+    <string name="flow_widget_mixed">Flow  ·  %1$s  ·  %2$d weekly</string>
+    <string name="flow_widget_done">%1$d of %2$d done</string>
+    <plurals name="flow_widget_weekly">
+        <item quantity="one">%1$d weekly goal</item>
+        <item quantity="other">%1$d weekly goals</item>
+    </plurals>
+    <string name="flow_widget_rest">Rest day</string>
+    <string name="flow_widget_no_habits">No habits yet</string>
+    <string name="flow_widget_open_today">Open Today</string>
+    <string name="flow_widget_today_a11y">%1$s, %2$s. Open Today in Flow</string>
+    <string name="flow_widget_open_focus">Open Focus</string>
+    <string name="flow_widget_focus_a11y">%1$s, %2$s. Open Focus in Flow</string>
+    <string name="flow_widget_target">Focus ends</string>
+    <string name="flow_widget_break_target">Break ends</string>
+    <string name="flow_widget_when">%1$s  ·  %2$s</string>
+    <string name="flow_widget_paused">Focus paused</string>
+    <string name="flow_widget_break_paused">Break paused</string>
+    <string name="flow_widget_left">%1$02d:%2$02d left</string>
+    <string name="flow_widget_check_focus">Check Focus</string>
+</resources>

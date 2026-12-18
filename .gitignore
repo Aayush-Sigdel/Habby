@@ -39,3 +39,9 @@ yarn-error.*
 app-example
 
 .history
+
+# Expo Continuous Native Generation
+/android/
+/ios/
+.env.*
+!.env.example

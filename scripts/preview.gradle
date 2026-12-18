@@ -1,0 +1,13 @@
+// Invoked by scripts/debug-apk.mjs only. A stock debug build still uses Metro.
+// Keep the embedded development JavaScript out of every other build variant.
+gradle.beforeProject { project ->
+    if (project.path == ':app' && project.gradle.parent == null) {
+        project.pluginManager.withPlugin('com.android.application') {
+            project.android.defaultConfig.ndk.abiFilters.addAll(['arm64-v8a','x86_64'])
+            def preview = project.file(project.property('flowDebugDir'))
+            project.android.sourceSets.debug.manifest.srcFile(new File(project.rootDir, '../scripts/embedded-debug.xml'))
+            project.android.sourceSets.debug.assets.srcDir(new File(preview, 'assets'))
+            project.android.sourceSets.debug.res.srcDir(new File(preview, 'res'))
+        }
+    }
+}
