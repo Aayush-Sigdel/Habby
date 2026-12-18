@@ -25,6 +25,10 @@ The walkthrough inspects Chromium’s accessibility tree for missing names on bu
 
 The standalone debug APK with the latest controls, artwork and connection fallbacks has SHA-256 `2d6e9ba31f9561bac38e6659f967478a25eb8b571df8e0cc3df642879b761141`. The final Android 16 check used a debug update with the revised JavaScript. After Gradle rebuilt the standalone debug APK, all 1,486 shared APK entries matched the update byte for byte. Only signature metadata appeared in one archive alone. Rebuilding locally may produce a different file, for example when using a different debug certificate.
 
+### Manual Android workflow
+
+The [build workflow](../.github/workflows/build.yml) passed actionlint and ShellCheck. We checked its action inputs against the pinned revisions and exercised nine version code cases. [Signing](../scripts/sign-android.sh) passed on synthetic ZIP fixtures with temporary JKS and PKCS12 credentials. Missing secrets, an incorrect password and the sample Android debug key were rejected. Temporary key files were removed on success and failure. Neither a release build nor a hosted Actions run was performed. The first approved run still needs the [environment secrets](../README.md#one-time-setup) and a real upload key.
+
 ## What changed under load
 
 The [scale test](../tests/scale.ts) fills 100 habits with 180 days of history each and creates 400 tasks. It opens each view at 390 × 844, counts mounted rows after 800 ms, tests check-in and undo where available, then scrolls to the last entry. The initial implementation rendered every row, including those far off screen. The [current lists](../src/components/ListScreen.tsx) render a window around the visible rows.

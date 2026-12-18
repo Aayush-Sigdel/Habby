@@ -40,6 +40,37 @@ npm run verify:debug
 
 The [helper](scripts/debug-apk.mjs) embeds unminified development JavaScript for arm64-v8a and x86_64, disables checkout configuration for that run and uses only the Gradle debug task. The result is `android/app/build/outputs/apk/debug/app-debug.apk`. The embedded preview excludes Metro’s live development socket. The [verifier](scripts/verify-debug.mjs) uses Android build tools and unzip. It checks the package, permissions, widget, development bundle, offline illustrations, fonts and 16 KB alignment. Debug builds are for fictional test data. Never upload a debug APK to Play.
 
+## Signed APK and Android App Bundle
+
+The [GitHub Actions workflow](.github/workflows/build.yml) runs manually on the default branch. Pushes, pull requests and merges leave it idle. It creates build artifacts only. It cannot publish to Play, create a GitHub release or deploy the verifier.
+
+### One-time setup
+
+In **Settings → Environments**, create [`android-release`](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments). Restrict it to `master` and consider requiring a reviewer. Add these four environment secrets using your [Android upload key](https://developer.android.com/studio/publish/app-signing). Keep the original keystore and its passwords backed up outside Git.
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64 of the complete JKS or PKCS12 keystore file |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Alias of the Android upload key |
+| `ANDROID_KEY_PASSWORD` | Private key password. For PKCS12 this is usually the keystore password. |
+
+With an authenticated GitHub CLI and the environment configured, this command reads the keystore locally and passes its encoding directly to GitHub. Set the other secrets in the environment settings.
+
+```sh
+openssl base64 -A -in /path/to/upload.keystore | gh secret set ANDROID_KEYSTORE_BASE64 --env android-release
+```
+
+The optional repository variable `EXPO_PUBLIC_SUPPORT_EMAIL` goes into the app. This workflow leaves checkout disabled. Keep private values out of Expo public variables.
+
+### After approval
+
+1. Merge the workflow into the default branch. Open **Actions → Build signed Android APK and AAB → [Run workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)**. Select `master`. The optional `version_code` overrides [app.json](app.json) for that run. Use an unused, increasing code for Play updates.
+2. The first job checks both lockfiles, runs the app and verifier tests, generates Android with Expo and builds both formats. A fresh runner downloads the unsigned files by artifact ID. Only [the signing step](scripts/sign-android.sh) receives the signing credentials. It verifies both signatures against the upload certificate and checks APK alignment.
+3. Download **Flow-Android-&lt;version code&gt;-&lt;attempt&gt;** from the run within 14 days. Extract it and run `sha256sum -c SHA256SUMS`. Use `Flow.apk` for direct installation and `Flow.aab` for Play review. A Play-installed app may use a different signing certificate. Use separate test devices or profiles to avoid uninstalling an existing copy with local data.
+
+People with repository read access can [download artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts). The unsigned intermediate expires after one day. Approve the signing job within that window or rerun both jobs. The [Play checklist](docs/PLAY.md) covers the outstanding phone tests and store configuration.
+
 ## Checks
 
 ```sh
