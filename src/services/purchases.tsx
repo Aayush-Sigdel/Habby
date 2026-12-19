@@ -84,15 +84,21 @@ function watchPurchases(publish: (shop: Shop) => void) {
   async function apply(items: Receipt[], full: boolean) {
     const pending = new Set(shop.pending);
     const confirmed = new Map<PackId, number>();
+    const completed: Receipt[] = [];
     const result = await syncOwnership(
       shop.owned,
       items,
       async (id, token) => {
-        const status = await play.verify(id, token);
-        if (status === 'owned') {
-          const date = items.find(
-            (item) => item?.productId === id && item.purchaseToken === token,
-          )?.transactionDate;
+        const item = items.find(
+          (entry) =>
+            entry?.productId === id &&
+            entry.purchaseToken === token &&
+            entry.purchaseState === 'purchased',
+        );
+        const status = await play.verify(id, token, item);
+        if (status === 'owned' && item) {
+          completed.push(item);
+          const date = item.transactionDate;
           if (date && Number.isSafeInteger(date))
             confirmed.set(id, Math.max(date, confirmed.get(id) ?? 0));
         }
@@ -111,6 +117,18 @@ function watchPurchases(publish: (shop: Shop) => void) {
     for (const id of result.pending) pending.add(id);
     for (const id of result.owned) pending.delete(id);
     update({ owned: result.owned, pending: [...pending] });
+
+    // Access is granted above. Retry unacknowledged purchases even if the
+    // pack was already cached. A storage error must not stop acknowledgement.
+    await Promise.all(
+      completed.map(async (item) => {
+        try {
+          await play.acknowledge(item);
+        } catch {
+          result.failed = true;
+        }
+      }),
+    );
 
     // After a failed SecureStore read, a partial callback cannot reconstruct
     // the other packs. Wait for a complete restore before replacing the cache.

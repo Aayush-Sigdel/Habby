@@ -31,10 +31,10 @@ async function endpoint(t, request) {
 }
 
 test('binds the exact package, SKU and token and acknowledges without consuming', async () => {
-  assert.equal(packageName, 'com.arnapurnalabs.flow');
+  assert.equal(packageName, 'com.pyritestudio.flow');
   assert.deepEqual(products, ['flow_midnight', 'flow_nature', 'flow_pixel_worlds']);
   const root =
-    'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.arnapurnalabs.flow/purchases/';
+    'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.pyritestudio.flow/purchases/';
   for (const productId of products) {
     const seen = [];
     const state = await verify({ ...item, productId }, async (url, opts) => {

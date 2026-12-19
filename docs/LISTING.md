@@ -1,8 +1,8 @@
 # Flow on Google Play
 
-English draft for `com.arnapurnalabs.flow` · Suggested category **Productivity** · Free download
+English draft for `com.pyritestudio.flow` · Suggested category **Productivity** · Free with paid background packs · No ads
 
-Copy the text inside the blocks. Use the final paragraph only where purchases are available. Check each translation against [Play’s listing limits](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) and complete the [launch checklist](PLAY.md) before submission.
+The listing script includes the fourth block at the end of the public description and exports the one-time products in `products/`. Check each translation against [Play’s listing limits](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) and complete the [launch checklist](PLAY.md) before submission.
 
 ## App name · 28 of 30 characters
 
@@ -31,18 +31,21 @@ Look back and adjust
 Open Progress to see scheduled habits and focus time by day, week or month. Forgot to check in yesterday? Tap the date to correct it.
 
 Keep your entries on your device
-Habits, task lists, notes and focus sessions work offline. All tracking tools are free, with no ads, subscriptions or Flow account. Save a manual backup in Settings before switching phones.
+Habits, task lists, notes and focus sessions work offline. All tracking tools are free. There are no ads or subscriptions, and you don’t need a Flow account. Save a manual backup in Settings before switching phones.
+
+Optional paid backgrounds
+Choose from three background packs for your focus timer. Each pack adds two scenes you can use as often as you like for a one-time payment through Google Play.
 ```
 
-### Add only when packs are on sale
+### Final paragraph for the public release
 
 ```text
-You can also buy extra backgrounds for the focus timer. Each optional pack includes two scenes for a one-time purchase through Google Play. You’ll need an internet connection to buy or restore packs.
+Go online to buy packs or restore them with the same Google Play account. If you leave Flow while a payment is pending, reopen it online as soon as Google Play confirms payment to unlock your pack.
 ```
 
 ## One-time products
 
-Use these suggested names and descriptions for the [background packs](../src/domain/catalog.ts). Keep prices in Play Console so buyers see the local price at checkout.
+Use these catalog names and draft descriptions for the [background packs](../src/domain/catalog.ts). Keep prices in Play Console so buyers see the local price at checkout.
 
 | Product ID          | Name         | Description                                                          |
 | ------------------- | ------------ | -------------------------------------------------------------------- |
@@ -56,5 +59,5 @@ Follow [Google Play’s preview asset specifications](https://support.google.com
 
 - Use a **512 × 512** 32-bit PNG icon with alpha, up to 1,024 KB. Supply a **1,024 × 500** feature graphic as JPEG or 24-bit PNG without alpha.
 - Supply **2 to 8** phone screenshots. Aim for at least four portrait captures at **1,080 × 1,920**, each a JPEG or 24-bit PNG without alpha, up to 8 MB. Use fictional entries and hide debug controls, personal details and notifications.
-- The [phone captures](store/screens/) come from the Android debug app with fictional entries. They show **Today** with a check-in and a pinned task, a flexible goal in **Habits**, **Focus** with Meadow and weekly suns, **Progress** for the week, **Tasks**, the monthly calendar, **Backgrounds** and the skippable welcome page. Recheck the optional pack labels if checkout is enabled.
+- The [phone captures](store/screens/) come from the Android debug app with fictional entries. They show **Today** with a check-in and a pinned task, a flexible goal in **Habits**, **Focus** with Meadow and weekly suns, **Progress** for the week, **Tasks**, the monthly calendar, **Backgrounds** and the skippable welcome page. Check paid pack labels against the Play checkout screen before publication.
 - Run `npm run listing` for a validated local copy. Compare it to the approved build before upload. The [earlier app](screens/before/) and [layout tests](screens/after/) are for design review only.

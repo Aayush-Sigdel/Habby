@@ -1,6 +1,6 @@
 # Flow
 
-An Android habit tracker, task list and focus timer built with Expo SDK 58, React Native 0.88 and TypeScript. Tracking works offline without an account. There are no ads, subscriptions or limits on the number of habits. Three cosmetic background packs are prepared for one-time Google Play purchases. Checkout is disabled by default.
+An Android habit tracker, task list and focus timer built with Expo SDK 58, React Native 0.88 and TypeScript. Tracking works offline without an account. There are no ads, subscriptions or limits on the number of habits. The paid release offers three optional background packs as one-time Google Play purchases. Debug and Expo Go previews leave checkout off.
 
 [Design review](docs/review.html) · [Original app audit](docs/AUDIT.md) · [Verification and screenshots](docs/QA.md) · [Play launch checklist](docs/PLAY.md) · [Listing draft](docs/LISTING.md)
 
@@ -17,12 +17,12 @@ npx expo start --go
 Scan the development QR in a compatible [Expo Go](https://expo.dev/go) client on the same network. The project targets Android by default. The optional command `FLOW_GO_QA=1 npx expo start --go` also allows an iPhone Expo Go layout preview. Use the same Expo account in the CLI and client when [Expo requests sign-in](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/). These environment flags are only for development.
 
 - **Expo Go** supports the habit, task, timer and background preview flows. Local alerts depend on the host client. Do not rely on custom notification appearance, home widgets or checkout there.
-- **Android debug** includes both local Kotlin modules. Its app sandbox is separate from Expo Go. A different installation does not automatically inherit Expo Go’s data.
+- **Android debug** includes the local Kotlin modules. Its app sandbox is separate from Expo Go. A different installation does not automatically inherit Expo Go’s data.
 - **Web** is an opt-in layout test harness. The storage, notifications, billing and device services in this harness are substitutes. There is no deployed site.
 
 ## Android debug development
 
-Use JDK 17, Android Studio or Android command-line tools, and set `ANDROID_HOME`. The tested setup uses Android platform 37, build tools 37.0.0, NDK 27.1.12297006 and CMake. The minimum supported OS is Android 7.0 (API 24). The Play package is `com.arnapurnalabs.flow`.
+Use JDK 17, Android Studio or Android command-line tools, and set `ANDROID_HOME`. The tested setup uses Android platform 37, build tools 37.0.0, NDK 27.1.12297006 and CMake. The minimum supported OS is Android 7.0 (API 24). The Play package is `com.pyritestudio.flow`.
 
 ```sh
 npm run prebuild
@@ -61,13 +61,24 @@ With an authenticated GitHub CLI and the environment configured, this command re
 openssl base64 -A -in /path/to/upload.keystore | gh secret set ANDROID_KEYSTORE_BASE64 --env android-release
 ```
 
-The optional repository variable `EXPO_PUBLIC_SUPPORT_EMAIL` goes into the app. This workflow leaves checkout disabled. Keep private values out of Expo public variables.
+### Paid backgrounds
+
+The free app has three permanent [Google Play products](docs/LISTING.md#one-time-products). Each pack unlocks two scenes. The Play account owns purchases, so a Flow login is unnecessary.
+
+1. Create the free app in [Play Console](https://play.google.com/console/) using `com.pyritestudio.flow`. Complete merchant setup. If Play requires an AAB before enabling billing, choose **internal-setup** in the workflow after approval and upload that bundle to internal testing only. This mode has no checkout. Never promote it to production.
+2. In Play Console, copy this app’s **licensing public key** from the [licensing settings](https://developer.android.com/google/play/licensing/setting-up). In [GitHub Actions repository variables](https://github.com/Aayush-Sigdel/Habby/settings/variables/actions), set `EXPO_PUBLIC_PLAY_LICENSE_KEY` to its Base64 text. The Android upload certificate and keystore serve a different purpose. Leave `EXPO_PUBLIC_VERIFIER_URL` empty for on-device verification. The optional `EXPO_PUBLIC_SUPPORT_EMAIL` goes into the app. Keep private values out of Expo public variables.
+3. Create and activate `flow_midnight`, `flow_nature` and `flow_pixel_worlds` in the new app. Use one permanent Buy option per pack, select regions and set prices. Flow displays the localized price from Google Play. Avoid rentals, subscriptions, multi-quantity and preorders.
+4. Select **paid** for internal purchase testing and the public release. Use a higher Android version code after any setup upload. The workflow checks that the app has a valid public key format or a reachable server for the correct package. It checks the embedded bundle for the selected configuration. Only [Play license testing](https://developer.android.com/google/play/billing/test) can confirm the actual key, products and billing account. Try each purchase, cancellation, pending payment and restore before publication.
+
+On-device mode uses [Google Play Billing](https://developer.android.com/google/play/billing/integrate) with a [native receipt check](modules/flow-play/android/src/main/java/com/pyritestudio/flow/play/PlayVerifier.kt). Flow checks the signed purchase, grants both backgrounds and acknowledges the purchase without consuming it. It checks ownership again on resume. If a pending payment finishes with the app closed, reopen it online so Flow can complete acknowledgement. The device cannot acknowledge after the app exits. Payments that go unacknowledged can be automatically refunded.
+
+[Server verification](verifier/README.md) offers stronger protection against tampering and can handle purchases while the app is closed. It is optional. Configure only its HTTPS origin in `EXPO_PUBLIC_VERIFIER_URL`, leave the licensing variable empty and update the privacy notices for server processing. Neither mode switches to the other on failure.
 
 ### After approval
 
-1. Merge the workflow into the default branch. Open **Actions → Build signed Android APK and AAB → [Run workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)**. Select `master`. The optional `version_code` overrides [app.json](app.json) for that run. Use an unused, increasing code for Play updates.
+1. Merge the workflow into the default branch. Open **Actions → Build signed Android APK and AAB → [Run workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)**. Select `master` and choose **paid** for a release. The optional `version_code` overrides [app.json](app.json) for that run. Use an unused, increasing code for Play updates.
 2. The first job checks both lockfiles, runs the app and verifier tests, generates Android with Expo and builds both formats. A fresh runner downloads the unsigned files by artifact ID. Only [the signing step](scripts/sign-android.sh) receives the signing credentials. It verifies both signatures against the upload certificate and checks APK alignment.
-3. Download **Flow-Android-&lt;version code&gt;-&lt;attempt&gt;** from the run within 14 days. Extract it and run `sha256sum -c SHA256SUMS`. Use `Flow.apk` for direct installation and `Flow.aab` for Play review. A Play-installed app may use a different signing certificate. Use separate test devices or profiles to avoid uninstalling an existing copy with local data.
+3. Download **Flow-Android-paid-&lt;version code&gt;-&lt;attempt&gt;** from the run within 14 days. Extract it and run `sha256sum -c SHA256SUMS`. Use `Flow.apk` for direct installation and `Flow.aab` for Play review. A Play-installed app may use a different signing certificate. Use separate test devices or profiles to avoid uninstalling an existing copy with local data.
 
 People with repository read access can [download artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts). The unsigned intermediate expires after one day. Approve the signing job within that window or rerun both jobs. The [Play checklist](docs/PLAY.md) covers the outstanding phone tests and store configuration.
 
@@ -106,7 +117,7 @@ Use `npm run qa:sample` to generate a fictional backup in `.expo/qa/` for an iso
 
 The [walkthrough](tests/layout.mjs) writes phone captures to `.expo/qa/` by default. Review and copy successful 390 × 844 captures to [docs/screens/after](docs/screens/after/). The scale test uses 100 habits, 18,000 historical entries and 400 tasks. The [startup checks](tests/startup.mjs) exercise smaller viewports and delayed or missing development assets. The [report script](scripts/review.mjs) builds an offline gallery and PDF in `.expo/review` from the checked-in screenshots. Open **Try it** in the generated HTML to download a dated sample, time the first check-in and record five anonymous sessions. Save the CSV before closing the tab. The report does not transmit results.
 
-`npm run listing` checks the included English copy, pack IDs, image dimensions, color channels, file sizes and duplicate screenshots. It writes a fresh folder under `.expo/` for manual review. The folder keeps paid copy separate from the base listing. Open `Flow-Launch.html` inside it for a printable offline checklist generated from [the Play notes](docs/PLAY.md). Checkmarks are local to your browser. Nothing is uploaded.
+`npm run listing` checks the included English copy, pack IDs, image dimensions, color channels, file sizes and duplicate screenshots. It writes a fresh folder under `.expo/` for manual review. The public listing includes the paid background disclosure, with product IDs and descriptions under `products/`. Open `Flow-Launch.html` inside it for a printable offline checklist generated from [the Play notes](docs/PLAY.md). Checkmarks are local to your browser. Nothing is uploaded.
 
 `npm run artwork` regenerates the app illustrations, launcher images and Play graphics from the source vectors using Playwright Chromium, rsvg-convert and ImageMagick 7. Use `npm run illustrations` to regenerate just [Mango and Meadow](scripts/illustrations.tsx). The moving hand and eyes remain independent layers. `npm run notices` rebuilds library credits from installed dependencies. To update the transitive inventory after dependency changes, pass the path to a development Android Metro bundle with `npm run notices -- path/to/index.android.bundle`. Review upstream and native license notices before distribution.
 
@@ -121,13 +132,14 @@ The [walkthrough](tests/layout.mjs) writes phone captures to `.expo/qa/` by defa
 | [src/components](src/components/) | Mango, themed controls, scenes, virtualized lists and the visible timer clock |
 | [modules/flow-timer](modules/flow-timer/) | Opt-in Android countdown notification on API 26 and later |
 | [modules/flow-widget](modules/flow-widget/) | Free home widget with dated totals and timer status, without habit or task names |
-| [verifier](verifier/) | Separate Google Play purchase verification and acknowledgement service |
+| [modules/flow-play](modules/flow-play/) | Android receipt signature and signed purchase field checks |
+| [verifier](verifier/) | Optional server verification and background acknowledgement |
 
 **Local data.** Upgrades validate the old snapshot before changing the database. A check-in writes its affected habit in a transaction. For the three starter habits created by Habby with a shared placeholder date, Flow uses the earliest evidence of activity or the upgrade date. If a former counter became a check or timer, its quantities remain under **Earlier counts** in the editor and in Progress. They give no extra completions. A counter with entries keeps its unit when its target changes. Save a manual backup before changing phones, uninstalling or deleting test data. JSON backups are readable files up to 10 MiB. They exclude photos, active timers and ownership. Restoring asks before replacing local entries. Retain an independent backup of any personal photos.
 
 **Focus and reminders.** The countdown derives from a saved deadline. Only the visible timer ticks each second. Completed time belongs to the date on which the session began. Manual check-ins and breaks add no focus minutes. Flow schedules local alerts instead of using a remote push service. Android battery settings, permission changes and force-stop can delay or cancel delivery. See the [Focus](docs/FOCUS-RESEARCH.md), [Android alerts](docs/TIMER-ALERTS-RESEARCH.md) and [widget](docs/WIDGET-RESEARCH.md) notes.
 
-**Optional purchases.** Three one-time packs contain two backgrounds each. Free choices include Meadow, Still, Blue hour, personal photos and the earned Bloom scene. No credentials are needed to preview the app. Leave `EXPO_PUBLIC_VERIFIER_URL` unset until an HTTPS [verification service](verifier/README.md) and the Play products are configured. Confirm that the service can acknowledge payments completed while the app is closed. An offline cache keeps verified pack IDs. A confirmed revocation removes access immediately. An absent pack alone requires a second successful inventory check at least a day later. Set `EXPO_PUBLIC_SUPPORT_EMAIL` to a monitored address. Both values in [.env.example](.env.example) are public. Never put a service key or a Play receipt into an Expo environment variable.
+**Optional purchases.** Three one-time packs contain two backgrounds each. Free choices include Meadow, Still, Blue hour, personal photos and the earned Bloom scene. No credentials are needed to preview the app. See [Paid backgrounds](#paid-backgrounds) for setup. An offline cache keeps verified pack IDs. A confirmed revocation removes access immediately. An absent pack alone requires a second successful inventory check at least a day later. Set `EXPO_PUBLIC_SUPPORT_EMAIL` to a monitored address. The values in [.env.example](.env.example) are public. Never put a service key or a Play receipt into an Expo environment variable.
 
 ## Release status
 

@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <receiver
-            android:name="com.arnapurnalabs.flow.widget.FlowWidgetProvider"
+            android:name="com.pyritestudio.flow.widget.FlowWidgetProvider"
             android:exported="false"
             android:label="@string/flow_widget_name">
             <intent-filter>
@@ -17,7 +17,7 @@
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
-                <action android:name="com.arnapurnalabs.flow.widget.REFRESH" />
+                <action android:name="com.pyritestudio.flow.widget.REFRESH" />
             </intent-filter>
         </receiver>
     </application>

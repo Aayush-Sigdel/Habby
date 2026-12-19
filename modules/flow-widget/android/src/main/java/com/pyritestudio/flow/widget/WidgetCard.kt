@@ -1,4 +1,4 @@
-package com.arnapurnalabs.flow.widget
+package com.pyritestudio.flow.widget
 
 import android.app.PendingIntent
 import android.content.Context
@@ -110,7 +110,7 @@ internal data class WidgetCard(
 
   private fun open(context: Context, route: String, code: Int): PendingIntent {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("flow://$route"))
-      .setClassName(context, "com.arnapurnalabs.flow.MainActivity")
+      .setClassName(context, "${context.packageName}.MainActivity")
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     return PendingIntent.getActivity(
       context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

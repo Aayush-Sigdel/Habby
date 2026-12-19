@@ -1,8 +1,8 @@
 # Flow · Google Play launch checklist
 
-**Unreleased · Debug only · 18 December 2026.** The owner must approve any release build, signing, upload or rollout, including test tracks. Console access, merchant eligibility and hosting remain unverified.
+**Unreleased · Debug only · 19 December 2026.** The owner must approve any release build, signing, upload or rollout, including test tracks. Console access, merchant eligibility and hosting remain unverified.
 
-[Android configuration](../app.json) · `com.arnapurnalabs.flow` · version `1.0.0` · version code `1`
+[Android configuration](../app.json) · `com.pyritestudio.flow` · version `1.0.0` · version code `1`
 
 ## 1. Confirm the personal account
 
@@ -13,32 +13,30 @@
 
 ## 2. Prepare the listing and App content
 
-- [ ] [Set up](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) Flow as a free app. Confirm regions and [listing assets](LISTING.md). Match `EXPO_PUBLIC_SUPPORT_EMAIL` to the monitored listing email. Test **Settings → Contact**, which points to the listing if unset.
-- [ ] Finalize the [policy](privacy.html) with developer, contact and retention details. Replace the draft notice with an effective date. Align the [in-app policy](../src/domain/info.ts) with actual behavior, including automatic checks. Host approved HTML at a [public, read-only HTTPS URL](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) without geographic restrictions. Test signed out and enter it in Console.
-- [ ] Under [App content](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en), confirm no ads or advertising ID use. Complete IARC ratings, disclose any purchases and choose the intended age groups. Review Families rules if children are included.
+- [ ] [Set up](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) Flow as a free app with three optional paid background packs and no ads. Include the final purchase paragraph in the public listing. Confirm regions and [listing assets](LISTING.md). Match `EXPO_PUBLIC_SUPPORT_EMAIL` to the monitored listing email. Test **Settings → Contact**, which points to the listing if unset.
+- [ ] Finalize the [policy](privacy.html) with developer, contact and support email retention details. Replace the draft notice with an effective date. Align the [in-app policy](../src/domain/info.ts) with actual behavior, including automatic checks. Host approved HTML at a [public, read-only HTTPS URL](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) without geographic restrictions. Test signed out and enter it in Console.
+- [ ] Under [App content](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en), confirm no ads or advertising ID use. Complete IARC ratings, disclose all three one-time purchases and choose the intended age groups. Review Families rules if children are included.
 - [ ] Complete [Financial features](https://support.google.com/googleplay/android-developer/answer/13849271?hl=en) and [Health apps](https://support.google.com/googleplay/android-developer/answer/14738291?hl=en). Evaluate the [water, walking, stretching and meditation templates](../src/components/habitIcons.ts) against health categories and [account eligibility](https://support.google.com/googleplay/android-developer/answer/13634885?hl=en).
 - [ ] Verify [reviewer access](https://support.google.com/googleplay/android-developer/answer/15748846). Choose **Explore first** without signing in, then **Settings → Backgrounds** to preview any scene. Explain paid restrictions and supply any additional access needed for free review.
 
-## 3. Choose the purchase configuration
+## 3. Enable background sales for public release
 
-For previews only, leave `EXPO_PUBLIC_VERIFIER_URL` unset and omit sales copy. Both [environment values](../.env.example) are public. Keep credentials on the server.
-
-**If selling packs**
+Debug and Expo Go are previews without purchases. The workflow’s **internal-setup** option omits both settings for initial Play setup only. Do not promote that build to production. Choose **paid** with a higher version code for purchase testing and release. Public release requires working sales. Use exactly one verification setting per sales build. Both settings are public. Keep private keys and credentials out of the app.
 
 - [ ] Configure one permanent **Buy** option per [one-time product](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en) with the [three exact IDs](LISTING.md#one-time-products), approved prices and regions. Disable multi-quantity and keep packs non-consumable.
-- [ ] Follow the [verifier setup](../verifier/README.md). Set `EXPO_PUBLIC_VERIFIER_URL` to the HTTPS origin without a path. Check `/health` for reachability and `/verify` with Play test receipts.
-- [ ] Configure [purchase notifications](https://developer.android.com/google/play/billing/rtdn-reference) for the verifier. A purchase completed while the app is closed must be acknowledged in time. Confirm authenticated delivery, temporary failure retries and [Pub/Sub retention](https://docs.cloud.google.com/pubsub/docs/subscription-properties) against your privacy commitments. This channel is separate from local habit and timer reminders on the phone.
-- [ ] Run the [purchase checks](../verifier/README.md#live-qa-before-launch) with [license testers](https://developer.android.com/google/play/billing/test). Confirm packs stay locked while payment is pending and can be restored after a lost response. Check [acknowledgement](https://developer.android.com/google/play/billing/integrate) within three minutes of completed test purchases and three days in production.
+- [ ] **Default release** Copy the app-specific public RSA licensing key for `com.pyritestudio.flow` from Play Console into the GitHub Actions repository variable `EXPO_PUBLIC_PLAY_LICENSE_KEY`. Leave `EXPO_PUBLIC_VERIFIER_URL` unset. Confirm the workflow passes the key to the app and Android checks receipt signatures on device, acknowledges with Play and restores from Play inventory without a Flow server.
+- [ ] **Optional server mode only** Leave the key unset and set `EXPO_PUBLIC_VERIFIER_URL` to the HTTPS origin. Follow the [server and privacy setup](../verifier/README.md), including authenticated purchase notifications and retry tests. Confirm a network failure leaves new purchases unverified until a successful server retry. Never fall back to local verification.
+- [ ] Use [license testers](https://developer.android.com/google/play/billing/test) on a Play-installed sales build. Test all three prices, checkout, cancellation, offline access, revocation and same-account restore on another device. Check [acknowledgement](https://developer.android.com/google/play/billing/integrate) within three minutes of completed test purchases and three days in production.
+- [ ] Test delayed approval and decline with Flow closed. Pending and declined payments must stay locked. In the default build, return to Flow online promptly after payment completes and confirm acknowledgement and unlock. In server mode, run the [worker checks](../verifier/README.md#live-qa-before-launch) before reopening.
 
 ## 4. Complete Data safety
 
 Use [Google’s definitions](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) before closed, open or production distribution. Internal-only testing is exempt. One form covers all distributed versions and regions. Verify answers against the actual deployment.
 
 - [ ] Exclude **on-device processing** of entries, reminders, preferences and photos from collection. Review [calendar drafts and readable JSON exports](../src/services/device.ts) and [email support](../app/contact.tsx) separately. Check for off-device collection. Exempt user-initiated sharing only where the user reasonably expects the transfer.
-- [ ] With verification enabled, declare **Financial info → Purchase history** as collected for app functionality. [Flow](../src/services/play.ts) sends the pack ID and token to verify ownership. Play handles card details directly. Mark collection optional only if everyone can avoid it. Disclose even ephemeral processing. Use that label only for data held in memory just long enough to serve the request.
-- [ ] Include any retained messages in the purchase data review. Verify the retention of the topic, subscriptions, retry queues and logs before making claims about ephemeral processing.
-- [ ] Inspect **automatic traffic**. With a verifier configured, [opening or resuming Flow](../src/services/purchases.tsx) can trigger Play queries and a server health check even for non-buyers. Audit [request logs](https://docs.cloud.google.com/run/docs/logging), IP use, timestamps and [SDK behavior](https://developer.android.com/guide/practices/sdk-best-practices). Declare identifiers, diagnostics or inferred location according to actual use. Retained logs cannot qualify as ephemeral.
-- [ ] Review **sharing** by recipient and purpose. Exempt service providers only for processing on the developer’s behalf. Verify encryption in transit across all collected data. An unset verifier alone does not establish zero collection.
+- [ ] **Default release** Review automatic Google Play price and inventory queries on open and resume, including for non-buyers. Check checkout, acknowledgement, restore and [SDK traffic](https://developer.android.com/guide/practices/sdk-best-practices) against the form. Receipt signatures are checked on the device. Play handles card details. No Flow verification service receives purchase tokens or health checks.
+- [ ] **Server mode only** Update both privacy notices before distribution. Declare **Financial info → Purchase history** collected for app functionality. Review pack IDs, purchase tokens, automatic health checks even for non-buyers, IP addresses, timestamps, [host logs](https://docs.cloud.google.com/run/docs/logging) and queued Play updates. Verify recipients, retention and deletion. Disclose ephemeral collection too. Retained logs and queued messages are not ephemeral.
+- [ ] Review **sharing** by recipient and purpose. Exempt service providers only for processing on the developer’s behalf. Verify encryption in transit across all collected data. Assess optional collection against what users can actually avoid.
 - [ ] Answer the [deletion questions](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en). Flow has no account creation, so no account-deletion URL is required. **Settings → Clear local data** leaves external files, Play records and cached pack ownership. Claim remote deletion only if a working process covers the declared data.
 
 ## 5. Current implementation checks

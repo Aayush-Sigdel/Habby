@@ -12,12 +12,32 @@ import {
   type MissingSince,
 } from '@/domain/catalog';
 
-const app = 'com.arnapurnalabs.flow';
+const app = 'com.pyritestudio.flow';
 const preview =
   Platform.OS !== 'android' || Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 const base = process.env.EXPO_PUBLIC_VERIFIER_URL?.replace(/\/+$/, '') ?? '';
-export const configured =
-  !preview && /^https:\/\/[a-z\d-]+(?:\.[a-z\d-]+)*(?::\d{1,5})?$/i.test(base);
+const license = process.env.EXPO_PUBLIC_PLAY_LICENSE_KEY?.replace(/\s/g, '') ?? '';
+const remote = /^https:\/\/[a-z\d-]+(?:\.[a-z\d-]+)*(?::\d{1,5})?$/i.test(base);
+const local = !!license && !base;
+export const configured = !preview && (local || (remote && !license));
+
+// Keep the two verification modes exclusive. A network failure or an invalid
+// server URL must never change how we decide that a purchase is genuine.
+type FlowPlay = {
+  keyIsValid(key: string): Promise<boolean>;
+  isOnline(): Promise<boolean>;
+  verify(
+    key: string,
+    json: string,
+    signature: string,
+    sku: string,
+    token: string,
+  ): Promise<boolean>;
+};
+function deviceVerifier(): FlowPlay {
+  if (!configured || !local) throw Error('Local verifier unavailable');
+  return require('expo-modules-core').requireNativeModule('FlowPlay');
+}
 
 // Expo Go doesn't ship the native module. Type imports above are erased.
 function nativePlay(): typeof import('expo-iap') {
@@ -84,16 +104,46 @@ async function server(path: string, init?: RequestInit) {
 }
 
 async function health() {
-  if ((await server('/health')).app !== app) throw Error('Verifier unavailable');
+  if (local) {
+    const verifier = deviceVerifier();
+    if (!(await bounded(verifier.keyIsValid(license))) || !(await bounded(verifier.isOnline())))
+      throw Error('Google Play verification unavailable');
+  } else if ((await server('/health')).app !== app) throw Error('Verifier unavailable');
 }
 
-export async function verify(productId: PackId, purchaseToken: string): Promise<Verification> {
+export async function verify(
+  productId: PackId,
+  purchaseToken: string,
+  receipt?: Receipt,
+): Promise<Verification> {
   if (
     !isPack(productId) ||
     typeof purchaseToken !== 'string' ||
     !/^[A-Za-z0-9._~-]{12,4096}$/.test(purchaseToken)
   )
     throw Error('Invalid purchase');
+  if (local) {
+    if (
+      !receipt ||
+      receipt.productId !== productId ||
+      receipt.purchaseToken !== purchaseToken ||
+      receipt.purchaseState !== 'purchased' ||
+      !receipt.dataAndroid ||
+      !receipt.signatureAndroid ||
+      typeof receipt.isAcknowledgedAndroid !== 'boolean' ||
+      !(await bounded(
+        deviceVerifier().verify(
+          license,
+          receipt.dataAndroid,
+          receipt.signatureAndroid,
+          productId,
+          purchaseToken,
+        ),
+      ))
+    )
+      throw Error('Play signature verification failed');
+    return 'owned';
+  }
   const r = await server('/verify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -102,6 +152,17 @@ export async function verify(productId: PackId, purchaseToken: string): Promise<
   if (r.productId !== productId || !['owned', 'revoked', 'pending'].includes(r.status))
     throw Error('Invalid verification response');
   return r.status;
+}
+
+// Called only after a verified, completed purchase has granted access. A
+// failed acknowledgement is retried by the next Google Play inventory sync.
+export async function acknowledge(item: Receipt) {
+  if (!local || item.isAcknowledgedAndroid !== false) return;
+  if (!isPack(item.productId) || item.purchaseState !== 'purchased' || !item.purchaseToken)
+    throw Error('Incomplete purchase');
+  await connect();
+  if (!(await bounded(nativePlay().acknowledgePurchaseAndroid(item.purchaseToken))))
+    throw Error('Play acknowledgement failed');
 }
 
 let ready: Promise<boolean> | undefined;

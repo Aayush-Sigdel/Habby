@@ -41,14 +41,14 @@ export const help = [
   ],
   [
     'How do I recover my backgrounds?',
-    'When purchases are available, connect to the internet and choose Settings → Restore purchases with the same Google Play account you used to buy the pack. Choose personal photos again on a new phone. Bloom unlocks at 50 points.',
+    'Connect to the internet and choose Settings → Restore purchases with the same Google Play account you used to buy the pack. Choose personal photos again on a new phone. Bloom unlocks at 50 points.',
   ],
 ];
 
 export const privacy = [
   [
     'Your entries',
-    'Flow stores habits, check-ins, tasks, notes, routines, focus history, timers and settings on your device. Tracking works offline without a Flow account. Flow doesn’t upload your entries or photos to its servers, show ads or use analytics.',
+    'Flow stores habits, check-ins, tasks, notes, routines, focus history, timers and settings on your device. Tracking is free and works offline without a Flow account. Flow doesn’t upload your entries or photos, show ads or use analytics.',
   ],
   [
     'Notifications',
@@ -72,19 +72,19 @@ export const privacy = [
   ],
   [
     'Google Play purchases',
-    'Google Play handles payments. Flow doesn’t receive your card details. When purchases are enabled, Flow automatically checks prices and past purchases with Google Play each time you open or return to the app. Flow can check whether its verification service is available even if you’ve never bought a pack.',
+    'You can buy three optional background packs for the focus timer. Each is a one-time purchase through Google Play. Play handles payments and keeps transaction records. Flow doesn’t receive your card details. When you open or return to Flow, it can automatically check prices and purchases with Play, even if you’ve never bought a pack.',
   ],
   [
     'How Flow checks ownership',
-    'When Google Play reports a completed purchase, Flow automatically sends the pack ID and purchase token to its verification service over an encrypted connection. This can happen after checkout, when you open or return to Flow or when you restore purchases. Google Play can also send purchase updates to this service while the app is closed. Google’s delivery service queues updates for retries. The verifier checks ownership without a buyer profile. Its host may log your IP address and the time of each request.',
+    'Flow checks receipt signatures on your Android device with Google Play’s public key for Flow and acknowledges completed purchases with Play. No Flow server receives your receipt. If you leave while payment is pending, return online as soon as Play confirms payment to unlock the pack. Restore purchases checks which packs your Google Play account owns.',
   ],
   [
     'Clearing your data',
-    'Settings → Clear local data removes entries and photo copies, resets settings, cancels reminders and ends the active timer. Flow keeps verified pack IDs for offline use and can record when Play first omitted a pack. Uninstalling removes these local purchase records. Clearing local data leaves Google Play records, service logs and emails untouched. Delete backups and calendar events separately.',
+    'Settings → Clear local data removes entries and photo copies, resets settings, cancels reminders and ends the active timer. Flow keeps verified pack IDs for offline use and can record when Play first omitted a pack. Uninstalling removes these local purchase records. Clearing local data leaves Google Play records and emails untouched. Delete backups and calendar events separately.',
   ],
   [
     'Privacy questions',
-    'Open Settings → Contact to ask how long the developer keeps your data or to request deletion. If you send an email, the developer uses your address and message to reply. Please leave out private entries, backups and payment details.',
+    'Open Settings → Contact to ask how long the developer keeps your data or to request deletion. If you send an email, the developer uses your address and message to reply. Please leave out private entries, backups, purchase tokens and payment details.',
   ],
 ];
 
@@ -95,7 +95,7 @@ export const terms = [
   ],
   [
     'Optional backgrounds',
-    'All tracking tools are free. A paid pack is a one-time purchase for personal use through Google Play. The purchase screen shows your price before payment. Restore using the same Play account. If Google Play revokes a purchase, access to the pack ends.',
+    'All tracking tools are free. Each of the three background packs is a one-time Google Play purchase for personal use. You can reuse its scenes as often as you like. The purchase screen shows your price before payment. Restore using the same Play account. If Google Play revokes a purchase, access to the pack ends.',
   ],
   [
     'Storage and alerts',

@@ -1,17 +1,21 @@
 # Flow · Android verification
 
-18 December 2026 · package `com.arnapurnalabs.flow` · version 1.0.0 (1) · debug only
+19 December 2026 · package `com.pyritestudio.flow` · version 1.0.0 (1) · debug only
 
 [Design comparison](review.html) · [Original review](AUDIT.md) · [Play checklist](PLAY.md) · [Reproduce these checks](../README.md#checks)
+
+## Package change
+
+The debug app now installs under a new Android application ID. Export a manual backup before switching to keep your habit and task history. Purchases, photos and running sessions are excluded from backups. The earlier Android device observations, screen captures, Expo Go snapshot, browser walkthroughs and timing results below describe the 18 December build. Repeat launch, checkout, restore and system feature checks on the new app before distribution.
 
 ## Results
 
 | Check | Result | Scope |
 | --- | --- | --- |
-| Clean install | Passed | Installed both lockfiles in a fresh source copy, type-checked, regenerated license notices and prebuilt Android with both local modules linked. |
+| Clean install | Passed | Installed both lockfiles in a fresh source copy, type-checked, regenerated license notices and prebuilt Android. Autolinking resolves the timer, widget and Play verifier under the new package. |
 | SDK | Passed | Expo SDK 58, React Native 0.88, Expo Doctor 20 of 20 checks, Expo package versions compatible. |
 | Android debug package | Passed | Valid Android Debug certificate, API 24 minimum, API 36 target and API 37 compiler. Verified permissions, non-exported widget receiver, backup and cleartext settings, disabled checkout, identical copies of all ten illustrations and four fonts, ZIP alignment and all 56 native libraries on arm64 and x86_64. |
-| App tests | 150 passed | Includes schedule changes, missed days, migrations, SQLite rollback, timers, reminders, notification routing, widget state, backups and Play client behavior. |
+| App tests | 154 passed | Includes schedule changes, missed days, migrations, SQLite rollback, timers, reminders, notification routing, widget state, backups and Play client behavior. |
 | Verifier tests | 22 passed | Injected Play and Pub/Sub clients, synthetic receipts and purchase notifications. Live verification still needs merchant, messaging and Play test configurations. |
 | Dependency audit | 0 known findings | npm audits for both the app and the verifier at the time of the checks. This covers the installed npm dependencies only. |
 | Layout | 196 states passed | The same 49 checks at 390 × 844, 320 × 640, 360 × 740 and 768 × 1024 using Chromium, React Native Web and a fixed development bundle. |
@@ -23,7 +27,7 @@
 
 The walkthrough inspects Chromium’s accessibility tree for missing names on buttons, tabs, switches, checkboxes, radios, links and text or numeric fields. It checks the bounds of enabled controls that can be hit at their center. A 24-pixel browser time field was enlarged to 48 pixels. On Android, the date and time controls already open native pickers. The browser gate is 44 × 44 CSS pixels, with tighter checks on date cells and the primary timer control. These checks cannot evaluate spoken wording, TalkBack navigation order or native touch handling.
 
-The standalone debug APK with the latest controls, artwork and connection fallbacks has SHA-256 `2d6e9ba31f9561bac38e6659f967478a25eb8b571df8e0cc3df642879b761141`. The final Android 16 check used a debug update with the revised JavaScript. After Gradle rebuilt the standalone debug APK, all 1,486 shared APK entries matched the update byte for byte. Only signature metadata appeared in one archive alone. Rebuilding locally may produce a different file, for example when using a different debug certificate.
+The 18 December debug APK had SHA-256 `2d6e9ba31f9561bac38e6659f967478a25eb8b571df8e0cc3df642879b761141`. The final Android 16 check used a debug update with the revised JavaScript. After Gradle rebuilt the standalone debug APK, all 1,486 shared APK entries matched the update byte for byte. Only signature metadata appeared in one archive alone. Rebuilding locally may produce a different file, for example when using a different debug certificate.
 
 ### Manual Android workflow
 
@@ -56,7 +60,7 @@ Flow uses its own tab bar and headers. Its Android routes do not call Expo Route
 | Embedded development JavaScript | 11,281,384 bytes | 11,018,010 bytes |
 | Uncompressed Android DEX files | 71,510,228 bytes | 53,856,800 bytes |
 
-The debug APK shrank by 7.13 MB (8.7%). The experiment compares complete packages, including changes in transitive native code. After separate changes to the launch screen, font scaling and reset handling the package measured 75,080,515 bytes. Packaging the new illustration layers brought the debug APK to 75,572,016 bytes. The current debug APK with offline fallbacks and the revised timer controls is 75,596,472 bytes. Measure Play download sizes separately after approval.
+The debug APK shrank by 7.13 MB (8.7%). The experiment compares complete packages, including changes in transitive native code. After separate changes to the launch screen, font scaling and reset handling the package measured 75,080,515 bytes. Packaging the new illustration layers brought the debug APK to 75,572,016 bytes. The 18 December debug APK with offline fallbacks and the revised timer controls was 75,596,472 bytes. Measure Play download sizes separately after approval.
 
 ### Welcome artwork
 
@@ -133,6 +137,10 @@ Android 16 debug logs flagged four Kotlin enums in the SDK 58 modules. Expo Modu
 Flow adds [member rules](../plugins/flow-enums.pro) for just those four types to the generated Android shrinker configuration. Repeated clean Android generation produced the same Gradle file with one reference. The Android build-tools 37 parser accepted the rules with no app inputs. The debug warning can still appear because the upstream classes have not changed. Testing optimized runtime behavior is deferred until owner approval. See [Android's keep rules](https://developer.android.com/topic/performance/app-optimization/add-keep-rules).
 
 ## Optional purchases
+
+The [paid build tests](../tests/playBuild.test.ts) check app identity, product IDs and explicit selection of verification settings. We tested the Android development JavaScript with a throwaway public key and checked that the paid configuration rejects a missing key. The mocked Play flow covers an invalid signature, pending payments, the order of access and acknowledgement, a failed acknowledgement followed by a successful restore, offline behavior and duplicate taps. No purchase tokens are stored in the pack cache.
+
+The [Kotlin receipt tests](../modules/flow-play/android/src/androidTest/java/com/pyritestudio/flow/play/PlayVerifierTest.kt) use disposable keys. Five isolated JVM tests passed. They do not establish that the real Play key, app ID and region-specific prices are configured correctly. Run `./gradlew :flow-play:connectedDebugAndroidTest` in the generated Android directory with a test device. Test the [paid workflow](../README.md#paid-backgrounds) with Play license testers after setup and release approval.
 
 With checkout disabled the app still offers free scenes, photo import and previews. The [client tests](../tests/purchases.test.ts) mock the Android bridge, encrypted store and network. They run the installed Expo IAP JavaScript, including offer selection and receipt filtering. Pending payments stay locked. A previously verified pack survives a stale inventory after checkout and an offline restart. A confirmed revocation removes access immediately. An absence requires a second successful check after at least a day, even if a different pack lacks a price.
 

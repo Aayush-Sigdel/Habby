@@ -46,6 +46,9 @@ export type Receipt = {
   productId: string;
   purchaseToken?: string | null;
   purchaseState: string;
+  dataAndroid?: string | null;
+  signatureAndroid?: string | null;
+  isAcknowledgedAndroid?: boolean | null;
   transactionDate?: number;
 };
 export type Verification = 'owned' | 'pending' | 'revoked';

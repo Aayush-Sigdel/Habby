@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 
-export const packageName = 'com.arnapurnalabs.flow';
+export const packageName = 'com.pyritestudio.flow';
 export const products = Object.freeze(['flow_midnight', 'flow_nature', 'flow_pixel_worlds']);
 const base =
   'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' +

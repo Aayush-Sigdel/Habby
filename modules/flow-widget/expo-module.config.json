@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["com.arnapurnalabs.flow.widget.FlowWidgetModule"]
+    "modules": ["com.pyritestudio.flow.widget.FlowWidgetModule"]
   }
 }
