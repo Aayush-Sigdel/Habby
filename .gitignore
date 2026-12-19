@@ -12,6 +12,10 @@ expo-env.d.ts
 # Native
 *.orig.*
 *.jks
+*.keystore
+*.keystore.base64
+/unsigned/
+/signed/
 *.p8
 *.p12
 *.key
@@ -39,3 +43,9 @@ yarn-error.*
 app-example
 
 .history
+
+# Expo Continuous Native Generation
+/android/
+/ios/
+.env.*
+!.env.example

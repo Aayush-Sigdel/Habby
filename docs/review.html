@@ -1,0 +1,1446 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flow · Android design review</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #142f40;
+        --teal: #006f60;
+        --sub: #486270;
+        --edge: #d7e4dd;
+        --mint: #d4f4e7;
+        --bg: #f7f9f6;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          600 17px/1.49 Nunito,
+          system-ui,
+          sans-serif;
+      }
+      button,
+      a {
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 15px;
+        background: none;
+        padding: 0;
+      }
+      a {
+        text-decoration: none;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #176eb3;
+        outline-offset: 4px;
+      }
+      button img {
+        transition: transform 0.2s;
+      }
+      button:hover img {
+        transform: translateY(-4px);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #f7f9f6f2;
+        border-bottom: 1px solid var(--edge);
+        backdrop-filter: blur(10px);
+      }
+      nav,
+      main,
+      #gallery {
+        max-width: 1300px;
+        margin: auto;
+        padding: 0 42px;
+      }
+      nav,
+      .logo,
+      .overline,
+      header div,
+      dialog footer,
+      .buttons {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      nav {
+        height: 78px;
+        justify-content: space-between;
+      }
+      .logo {
+        font-size: 30px;
+        font-weight: 900;
+        letter-spacing: -1.6px;
+      }
+      .logo img {
+        width: 42px;
+        border-radius: 14px;
+      }
+      .seg {
+        background: #e8eeea;
+        border-radius: 19px;
+        padding: 4px;
+        gap: 0;
+      }
+      .seg button,
+      dialog footer button,
+      .button {
+        padding: 10px 18px;
+        font-size: 15px;
+        font-weight: 800;
+      }
+      .seg button[aria-pressed='true'],
+      .button,
+      dialog footer button {
+        background: var(--teal);
+        color: white;
+      }
+      .button {
+        display: inline-block;
+        border-radius: 14px;
+      }
+      section {
+        padding: 70px 0;
+        display: grid;
+        gap: 44px;
+        grid-template-columns: 1.05fr 1.95fr;
+        align-items: center;
+        border-top: 1px solid var(--edge);
+        scroll-margin-top: 78px;
+      }
+      #intro {
+        border: 0;
+        grid-template-columns: 1fr 1.15fr;
+      }
+      .overline {
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 1.8px;
+        color: var(--teal);
+        font-weight: 900;
+      }
+      .overline span {
+        background: var(--mint);
+        padding: 5px 10px;
+        border-radius: 10px;
+        font-size: 13px;
+      }
+      h1,
+      h2 {
+        font-weight: 900;
+        letter-spacing: -1.8px;
+        line-height: 1.07;
+        margin: 20px 0;
+      }
+      h1 {
+        font-size: clamp(40px, 4vw, 62px);
+      }
+      h2 {
+        font-size: clamp(34px, 3.05vw, 46px);
+      }
+      h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+        font-weight: 900;
+      }
+      p {
+        margin: 0 0 17px;
+        color: var(--sub);
+      }
+      strong,
+      em {
+        color: var(--teal);
+        font-weight: 900;
+        font-style: normal;
+      }
+      .cover {
+        width: 100%;
+        display: block;
+        border-radius: 30px;
+      }
+      .check {
+        background: #fff2c9;
+        color: #5f4a23;
+        border-radius: 18px;
+        padding: 16px 18px;
+        font-size: 16px;
+      }
+      .check p {
+        margin: 0;
+        color: inherit;
+      }
+      .check h3 {
+        font-size: 15px;
+      }
+      .benchmark {
+        background: #fff;
+        border: 1px solid var(--edge);
+        padding: clamp(17px, 3vw, 40px);
+        border-radius: 28px;
+      }
+      .benchmark h3 {
+        font-size: clamp(24px, 2.5vw, 34px);
+        letter-spacing: -0.85px;
+        line-height: 1.18;
+      }
+      .benchmark p {
+        font-size: 15px;
+      }
+      .benchrow {
+        padding: 18px 0;
+        border-top: 1px solid var(--edge);
+      }
+      .benchrow div {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        align-items: baseline;
+        font-weight: 900;
+      }
+      .benchrow b {
+        font-weight: 900;
+        color: var(--teal);
+        font-size: 22px;
+      }
+      .benchrow b span {
+        color: var(--sub);
+        font-size: 15px;
+      }
+      .benchrow i {
+        display: block;
+        height: 9px;
+        border-radius: 5px;
+        background: #e0eae7;
+        margin-top: 9px;
+      }
+      .benchrow i i {
+        background: var(--teal);
+      }
+      .benchmark small {
+        display: block;
+        font-size: 14px;
+        color: var(--sub);
+      }
+      .shots {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        min-width: 0;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+        text-align: center;
+      }
+      figure button,
+      figure img {
+        display: block;
+        width: 100%;
+      }
+      figure img {
+        border-radius: 23px;
+        background: white;
+        box-shadow: 0 10px 34px #142f4012;
+        border: 1px solid #ccc;
+      }
+      figcaption {
+        margin-top: 12px;
+        font-size: 14px;
+        font-weight: 850;
+        line-height: 1.35;
+      }
+      figcaption small {
+        display: block;
+        font-size: 12px;
+        color: var(--teal);
+        text-transform: uppercase;
+        letter-spacing: 1.3px;
+        margin-bottom: 4px;
+      }
+      .old small {
+        color: var(--sub);
+      }
+      .summary {
+        padding: 16px 0 0;
+        font-size: 15px;
+      }
+      .summary b {
+        font-size: 24px;
+        color: var(--ink);
+      }
+      #gallery {
+        padding-top: 48px;
+        padding-bottom: 65px;
+      }
+      #gallery h2 {
+        margin-top: 0;
+      }
+      #gallery .shots {
+        grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+        gap: 32px 18px;
+      }
+      #gallery .buttons {
+        flex-wrap: wrap;
+        margin: 10px 0 32px;
+      }
+      #gallery .buttons button {
+        padding: 10px 14px;
+        font-size: 15px;
+        background: #e7efeb;
+      }
+      #gallery .buttons button[aria-pressed='true'] {
+        background: var(--ink);
+        color: white;
+      }
+      dialog {
+        border: 0;
+        padding: 14px;
+        border-radius: 26px;
+        color: inherit;
+        background: var(--bg);
+        max-height: 97vh;
+        max-height: 97dvh;
+      }
+      dialog::backdrop {
+        background: #102739d9;
+      }
+      dialog img {
+        display: block;
+        max-width: 86vw;
+        max-height: 76vh;
+        max-height: 76dvh;
+        margin: auto;
+        border-radius: 16px;
+      }
+      dialog footer {
+        justify-content: space-between;
+        margin-top: 12px;
+      }
+      dialog footer button {
+        font-size: 16px;
+        min-width: 48px;
+        min-height: 44px;
+      }
+      #caption {
+        font-weight: 900;
+        text-align: center;
+        padding: 0 0 10px;
+      }
+      .note {
+        padding: 34px 0 42px;
+        border-top: 1px solid var(--edge);
+        font-size: 15px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media screen and (max-width: 960px) {
+        nav,
+        main,
+        #gallery {
+          padding-left: 22px;
+          padding-right: 22px;
+        }
+        section,
+        #intro {
+          grid-template-columns: 1fr;
+          gap: 20px;
+          padding: 38px 0;
+        }
+        #intro aside {
+          max-width: 640px;
+        }
+        .shots {
+          gap: 12px;
+        }
+        figure img {
+          border-radius: 14px;
+        }
+      }
+      @media screen and (max-width: 560px) {
+        nav {
+          height: 64px;
+        }
+        .logo {
+          font-size: 24px;
+        }
+        .logo img {
+          width: 32px;
+          border-radius: 11px;
+        }
+        .seg button {
+          padding: 8px 12px;
+          font-size: 14px;
+        }
+        nav,
+        main,
+        #gallery {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        .shots {
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          grid-template-columns: repeat(3, 60%);
+          padding: 8px 0 18px;
+        }
+        figure {
+          scroll-snap-align: start;
+        }
+        #gallery .shots {
+          grid-template-columns: repeat(2, 1fr);
+          overflow: visible;
+        }
+      }
+      #trial {
+        max-width: 1150px;
+        padding: 38px clamp(16px, 4vw, 44px) 90px;
+        margin: auto;
+      }
+      #trial h2 {
+        margin: 14px 0;
+      }
+      #trial p {
+        max-width: 75ch;
+      }
+      #trial details {
+        margin-bottom: 26px;
+        padding: 16px 20px;
+        background: #e5f6ed;
+        border-radius: 18px;
+      }
+      #trial summary {
+        cursor: pointer;
+        color: var(--teal);
+        font-weight: 900;
+      }
+      #trial details p {
+        margin: 12px 0;
+      }
+      #trial .controls,
+      .trial-head,
+      .time-entry {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      #trial .controls {
+        justify-content: space-between;
+      }
+      #trial select,
+      #trial input {
+        max-width: 100%;
+        font: inherit;
+        font-size: 16px;
+        color: var(--ink);
+        background: white;
+        min-height: 46px;
+        padding: 8px 10px;
+        border-radius: 13px;
+        border: 1px solid #779690;
+      }
+      #trial input {
+        width: 96px;
+      }
+      #trial label {
+        display: block;
+        font-size: 15px;
+        font-weight: 900;
+      }
+      #trial .result {
+        display: grid;
+        align-content: start;
+        gap: 8px;
+      }
+      #trial progress {
+        height: 12px;
+        width: 100%;
+        accent-color: var(--teal);
+      }
+      #trial button {
+        min-height: 46px;
+      }
+      #trial button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      #trial .trial-card {
+        border: 1px solid var(--edge);
+        background: white;
+        border-radius: 22px;
+        padding: clamp(16px, 3vw, 26px);
+        margin: 16px 0;
+        display: grid;
+        gap: 20px;
+        grid-template-columns: 1fr minmax(228px, 30%);
+      }
+      #trial .trial-card h3 {
+        font-size: 22px;
+        line-height: 1.25;
+        letter-spacing: -0.5px;
+      }
+      #trial .trial-card p {
+        margin: 10px 0;
+      }
+      #trial .trial-card small {
+        display: block;
+        color: var(--sub);
+        font-size: 15px;
+      }
+      #trial .trial-head {
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      #trial .tally {
+        color: var(--teal);
+        font-size: 15px;
+        font-weight: 900;
+      }
+      #trial .trial-foot {
+        font-size: 15px;
+        margin-top: 16px;
+      }
+      @media screen and (max-width: 730px) {
+        #trial .trial-card {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media screen and (max-width: 420px) {
+        .seg button {
+          padding: 10px 8px;
+          font-size: 13px;
+        }
+        .logo {
+          font-size: 21px;
+          gap: 4px;
+        }
+      }
+      @media screen and (max-width: 358px) {
+        .logo img {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button img {
+          transition: none;
+        }
+        button:hover img {
+          transform: none;
+        }
+      }
+      @page {
+        size: 1280px 820px;
+        margin: 0;
+      }
+      @media print {
+        * {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        header,
+        dialog,
+        #gallery,
+        #trial,
+        .buttons,
+        .note {
+          display: none !important;
+        }
+        body {
+          background: var(--bg);
+        }
+        main,
+        main[hidden] {
+          display: block !important;
+          max-width: none;
+          padding: 0;
+        }
+        section {
+          height: 819px;
+          padding: 55px 55px 64px;
+          break-after: page;
+          border: 0;
+          position: relative;
+          gap: 34px;
+        }
+        section:last-of-type {
+          break-after: auto;
+        }
+        section::after {
+          content: 'FLOW    /    ANDROID DESIGN REVIEW                                    '
+            attr(data-page);
+          position: absolute;
+          bottom: 30px;
+          left: 55px;
+          letter-spacing: 1.7px;
+          color: var(--sub);
+          font-size: 12px;
+          font-weight: 900;
+          white-space: pre;
+        }
+        #intro::after {
+          content: 'FLOW    /    18 DEC 2026      •      DEBUG REVIEW';
+        }
+        #intro .summary {
+          font-size: 15px;
+        }
+        h2 {
+          font-size: 43px;
+        }
+        h1 {
+          font-size: 56px;
+        }
+        .shots {
+          gap: 16px;
+        }
+        figure img {
+          border: 1px solid #b5cbc2;
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="#intro" class="logo" id="logo"><img alt="" id="mark" />flow</a>
+        <div class="seg">
+          <button id="reviewButton" aria-pressed="true">Review</button
+          ><button id="galleryButton" aria-pressed="false">Screens</button
+          ><button id="trialButton" aria-pressed="false">Try it</button>
+        </div>
+      </nav>
+    </header>
+    <main id="report">
+      <section id="intro">
+        <article>
+          <div class="overline"><span>Android</span> 18 December 2026</div>
+          <h1>One small habit.<br /><em>One tap a day.</em></h1>
+          <p>
+            Flow brings the first check-in forward. A flexible routine, an undo button and a timer
+            that survives interruptions address the everyday reasons people stop logging.
+          </p>
+          <div class="check">
+            <h3>Release on hold</h3>
+            <p>
+              Tracking is free. The preview cannot charge anyone. Live purchases, a public privacy
+              policy and Play Console testing still need the owner’s setup.
+            </p>
+          </div>
+        </article>
+        <aside>
+          <img class="cover" id="feature" alt="Mango in a green meadow with the Flow wordmark" />
+          <div class="summary">
+            <p id="count"></p>
+            <p>
+              The comparisons use 390 × 844 browser renders with device services isolated. They show
+              layout and interaction changes. The findings are a design review, with user testing
+              still to come.
+            </p>
+          </div>
+          <div class="buttons">
+            <a class="button" href="#start">See the changes ↓</a
+            ><button class="button" id="browse">Browse screens</button>
+          </div>
+        </aside>
+      </section>
+      <div class="note" id="scope">
+        The baseline uses revision 922f3ef with external services isolated and guide overlays
+        hidden. There is no public website, cloud sync, account requirement, ad tracking or release
+        build. The original and updated layouts use test data.
+      </div>
+    </main>
+    <div id="gallery" hidden>
+      <h2>Screen gallery</h2>
+      <p>
+        Choose a group, then select any screen to enlarge it. Use the arrow keys to move between
+        screens. Startup shows a 320 × 480 phone and a delayed font and artwork download at 320 ×
+        520.
+      </p>
+      <div class="buttons" id="groups"></div>
+      <div class="shots" id="grid"></div>
+    </div>
+    <div id="trial" hidden>
+      <div class="overline"><span>Android</span> Moderated usability check</div>
+      <h2>Where do people get stuck?</h2>
+      <p>
+        Invite five volunteers, one at a time. Ask permission first, use fictional habits and read
+        each prompt aloud without showing the answer. Mark “On their own” only if the person reaches
+        the expected result without hints.
+      </p>
+      <details open>
+        <summary>Prepare the test phone</summary>
+        <p>
+          Use a fresh test install for the first task. Start the clock when the welcome page
+          appears. Stop it when the first check-in is saved. The suggested target is 30 seconds.
+        </p>
+        <p>
+          For the next four tasks, switch to an isolated test profile or phone and restore the
+          fictional sample through Settings. Restoring replaces the local entries. Keep your
+          personal phone data separate. Generate the sample on the day of the test.
+        </p>
+        <button class="button" id="sample" hidden>Get sample data</button>
+        <p id="sampleHint">
+          Generate a dated sample in the project with <code>npm run qa:sample</code>.
+        </p>
+      </details>
+      <div class="controls">
+        <label>Participant &nbsp;<select id="participant" aria-label="Participant"></select></label>
+        <strong id="countResults" role="status">0 of 25 attempts recorded</strong>
+      </div>
+      <progress value="0" max="25" aria-label="Recorded attempts" id="trialProgress"></progress>
+      <div id="attempts"></div>
+      <div class="controls">
+        <button type="button" class="button" id="exportTrial" disabled>Save results as CSV</button>
+        <button type="button" class="button" id="clearTrial" disabled>Clear all results</button>
+      </div>
+      <p class="trial-foot">
+        Results stay in this tab until refresh or close. Save a copy before you leave. The file
+        contains participant numbers, task names, outcomes and first check-in times. Five trials can
+        identify problems to investigate. Long-term use needs follow-up.
+      </p>
+    </div>
+    <dialog id="viewer">
+      <div id="caption"></div>
+      <img id="zoom" alt="" />
+      <footer>
+        <button id="prev" aria-label="Previous screen">←</button><button id="close">Close</button
+        ><button id="next" aria-label="Next screen">→</button>
+      </footer>
+    </dialog>
+    <script>
+      const files = window.flowFiles || {};
+      const path = (name) => files[name] || name;
+      const el = (id) => document.getElementById(id);
+      const sections = [
+        [
+          'start',
+          'First use',
+          'Start with a real choice.',
+          'A survey, a signature and a subscription screen stood between downloading the original app and using it.',
+          'Mango welcomes people to a short path. They can pick a habit, change the goal and save. Explore first opens an empty Today screen without sample entries or an account.',
+          'Can a new person save and check off a habit in under 30 seconds without help?',
+          ['-welcome', 'Welcome'],
+          ['welcome', 'Mango'],
+          ['choose', 'Starter habits'],
+        ],
+        [
+          'today',
+          'Daily use',
+          'Make the next tap obvious.',
+          'The old timeline made a chevron do the work of a checkbox. Several competing totals pushed the daily actions down the screen.',
+          'Today separates scheduled habits from flexible goals. A circle logs a check-in. Undo fixes a mistake. Plus and minus adjust a counter, and tapping the total opens direct entry.',
+          'Log a walk, correct a water total to four and undo the last change. Try again with one hand.',
+          ['-home', 'Original timeline'],
+          ['home', 'Today'],
+          ['counter-total', 'Direct entry'],
+        ],
+        [
+          'habits',
+          'Habit planning',
+          'Keep rest days guilt-free.',
+          'The old editor showed weekday choices that were ignored during save. This made reminders and streaks disagree.',
+          'Schedules now persist. A person can choose specific days or any three days a week. The weekly row distinguishes rest, partial, completed and future days. Archive keeps prior entries.',
+          'Set a weekday habit and a flexible three-day goal. Check that the weekend leaves the weekday streak intact.',
+          ['-habit-editor', 'Original editor'],
+          ['weekly-goal', 'Flexible target'],
+          ['habits', 'This week'],
+        ],
+        [
+          'progress',
+          'History',
+          'Fix a missed check-in.',
+          'The old totals included dates before a habit existed. Forgetting to log yesterday could make the history hard to trust.',
+          'Progress counts only the scheduled days so far. Open a past date to correct it. Timed habits can be checked manually without inventing focus minutes. Future dates show plans only.',
+          'Correct yesterday’s counter and make sure its weekly total changes while today’s entry stays the same.',
+          ['-calendar', 'Calendar'],
+          ['week', 'Weekly progress'],
+          ['past-day', 'Correct a day'],
+        ],
+        [
+          'focus',
+          'Focus',
+          'A timer that can be put away.',
+          'A ticking JavaScript counter could drift when Android suspended the app. The picker and bar also competed with the time.',
+          'Flow stores the finish time, shows the expected end and freezes remaining time on pause. The system can show an opt-in silent countdown. Local completion alerts may arrive late under battery restrictions.',
+          'Lock the phone, return after expiry and reopen it again. Only one session should count.',
+          ['-focus', 'Timer and picker'],
+          ['running', 'In progress'],
+          ['paused', 'Paused'],
+        ],
+        [
+          'reward',
+          'Light rewards',
+          'A little sunrise for the work.',
+          'A timer needs to confirm a successful finish without making someone dismiss a reward before taking a break.',
+          'Mango gains a ray each quarter. The final ray appears once the minutes are saved. One sun per day shows up across the week. Finishing twice adds minutes to the same day. A missed day leaves earlier suns alone.',
+          'Pause during a session. Finish another and skip the break. Neither break time nor unfinished sessions should add credit.',
+          ['sunrise', 'Third quarter'],
+          ['complete', 'Saved minutes'],
+          ['week', 'Weekly suns'],
+        ],
+        [
+          'tasks',
+          'Tasks and notes',
+          'Bring only due work to Today.',
+          'The old app grouped tasks as widgets, limited free lists and could drop a due date on save.',
+          'Create lists and notes freely. A pinned list puts up to five open tasks on Today, with overdue items first. Future items stay in Tasks until due. A reminder can run once or daily until completion.',
+          'Pin a list and add a task due tomorrow. Finish a different task from Today, then undo.',
+          ['-tasks', 'Widgets'],
+          ['tasks', 'Lists and notes'],
+          ['repeat-task', 'Reminder options'],
+        ],
+        [
+          'gallery-view',
+          'Optional extras',
+          'Sell backgrounds. Keep tracking free.',
+          'The subscription gate interrupted first use. Selecting a personal picture also cost points.',
+          'Flow includes three starter scenes, free photo import and an earned Bloom scene. Six additional scenes are grouped into three optional one-time packs. Tracking, statistics and the widget are free.',
+          'Use a Play license tester to verify prices, cancellation, pending payment, refund, offline access and restore.',
+          ['-paywall', 'Retired paywall'],
+          ['background', 'Backgrounds'],
+          ['sky-garden', 'Pack preview'],
+        ],
+        [
+          'settings',
+          'Data and control',
+          'Keep a copy before switching phones.',
+          'The earlier subscription screen implied cloud features. Losing a phone without a backup can also mean losing local progress.',
+          'Flow saves entries on-device. Users can export a readable backup, restore it after confirmation or clear local data. Backups exclude photos, active timers and Play ownership. Reminders and motion are optional.',
+          'Save a backup, restore it on a clean test phone and confirm that a damaged file leaves existing entries untouched.',
+          ['-settings', 'Original settings'],
+          ['settings', 'Preferences'],
+          ['backup', 'Manual backup'],
+        ],
+        [
+          'performance',
+          'Performance',
+          'Give long lists less work.',
+          'Rendering every task and habit at once made a long history expensive to open. A one-second timer tick also refreshed unrelated screens.',
+          'Every list reached its last entry while rendering only nearby rows. Removing an unused toolbar library saved 7.1 MB in a separate debug comparison. The current APK with artwork is 75.6 MB. Measure Play download size separately.',
+          'On an older phone, check off the last habit, undo it and scroll back while a timer runs. Measure startup, missed frames and battery use.',
+        ],
+        [
+          'android-start',
+          'Android 16 · Cold launch',
+          'Lighter artwork for Mango.',
+          'An offline test on a slow software emulator showed a freeze on first launch. Android captured a layout event while drawing the illustration.',
+          'The revised Welcome and habit picker worked offline at 150% text. The emulator took over nine minutes to draw. A later update logged startup and input timeouts. Check both on a physical phone before launch.',
+          'Open Flow offline on a low-end phone. Check the first frame and tap Start a habit as soon as the button appears. Then try with larger text.',
+          ['@android-16-splash', 'Launch'],
+          ['@android-16-welcome', 'Welcome'],
+          ['@android-16-picker', 'Habit choices'],
+        ],
+        [
+          'android-text',
+          'Android · Larger text',
+          'Keep the start button in reach.',
+          'An Android 13 test exposed a problem. Large text pushed the start button almost entirely below the edge of the screen.',
+          'The heading and controls stay in place as session details scroll. On the shorter Android 16 display, Start and the background selector fit at both 150% and 200%.',
+          'Increase the font size. Start a session, open another app, then come back to pause. Verify that End session is also visible.',
+          ['@android-13-before-fix', 'Before · Android 13'],
+          ['@android-16-large-text', 'Start at 150%'],
+          ['@android-16-largest', 'Start at 200%'],
+        ],
+        [
+          'android-permission',
+          'Android 13 · Alerts',
+          'Keep the timer useful in silence.',
+          'A permission prompt on first launch asks for trust before someone has decided whether they want a reminder.',
+          'Flow waits for a tap on the bell. On Android 13 the timer kept running after a refusal. Allowing alerts during the session added one countdown and one alarm for the same finish time. Pausing cleared both.',
+          'Decline alerts, start a session, then allow them. Tap the countdown, pause and end early. Check that no focus minutes were added.',
+          ['@android-13-alerts', 'Permission prompt'],
+          ['@android-13-denied', 'Alerts off'],
+          ['@android-13-countdown', 'Alerts on'],
+        ],
+        [
+          'android-timer',
+          'Android · Debug',
+          'Keep time off screen.',
+          'A full-screen timer is only useful if it keeps time when someone locks their phone or opens another app.',
+          'The widget shows dated totals without habit names. A silent Android countdown opens Focus. The alert is optional. Android can delay it in battery saver, so Flow checks the saved deadline when the app opens.',
+          'Pause from Flow, lock the phone, then return from the widget. Confirm the time holds while paused and that each completed session earns credit once.',
+          ['@home-widget', 'Home widget'],
+          ['@device-running', 'Running session'],
+          ['@timer-shade', 'Live countdown'],
+        ],
+        [
+          'recovery',
+          'Android · Recovery',
+          'Count the work once.',
+          'People need to trust the total even if Android closes Flow in the background.',
+          'On Android 8.1 the widget reopened a running timer after the app process closed. Flow saved 25 minutes. On a second run, tapping the alert opened Focus with the break ready. The three extra minutes brought the total to 28. Skipping the break kept it there.',
+          'Repeat with battery saver and a silent channel. Reopen Flow twice and check the daily total. Try it again after midnight.',
+          ['@restored-session', 'Reopened timer'],
+          ['@completion-alert', 'Finish alert'],
+          ['@alert-reopened', 'Alert opened Focus'],
+        ],
+        [
+          'backup-recovery',
+          'Android · Backup',
+          'Keep a way back.',
+          'A manual backup is only useful if it can survive a damaged file and a phone change.',
+          'On Android, Flow restored three habits, two lists and a note. Its new export matched the original 2,354 bytes exactly. A truncated file was rejected before any entry changed. Photos, purchases and active timers stay out of the file.',
+          'Use a second phone. Restore the backup, check daily totals and add one new entry. Make sure the original device and saved file are unchanged.',
+          ['@restore-confirmation', 'Replace entries'],
+          ['@backup-saved', 'Export completed'],
+          ['@invalid-backup', 'Corrupt file'],
+        ],
+        [
+          'play',
+          'Google Play',
+          'Ready for device testing.',
+          'Flow is free to use. The sample listing uses fictional data and original artwork. Purchases are disabled in the debug app.',
+          'Before launch, confirm the developer account, publish a privacy policy and complete Data safety. Set up Play products and verify purchases with license testers if selling packs. Release builds need owner approval.',
+          'Check these screens and the first-run experience on a physical Android device. Use large text and TalkBack, and return after a day away.',
+          ['!01-today', 'Today'],
+          ['!03-focus', 'Focus'],
+          ['!04-progress', 'Progress'],
+        ],
+      ];
+      const groups = [
+        ['New here', 'welcome choose habit first-habit celebrate explore'],
+        ['Startup', 'compact-welcome offline-fallback'],
+        ['Habits', 'home today counter counter-total weekly-goal habits edit-habit archived'],
+        ['History', 'calendar week day past-day focus-week'],
+        ['Focus', 'focus running sunrise paused complete break routines routine'],
+        [
+          'Backgrounds',
+          'background blue-hour bloom aurora beacon dunes first-light neon-rain sky-garden',
+        ],
+        ['Tasks', 'tasks-empty task repeat-task list note tasks'],
+        ['Settings', 'settings backup help contact privacy credits terms'],
+        [
+          'Original',
+          'welcome onboarding slide2 slide3 q1 q2 q3 q4 q5 q6 habitGoal focusGoal contract paywall home habits habit-editor tasks list-editor task-editor focus running background calendar settings contact help privacy terms',
+        ],
+      ];
+      const native = [
+        { url: 'store/screens/01-today.png', group: 'Android', label: 'Today' },
+        { url: 'store/screens/02-habits.png', group: 'Android', label: 'Habits' },
+        { url: 'store/screens/03-focus.png', group: 'Android', label: 'Focus' },
+        { url: 'store/screens/04-progress.png', group: 'Android', label: 'Progress' },
+        { url: 'store/screens/05-tasks.png', group: 'Android', label: 'Tasks' },
+        { url: 'store/screens/06-calendar.png', group: 'Android', label: 'Calendar' },
+        { url: 'store/screens/07-backgrounds.png', group: 'Android', label: 'Backgrounds' },
+        { url: 'store/screens/08-welcome.png', group: 'Android', label: 'Welcome' },
+        { url: 'screens/android/alert-reopened.png', group: 'Android', label: 'Alert reopened' },
+        { url: 'screens/android/android-13-active.png', group: 'Android', label: 'Back to Focus' },
+        {
+          url: 'screens/android/android-13-alerts.png',
+          group: 'Android',
+          label: 'Android 13 permission',
+        },
+        {
+          url: 'screens/android/android-13-before-fix.png',
+          group: 'Android',
+          label: 'Earlier Focus · 150%',
+        },
+        {
+          url: 'screens/android/android-13-check-in.png',
+          group: 'Android',
+          label: 'Check-in and Undo',
+        },
+        {
+          url: 'screens/android/android-13-countdown.png',
+          group: 'Android',
+          label: 'Android 13 countdown',
+        },
+        {
+          url: 'screens/android/android-13-denied.png',
+          group: 'Android',
+          label: 'Alerts declined',
+        },
+        {
+          url: 'screens/android/android-13-end.png',
+          group: 'Android',
+          label: 'End session prompt',
+        },
+        { url: 'screens/android/android-13-focus.png', group: 'Android', label: 'No early credit' },
+        {
+          url: 'screens/android/android-13-large-text.png',
+          group: 'Android',
+          label: 'Draft at 150%',
+        },
+        {
+          url: 'screens/android/android-13-logged.png',
+          group: 'Android',
+          label: 'One of three days',
+        },
+        { url: 'screens/android/android-13-paused.png', group: 'Android', label: 'Pause at 23:02' },
+        { url: 'screens/android/android-13-picker.png', group: 'Android', label: 'Starter habits' },
+        {
+          url: 'screens/android/android-13-splash.png',
+          group: 'Android',
+          label: 'Android 13 splash',
+        },
+        {
+          url: 'screens/android/android-13-weekly-saved.png',
+          group: 'Android',
+          label: 'Weekly goal saved',
+        },
+        {
+          url: 'screens/android/android-13-weekly.png',
+          group: 'Android',
+          label: 'Flexible reading goal',
+        },
+        {
+          url: 'screens/android/android-13-welcome.png',
+          group: 'Android',
+          label: 'Android 13 welcome',
+        },
+        { url: 'screens/android/android-16-double.png', group: 'Android', label: 'Pause at 200%' },
+        {
+          url: 'screens/android/android-16-end.png',
+          group: 'Android',
+          label: 'End prompt at 200%',
+        },
+        {
+          url: 'screens/android/android-16-header-before.png',
+          group: 'Android',
+          label: 'Before · scrolling at 200%',
+        },
+        {
+          url: 'screens/android/android-16-large-text.png',
+          group: 'Android',
+          label: 'Start at 150%',
+        },
+        {
+          url: 'screens/android/android-16-largest-today.png',
+          group: 'Android',
+          label: 'Today at 200%',
+        },
+        { url: 'screens/android/android-16-largest.png', group: 'Android', label: 'Start at 200%' },
+        { url: 'screens/android/android-16-paused.png', group: 'Android', label: 'Resume at 150%' },
+        {
+          url: 'screens/android/android-16-picker.png',
+          group: 'Android',
+          label: 'Android 16 templates',
+        },
+        {
+          url: 'screens/android/android-16-return.png',
+          group: 'Android',
+          label: 'After backgrounding',
+        },
+        { url: 'screens/android/android-16-running.png', group: 'Android', label: 'Pause at 150%' },
+        {
+          url: 'screens/android/android-16-splash.png',
+          group: 'Android',
+          label: 'Android 16 splash',
+        },
+        {
+          url: 'screens/android/android-16-startup-timeout.png',
+          group: 'Android',
+          label: 'Update timeout',
+        },
+        { url: 'screens/android/android-16-today.png', group: 'Android', label: 'Today at 150%' },
+        {
+          url: 'screens/android/android-16-welcome.png',
+          group: 'Android',
+          label: 'Android 16 welcome',
+        },
+        { url: 'screens/android/backup-restored.png', group: 'Android', label: 'Backup restored' },
+        { url: 'screens/android/backup-saved.png', group: 'Android', label: 'Backup saved' },
+        { url: 'screens/android/check-in.png', group: 'Android', label: 'Check-in' },
+        {
+          url: 'screens/android/completion-alert.png',
+          group: 'Android',
+          label: 'Completion alert',
+        },
+        { url: 'screens/android/confirm-clear.png', group: 'Android', label: 'Clear data prompt' },
+        { url: 'screens/android/device-running.png', group: 'Android', label: 'Running session' },
+        { url: 'screens/android/earned-sun.png', group: 'Android', label: 'Earned sun' },
+        { url: 'screens/android/expo-go-58.png', group: 'Android', label: 'Expo Go 58' },
+        { url: 'screens/android/home-widget.png', group: 'Android', label: 'Home widget' },
+        { url: 'screens/android/invalid-backup.png', group: 'Android', label: 'Invalid backup' },
+        { url: 'screens/android/photo-import.png', group: 'Android', label: 'Photo import' },
+        {
+          url: 'screens/android/restore-confirmation.png',
+          group: 'Android',
+          label: 'Restore confirmation',
+        },
+        {
+          url: 'screens/android/restored-session.png',
+          group: 'Android',
+          label: 'Restored session',
+        },
+        { url: 'screens/android/timer-shade.png', group: 'Android', label: 'Live countdown' },
+        { url: 'screens/android/widget-active.png', group: 'Android', label: 'Active widget' },
+      ];
+      const pretty = (name) =>
+        name
+          .replace(/-/g, ' ')
+          .replace(/([a-z])([A-Z])/g, '$1 $2')
+          .replace(/^./, (x) => x.toUpperCase());
+      const captures = groups
+        .flatMap(([group, names]) =>
+          names.split(' ').map((name) => ({
+            group,
+            label: pretty(name),
+            url: 'screens/' + (group === 'Original' ? 'before/' : 'after/') + name + '.png',
+          })),
+        )
+        .concat(native);
+      if (native.length) groups.push(['Android', '']);
+      const originals = captures.filter((x) => x.group === 'Original').length;
+      el('count').innerHTML =
+        '<b>' +
+        originals +
+        '</b> original screens &nbsp; · &nbsp; <b>' +
+        (captures.length - originals - native.length) +
+        '</b> updated states &nbsp; · &nbsp; <b>' +
+        native.length +
+        '</b> Android';
+      el('mark').src = path('store/icon.png');
+      el('feature').src = path('store/feature.png');
+      const element = (tag, cls, content) => {
+        const item = document.createElement(tag);
+        if (cls) item.className = cls;
+        if (content) item.textContent = content;
+        return item;
+      };
+      let items = captures,
+        index = 0;
+      function zoom(collection, i) {
+        items = collection;
+        index = (i + items.length) % items.length;
+        const shot = items[index];
+        el('caption').textContent = shot.group + ' · ' + shot.label;
+        el('zoom').src = path(shot.url);
+        el('zoom').alt = shot.label;
+        if (!el('viewer').open) el('viewer').showModal();
+      }
+      function figure(shot, collection, i, showGroup = true) {
+        const f = element('figure', shot.group === 'Original' ? 'old' : '');
+        const button = element('button');
+        const image = element('img');
+        image.alt = shot.label;
+        image.src = path(shot.url);
+        button.onclick = () => zoom(collection, i);
+        button.append(image);
+        const cap = element('figcaption');
+        cap.append(
+          element(
+            'small',
+            '',
+            showGroup ? shot.group : shot.group === 'Original' ? 'Before' : shot.group,
+          ),
+          document.createTextNode(shot.label),
+        );
+        f.append(button, cap);
+        return f;
+      }
+      sections.forEach(([anchor, group, title, issue, change, check, ...images], i) => {
+        const page = element('section');
+        page.dataset.page =
+          String(i + 1).padStart(2, '0') + '   /   ' + String(sections.length).padStart(2, '0');
+        page.id = anchor;
+        const article = element('article');
+        const num = element('div', 'overline');
+        num.append(
+          element('span', '', String(i + 1).padStart(2, '0')),
+          document.createTextNode(group),
+        );
+        const test = element('div', 'check');
+        test.append(element('h3', '', 'Try this with a tester'), element('p', '', check));
+        article.append(
+          num,
+          element('h2', '', title),
+          element('p', '', issue),
+          element('p', '', change),
+          test,
+        );
+        if (anchor === 'performance') {
+          const chart = element('div', 'benchmark');
+          chart.append(
+            element('h3', '', 'Rows rendered on opening'),
+            element('p', '', '100 habits, 18,000 history entries and 400 tasks'),
+          );
+          for (const [name, total, count] of [
+            ['Today', 100, 23],
+            ['Habits', 100, 13],
+            ['Progress', 100, 21],
+            ['Tasks', 400, 31],
+          ]) {
+            const row = element('div', 'benchrow');
+            const legend = element('div');
+            const value = element('b', '', String(count));
+            value.append(element('span', '', ' of ' + total));
+            legend.append(element('span', '', name), value);
+            const track = element('i');
+            const mounted = element('i');
+            mounted.style.width = (count * 100) / total + '%';
+            track.append(mounted);
+            row.append(legend, track);
+            chart.append(row);
+          }
+          chart.append(
+            element(
+              'small',
+              '',
+              'Chromium at 390 × 844 after 800 ms. Tasks varied from 31 to 43 rows across runs. Earlier lists rendered every row.',
+            ),
+          );
+          page.append(article, chart);
+          el('scope').before(page);
+          return;
+        }
+        const shots = element('div', 'shots');
+        const shown = images.map(([key, label]) => ({
+          group: /^[@!]/.test(key) ? 'Android' : key.startsWith('-') ? 'Original' : 'Flow',
+          label,
+          url: key.startsWith('!')
+            ? 'store/screens/' + key.slice(1) + '.png'
+            : 'screens/' +
+              (key.startsWith('@')
+                ? 'android/' + key.slice(1)
+                : key.startsWith('-')
+                  ? 'before/' + key.slice(1)
+                  : 'after/' + key) +
+              '.png',
+        }));
+        shown.forEach((item, j) => shots.append(figure(item, shown, j, false)));
+        page.append(article, shots);
+        el('scope').before(page);
+      });
+      function showGroup(selected) {
+        const group = el('groups');
+        group.replaceChildren();
+        for (const name of ['All', ...groups.map((g) => g[0])]) {
+          const button = element('button', '', name);
+          button.setAttribute('aria-pressed', String(name === selected));
+          button.onclick = () => showGroup(name);
+          group.append(button);
+        }
+        const chosen = captures.filter((x) => selected === 'All' || x.group === selected);
+        el('grid').replaceChildren(...chosen.map((item, i) => figure(item, chosen, i)));
+      }
+      function view(key) {
+        for (const name of ['gallery', 'trial', 'review']) {
+          el(name === 'review' ? 'report' : name).hidden = key !== name;
+          el(name + 'Button').setAttribute('aria-pressed', String(key === name));
+        }
+        if (key === 'gallery') showGroup('All');
+        window.scrollTo(0, 0);
+      }
+      el('galleryButton').onclick = el('browse').onclick = () => view('gallery');
+      el('reviewButton').onclick = el('logo').onclick = () => view('review');
+      el('trialButton').onclick = () => view('trial');
+      // Moderator view. Only fixed choices and a duration can enter the export.
+      const tasks = [
+        [
+          'First check-in',
+          '“You finished a chapter. Start a reading habit and log today’s reading.”',
+          'The first entry is saved within 30 seconds. Start on the welcome screen.',
+          4,
+        ],
+        [
+          'Correct a mistake',
+          '“You checked off a habit by mistake. Reverse it. Yesterday’s water total should be five glasses. Fix that entry.”',
+          'Yesterday shows five glasses. Today still shows four and the mistaken check-in is gone.',
+          5,
+        ],
+        [
+          'Flexible schedule',
+          '“You want to walk on any three days each week. Check whether this is set up for you. What happens if you skip today?”',
+          'They recognize the three-day goal and explain when the count resets. They can explain how to meet the weekly goal after a missed day.',
+          4,
+        ],
+        [
+          'Focus after interruptions',
+          '“Try a short focus session. Switch apps, return, pause and resume. Finish it and skip the break. Start another and stop it early.”',
+          'Only the finished session adds time, exactly once. The stop and break leave that total unchanged.',
+          5,
+        ],
+        [
+          'Free and paid options',
+          '“Choose a free background. Try a preview, then return to your habits. What, if anything, costs money?”',
+          'They can keep tracking for free and identify the optional background packs. No purchase is needed.',
+          5,
+        ],
+      ];
+      const outcomes = ['Unrecorded', 'On their own', 'Needed help', 'Stopped'];
+      const emptyStudy = () =>
+        Array.from({ length: 5 }, () => tasks.map(() => ({ outcome: 0, seconds: null })));
+      let study = emptyStudy();
+      const participant = el('participant');
+      for (let i = 0; i < study.length; i++) participant.add(new Option(String(i + 1), String(i)));
+      let clock;
+      function refreshTrial() {
+        let recorded = 0;
+        for (const [i, task] of tasks.entries()) {
+          const measured = study
+            .map((person) => person[i])
+            .filter(
+              (attempt) => attempt.outcome && (i > 0 || attempt.seconds || attempt.outcome !== 1),
+            );
+          const met = measured.filter(
+            (attempt) => attempt.outcome === 1 && (i > 0 || attempt.seconds <= 30),
+          ).length;
+          recorded += measured.length;
+          el('tally' + i).textContent = measured.length
+            ? met + ' of ' + measured.length + ' met the goal'
+            : 'No results yet';
+          el('goal' + i).textContent = 'Target · ' + task[3] + ' of 5';
+        }
+        const first = study[Number(participant.value)][0];
+        el('timingHint').hidden = first.outcome !== 1 || !!first.seconds || !!clock;
+        el('trialProgress').value = recorded;
+        el('countResults').textContent = recorded + ' of 25 attempts recorded';
+        const changed = study.flat().some((a) => a.outcome || a.seconds);
+        el('clearTrial').disabled = !changed || !!clock;
+        el('exportTrial').disabled = !recorded || !!clock;
+      }
+      function drawTrial() {
+        const person = study[Number(participant.value)];
+        const host = el('attempts');
+        host.replaceChildren();
+        tasks.forEach(([label, prompt, observation], i) => {
+          const attempt = person[i];
+          const card = element('article', 'trial-card');
+          const body = element('div');
+          const head = element('div', 'trial-head');
+          const tally = element('span', 'tally');
+          tally.id = 'tally' + i;
+          head.append(element('h3', '', i + 1 + '. ' + label), tally);
+          body.append(head, element('p', '', prompt), element('small', '', observation));
+          const right = element('div', 'result');
+          const outcome = element('select');
+          outcome.setAttribute('aria-label', label + ' result');
+          outcomes.forEach((title, j) => outcome.add(new Option(title, String(j))));
+          outcome.value = String(attempt.outcome);
+          outcome.onchange = () => {
+            attempt.outcome = Number(outcome.value);
+            refreshTrial();
+          };
+          const goal = element('small');
+          goal.id = 'goal' + i;
+          right.append(outcome, goal);
+          if (i === 0) {
+            const row = element('div', 'time-entry');
+            const seconds = element('input');
+            seconds.type = 'number';
+            seconds.min = '0.1';
+            seconds.max = '86400';
+            seconds.step = '0.1';
+            seconds.placeholder = 'Sec';
+            seconds.setAttribute('aria-label', 'First check-in seconds');
+            seconds.value = attempt.seconds ?? '';
+            seconds.oninput = () => {
+              attempt.seconds =
+                seconds.validity.valid && seconds.value ? seconds.valueAsNumber : null;
+              refreshTrial();
+            };
+            const hint = element('small', '', 'Enter seconds to count this attempt.');
+            hint.id = 'timingHint';
+            const button = element('button', 'button', 'Start clock');
+            let started;
+            button.onclick = () => {
+              if (clock) {
+                clearInterval(clock);
+                clock = undefined;
+                seconds.value = String(
+                  Math.max(0.1, Math.ceil((performance.now() - started) / 100) / 10),
+                );
+                button.textContent = 'Start clock';
+                seconds.oninput();
+              } else {
+                started = performance.now();
+                attempt.seconds = null;
+                seconds.value = '0';
+                button.textContent = 'Stop clock';
+                clock = setInterval(() => {
+                  seconds.value = ((performance.now() - started) / 1000).toFixed(1);
+                }, 200);
+              }
+              participant.disabled = seconds.disabled = !!clock;
+              refreshTrial();
+            };
+            row.append(seconds, button);
+            right.append(row, hint);
+          }
+          card.append(body, right);
+          host.append(card);
+        });
+        refreshTrial();
+      }
+      participant.onchange = drawTrial;
+      drawTrial();
+      function saveFile(name, content, type) {
+        const href = URL.createObjectURL(new Blob([content], { type }));
+        const link = element('a');
+        link.href = href;
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 10000);
+      }
+      el('exportTrial').onclick = () => {
+        const rows = [['participant', 'task', 'outcome', 'seconds', 'met_goal']];
+        study.forEach((attempts, participantIndex) =>
+          attempts.forEach(({ outcome, seconds }, i) => {
+            const measured = outcome && (i > 0 || seconds || outcome !== 1);
+            rows.push([
+              participantIndex + 1,
+              tasks[i][0],
+              outcomes[outcome],
+              seconds ?? '',
+              measured ? (outcome === 1 && (i > 0 || seconds <= 30) ? 'yes' : 'no') : '',
+            ]);
+          }),
+        );
+        saveFile(
+          'Flow-usability.csv',
+          rows.map((row) => row.join(',')).join('\r\n') + '\r\n',
+          'text/csv;charset=utf-8',
+        );
+      };
+      el('clearTrial').onclick = () => {
+        if (!confirm('Clear the results for all five participants?')) return;
+        study = emptyStudy();
+        participant.value = '0';
+        drawTrial();
+      };
+      if (window.flowSample) {
+        el('sample').hidden = false;
+        el('sampleHint').hidden = true;
+        el('sample').onclick = () => {
+          // The fixture contains ISO day keys. Shift them by whole calendar days,
+          // avoiding 23 or 25 hour days around a local daylight-saving transition.
+          const local = new Date();
+          const day = Date.UTC(local.getFullYear(), local.getMonth(), local.getDate());
+          const origin = Date.parse('2026-01-15');
+          const sample = JSON.stringify(window.flowSample).replace(/\d{4}-\d{2}-\d{2}/g, (key) =>
+            new Date(day + Date.parse(key) - origin).toISOString().slice(0, 10),
+          );
+          saveFile(
+            'Flow-sample-' + new Date(day).toISOString().slice(0, 10) + '.json',
+            sample,
+            'application/json',
+          );
+        };
+      }
+      el('close').onclick = () => el('viewer').close();
+      el('next').onclick = () => zoom(items, index + 1);
+      el('prev').onclick = () => zoom(items, index - 1);
+      el('viewer').addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') zoom(items, index + 1);
+        if (e.key === 'ArrowLeft') zoom(items, index - 1);
+      });
+    </script>
+  </body>
+</html>

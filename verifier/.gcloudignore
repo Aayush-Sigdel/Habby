@@ -1,0 +1,7 @@
+# Limit a source deploy from verifier/ to the runtime and locked dependencies.
+**
+!package.json
+!package-lock.json
+!server.js
+!verifier.js
+!rtdn.js

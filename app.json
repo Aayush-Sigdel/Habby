@@ -1,50 +1,103 @@
 {
   "name": "Flow",
-  "displayName": "Flow",
   "slug": "flow",
-  "version": "1.0.0",
   "scheme": "flow",
+  "version": "1.0.0",
   "orientation": "portrait",
-  "icon": "./assets/appLogo.png",
+  "platforms": ["android"],
+  "icon": "./assets/brand/icon.png",
   "userInterfaceStyle": "light",
-  "splash": {
-    "image": "./assets/appLogo.png",
-    "resizeMode": "contain",
-    "backgroundColor": "#F9D923"
-  },
-  "ios": {
-    "supportsTablet": true,
-    "icon": "./assets/appLogo.png",
-    "bundleIdentifier": "com.arnapurnalabs.flow",
-    "buildNumber": "1"
-  },
   "android": {
     "package": "com.arnapurnalabs.flow",
     "versionCode": 1,
+    "allowBackup": false,
     "adaptiveIcon": {
-      "foregroundImage": "./assets/ottorTransparent.png",
-      "backgroundColor": "#F9D923"
+      "foregroundImage": "./assets/brand/foreground.png",
+      "monochromeImage": "./assets/brand/monochrome.png",
+      "backgroundColor": "#ABEDCF"
     },
-    "permissions": [
-      "android.permission.POST_NOTIFICATIONS"
+    "permissions": ["android.permission.POST_NOTIFICATIONS"],
+    "blockedPermissions": [
+      "android.permission.ACCESS_LOCAL_NETWORK",
+      "android.permission.CAMERA",
+      "android.permission.FOREGROUND_SERVICE",
+      "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+      "android.permission.READ_APP_BADGE",
+      "android.permission.READ_CALENDAR",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.READ_MEDIA_VIDEO",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
+      "android.permission.WAKE_LOCK",
+      "android.permission.WRITE_CALENDAR",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "com.anddoes.launcher.permission.UPDATE_COUNT",
+      "com.google.android.c2dm.permission.RECEIVE",
+      "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+      "com.google.android.gms.permission.AD_ID",
+      "com.htc.launcher.permission.READ_SETTINGS",
+      "com.htc.launcher.permission.UPDATE_SHORTCUT",
+      "com.huawei.android.launcher.permission.CHANGE_BADGE",
+      "com.huawei.android.launcher.permission.READ_SETTINGS",
+      "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+      "com.majeur.launcher.permission.UPDATE_BADGE",
+      "com.oppo.launcher.permission.READ_SETTINGS",
+      "com.oppo.launcher.permission.WRITE_SETTINGS",
+      "com.sec.android.provider.badge.permission.READ",
+      "com.sec.android.provider.badge.permission.WRITE",
+      "com.sonyericsson.home.permission.BROADCAST_BADGE",
+      "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+      "me.everything.badger.permission.BADGE_COUNT_READ",
+      "me.everything.badger.permission.BADGE_COUNT_WRITE"
     ]
-  },
-  "web": {
-    "favicon": "./assets/appLogo.png"
   },
   "plugins": [
     "expo-router",
-    "expo-audio",
-    "expo-screen-orientation",
     "expo-sqlite",
-    "expo-notifications",
+    "expo-secure-store",
     [
-      "expo-calendar",
+      "expo-notifications",
       {
-        "calendarPermission": "The app needs to access your calendar to sync your habits.",
-        "remindersPermission": "The app needs to access your reminders to sync your habits."
+        "icon": "./assets/brand/notification.png",
+        "color": "#006F60"
       }
-    ]
+    ],
+    [
+      "expo-splash-screen",
+      {
+        "image": "./assets/brand/foreground.png",
+        "imageWidth": 180,
+        "backgroundColor": "#F7F9F6"
+      }
+    ],
+    [
+      "expo-image-picker",
+      {
+        "cameraPermission": false,
+        "microphonePermission": false
+      }
+    ],
+    [
+      "expo-audio",
+      {
+        "recordAudioAndroid": false,
+        "enableBackgroundRecording": false,
+        "enableBackgroundPlayback": false
+      }
+    ],
+    [
+      "expo-iap",
+      {
+        "android": {
+          "store": "play"
+        }
+      }
+    ],
+    "./plugins/withAndroid"
   ],
   "extra": {
     "router": {},

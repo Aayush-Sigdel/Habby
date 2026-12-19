@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The offline preview doesn't connect to Metro or need a dev overlay. -->
+    <application android:usesCleartextTraffic="false" />
+</manifest>

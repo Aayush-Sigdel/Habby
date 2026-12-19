@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <title>Flow. Small habits, better days.</title>
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="12%" y2="100%">
+      <stop stop-color="#AAE7E6"/>
+      <stop offset=".79" stop-color="#FFF7CB"/>
+    </linearGradient>
+    <linearGradient id="glow">
+      <stop stop-color="#EBFBEC"/>
+      <stop offset=".75" stop-color="#F6FDEA" stop-opacity=".84"/>
+      <stop offset="1" stop-color="#F4FAE7" stop-opacity="0"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M0 0L-19 42H-10L-26 72H-16L-35 106H35L17 72H27L10 42H19Z"/>
+    </g>
+    <g id="flower">
+      <path d="M0 0Q-4 21 4 32M2 28Q7 14 17 18Q13 28 2 28" stroke="#278A68" fill="none" stroke-width="4"/>
+      <ellipse rx="6" ry="9" cy="-7"/><ellipse rx="6" ry="9" cy="-7" transform="rotate(72)"/>
+      <ellipse rx="6" ry="9" cy="-7" transform="rotate(144)"/><ellipse rx="6" ry="9" cy="-7" transform="rotate(216)"/>
+      <ellipse rx="6" ry="9" cy="-7" transform="rotate(288)"/><circle r="5" fill="#FFCA52"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1024V500H0Z"/>
+  <circle cx="817" cy="135" r="87" fill="#FFF3BD" opacity=".7"/>
+  <circle cx="817" cy="135" r="68" fill="#FFD076"/>
+  <path fill="#FFFDF1" d="M810 179Q820 152 854 158C859 133 883 129 899 138C916 80 977 85 987 119Q1019 105 1040 147V179ZM463 104Q475 89 494 93C508 60 546 58 562 87Q588 83 601 104Z"/>
+  <path d="M597 138Q608 134 615 146Q621 131 634 132M512 151Q521 148 530 157Q534 143 547 144" fill="none" stroke="#142F40" stroke-linecap="round" stroke-width="4"/>
+  <path fill="#9DDFB5" d="M275 413Q415 172 694 296Q850 183 1030 220V500H260Z"/>
+  <path fill="#6BC799" d="M0 420Q400 233 695 342Q919 247 1024 249V500H0Z"/>
+  <g fill="#229377">
+    <use href="#tree" transform="translate(885 228) scale(.93)"/>
+    <use href="#tree" transform="translate(961 165) scale(1.57)"/>
+    <use href="#tree" transform="translate(1010 238) scale(1.2)"/>
+    <use href="#tree" transform="translate(508 279) scale(.98)"/>
+    <use href="#tree" transform="translate(563 266) scale(.73)"/>
+  </g>
+  <path fill="#B4DE85" d="M0 431Q376 284 938 351L1024 445V500H0Z"/>
+  <path fill="#82CE92" d="M0 450Q330 353 682 423Q923 305 1024 307V500H0Z"/>
+  <path fill="#FFF2BE" d="M727 365Q512 378 656 426Q707 452 527 500H774Q863 454 683 416Q570 387 727 365Z"/>
+  <path fill="url(#glow)" d="M0 0H583V500H0Z"/>
+  <path fill="#43B38B" d="M-4 302Q101 435 256 425Q386 407 513 504H0Z"/>
+  <path fill="#218C71" d="M-3 372Q36 365 62 402Q106 363 156 414Q206 376 242 434Q319 404 357 471Q414 443 458 510H-5ZM1032 343Q980 333 940 383Q884 336 851 407Q786 392 771 478L747 504H1030Z"/>
+  <path fill="#107C62" d="M0 420Q41 409 64 468Q72 429 120 433Q122 457 102 487Q155 456 196 493Q198 466 252 468L324 517H0ZM1026 391Q965 381 921 457Q929 432 916 417Q880 424 872 471Q839 438 816 466L757 510H1032Z"/>
+  <use href="#flower" transform="translate(113 404) scale(1.18)" fill="#FFFDF4"/>
+  <use href="#flower" transform="translate(35 429) scale(1.4)" fill="#FF9D62"/>
+  <use href="#flower" transform="translate(202 425) scale(.93)" fill="#FFAE60"/>
+  <use href="#flower" transform="translate(324 467) scale(.78)" fill="#FFFDF4"/>
+  <use href="#flower" transform="translate(921 383) scale(1.15)" fill="#FF9E69"/>
+  <use href="#flower" transform="translate(993 426) scale(1.4)" fill="#FFFDF4"/>
+  <use href="#flower" transform="translate(842 431) scale(.85)" fill="#FFFDF4"/>
+  <g transform="translate(572 136) scale(2.08)">
+    <ellipse cx="60" cy="113" rx="41" ry="6" fill="#346B55" opacity=".22"/>
+<defs><linearGradient id="custard1" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#FFF4AB"/><stop offset=".65" stop-color="#FFD268"/><stop offset="1" stop-color="#FFA354"/></linearGradient></defs>
+ <path d="M59 43Q55 28 72 17" fill="none" stroke="#167656" stroke-width="4.5" stroke-linecap="round"/>
+ <path d="M60 31Q58 7 87 7Q86 30 60 31" fill="#00835F"/>
+ <path d="M60 31Q57 11 34 15Q37 33 60 31" fill="#3ABA72"/>
+ <path d="M60 32Q54 23 45 21M62 28L77 15" stroke="#1D7953" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+ <g fill="#FFA354" stroke="#D17536" stroke-width="1.8">
+  <path d="M33 88C28 100 26 110 34 112Q43 115 50 100M85 88C92 102 95 110 86 112Q77 115 69 100"/>
+  <path d="M24 63C-2 65 2 91 14 82L24 76ZM94 63Q105 60 106 47C107 36 120 39 119 51Q116 73 96 78Z"/>
+ </g>
+ <path d="M15 75C15 50 34 30 60 30S105 50 105 75Q105 103 60 103T15 75Z" fill="url(#custard1)" stroke="#D17536" stroke-width="1.8"/>
+ <path d="M27 56Q34 41 50 39" stroke="#FFF" opacity=".80" stroke-width="5" stroke-linecap="round" fill="none"/>
+ <g fill="#193343"><rect x="38" y="54" width="10" height="20" rx="5"/><rect x="72" y="54" width="10" height="20" rx="5"/></g>
+ <g fill="#FFF"><ellipse cx="41.5" cy="58.5" rx="1.5" ry="2.1"/><ellipse cx="75.5" cy="58.5" rx="1.5" ry="2.1"/></g>
+ <g fill="#FF825C"><ellipse cx="32" cy="77" rx="7" ry="4"/><ellipse cx="88" cy="77" rx="7" ry="4"/></g>
+ <path d="M54 75Q60 83 66 75" fill="none" stroke="#193343" stroke-linecap="round" stroke-width="3.3"/>
+  </g>
+  <g font-family="Nunito,sans-serif" font-weight="900" fill="#142F40">
+    <g transform="translate(99,100)" stroke="#006F60" fill="none" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 31H29M17 31C17 21 24 17 22 10M17 23Q18 8 2 11Q2 25 17 23M22 16Q17 -1 35 2Q36 17 22 16"/>
+    </g>
+    <text x="146" y="133" font-size="48" letter-spacing="-3">flow</text>
+    <g font-size="72" letter-spacing="-3.5">
+      <text x="96" y="235">Small habits,</text>
+      <text x="96" y="316" fill="#006F60">better days.</text>
+    </g>
+  </g>
+</svg>

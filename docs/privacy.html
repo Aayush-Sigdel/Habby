@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Flow for Android · Privacy policy</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f7f9f6;
+        color: #193540;
+        font:
+          1.0625rem/1.65 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 66ch;
+        margin: auto;
+        padding: clamp(1.25rem, 5vw, 3.5rem);
+      }
+      header {
+        border-bottom: 1px solid #bdd9d1;
+        padding-bottom: 0.75rem;
+      }
+      header > strong,
+      a {
+        color: #086554;
+      }
+      h1,
+      h2 {
+        margin: 0;
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+      }
+      h1 {
+        margin-top: 0.5rem;
+        font-size: clamp(2rem, 6vw, 3rem);
+      }
+      h2 {
+        margin-top: 1.8em;
+        font-size: 1.38rem;
+      }
+      p {
+        margin: 0.75em 0;
+      }
+      aside {
+        margin-bottom: 1.25rem;
+        padding: 0.85rem 1rem;
+        border-left: 0.25rem solid #147262;
+        background: #dff5ed;
+        font-size: 0.95rem;
+      }
+      mark {
+        background: #ffedbf;
+        color: #543400;
+        overflow-wrap: anywhere;
+      }
+      a {
+        text-underline-offset: 0.2em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- Replace the highlighted owner fields and remove the draft notice before publication. -->
+      <aside>
+        <strong>Draft</strong> · Highlighted details await confirmation by the developer.
+      </aside>
+      <header>
+        <strong>Flow for Android</strong>
+        <h1>Privacy policy</h1>
+        <p>
+          Published by <mark>[Developer name on Google Play]</mark><br />
+          Effective <mark>[Effective date]</mark>
+        </p>
+        <p>
+          Flow works offline for habits, tasks, notes and focus sessions. There are no Flow
+          accounts. Flow shows no ads, uses no analytics and does not upload your entries or
+          personal photos to its servers.
+        </p>
+      </header>
+
+      <h2>What Flow saves on your device</h2>
+      <p>
+        Flow stores your habits, check-ins, lists, tasks, notes, routines, reminders, focus history,
+        active timer and settings on your device. It uses these details to show your plan, calculate
+        progress and resume a timer.
+      </p>
+      <p>
+        If you allow <strong>notifications</strong>, Flow schedules habit and task reminders on your
+        device. It can show a silent countdown on supported devices and alert you when a focus
+        session or break ends. Android delivers these alerts locally. Habit and task titles may
+        appear on your lock screen. You can change visibility or turn off notifications in Android
+        settings.
+      </p>
+      <p>
+        If you add the <strong>home screen widget</strong>, your launcher displays habit totals and
+        timer status. Anyone who can see your home screen can see that information. Flow does not
+        send habit names, task titles or notes to the widget. You can remove it from your launcher.
+      </p>
+      <p>
+        When you select <strong>Use my photo</strong>, Flow saves a private copy of the image you
+        choose for your timer. Open the image preview in <strong>Backgrounds</strong> and choose
+        <strong>Remove photo</strong> to delete that copy. The original stays in your library.
+      </p>
+
+      <h2>Calendar drafts</h2>
+      <p>
+        When you tap <strong>Create a calendar event</strong>, your calendar app receives a draft
+        with the habit or task title and any suggested date, start and end times or all-day setting.
+        A task with only a due date gets an all-day draft. For a habit, Flow suggests one upcoming
+        occurrence.
+      </p>
+      <p>
+        You decide whether to save the event. Flow does not read your calendar or change saved
+        events. Your calendar provider controls how events are stored and synced.
+      </p>
+
+      <h2>Manual backups</h2>
+      <p>
+        <strong>Settings → Save backup</strong> writes your entries, reminders, progress, routines
+        and preferences to a folder you choose. The JSON file excludes photos, purchases and active
+        timers. Anyone with access can read it. Choose a private folder and check whether your
+        storage provider syncs it online.
+      </p>
+      <p>
+        <strong>Settings → Restore backup</strong> lets you choose a file. Flow checks it on your
+        device and asks before replacing your current entries and settings. Your photo copies and
+        purchases stay on the device. Flow tries to remove temporary copies after reading a backup
+        or importing a photo.
+      </p>
+
+      <h2>Optional background purchases</h2>
+      <p>
+        Google Play processes payments and keeps its own transaction records under
+        <a href="https://policies.google.com/privacy">Google’s privacy policy</a>. Flow does not
+        receive your card details.
+      </p>
+      <p>
+        When purchases are enabled, Flow automatically asks Google Play for prices and past
+        purchases when you open or return to the app. Flow can contact its purchase verification
+        service to check availability even if you have never bought a pack.
+      </p>
+      <p>
+        When Google Play reports a completed purchase, Flow automatically sends the pack ID and
+        Google Play purchase token over an encrypted connection to the verification service. This
+        can happen after checkout, when you open or return to Flow or when you choose
+        <strong>Restore purchases</strong>. The service checks ownership with Google Play and
+        confirms completed purchases. It keeps no buyer profile or receipt database.
+      </p>
+      <p>
+        Google Play can also send purchase updates through Google Cloud Pub/Sub when the app is
+        closed. The updates can include the pack ID, purchase token and order details. The delivery
+        service queues messages for retries. Its configured retention period is
+        <mark>[Purchase update retention period]</mark>.
+      </p>
+      <p>
+        The verification service runs on <mark>[Verification service hosting provider]</mark>. The
+        host may log your IP address and the time of each request. If recorded, these logs are kept
+        for <mark>[Request log retention period]</mark>.
+      </p>
+      <p>
+        Flow stores verified pack IDs on your device so you can use the backgrounds offline. If Play
+        omits a pack, Flow can also save when that first happened to allow a second check. A revoked
+        purchase loses access when the change is confirmed.
+      </p>
+
+      <h2>Deleting your data</h2>
+      <p>
+        Flow keeps your entries until you delete or replace them, clear app storage or uninstall
+        Flow. <strong>Settings → Clear local data</strong> resets your entries, progress and
+        settings, removes photo copies, cancels reminders and ends the active timer. It leaves the
+        local purchase records in place. Uninstalling Flow also removes these records.
+      </p>
+      <p>
+        Delete manual backups and calendar events separately, including any synced copies. Clearing
+        Flow does not erase Google Play records, queued purchase updates, service logs or emails you
+        sent.
+      </p>
+
+      <h2>Privacy questions and support</h2>
+      <p>
+        Open <strong>Settings → Contact</strong> in Flow or email
+        <mark>[Privacy and support email address]</mark> to ask about your data or request deletion.
+      </p>
+      <p>
+        The developer uses your email address and message to respond to your request and keeps this
+        correspondence for <mark>[Support email retention period]</mark>. Please leave out private
+        entries, backups, purchase tokens and payment details.
+      </p>
+    </main>
+  </body>
+</html>
