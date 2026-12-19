@@ -1,4 +1,4 @@
-package com.arnapurnalabs.flow.widget
+package com.pyritestudio.flow.widget
 
 import android.app.AlarmManager
 import android.app.PendingIntent

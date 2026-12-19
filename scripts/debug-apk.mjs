@@ -16,6 +16,7 @@ const env = {
   NODE_ENV: 'development',
   EXPO_PUBLIC_EMBED_PREVIEW: '1',
   EXPO_PUBLIC_VERIFIER_URL: '',
+  EXPO_PUBLIC_PLAY_LICENSE_KEY: '',
 };
 function run(command, args, cwd) {
   const child = spawnSync(command, args, {

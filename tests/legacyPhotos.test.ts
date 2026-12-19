@@ -4,7 +4,7 @@ import { migrate, exportData } from '../src/domain/migration';
 import { initialData, type Photo } from '../src/domain/model';
 import { photoLimit, privatePhotoName, recoverLegacyPhotos } from '../src/services/legacyPhotos';
 
-const root = 'file:///data/user/0/com.arnapurnalabs.flow/';
+const root = 'file:///data/user/0/com.pyritestudio.flow/';
 const picker = root + 'cache/ImagePicker/';
 const scenes = root + 'files/scenes/';
 const jpg = '0b08cc6f-5429-4da3-9c57-414b9af67012.jpeg';

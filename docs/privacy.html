@@ -68,16 +68,16 @@
         <strong>Draft</strong> · Highlighted details await confirmation by the developer.
       </aside>
       <header>
-        <strong>Flow for Android</strong>
+        <strong>Flow for Android · com.pyritestudio.flow</strong>
         <h1>Privacy policy</h1>
         <p>
           Published by <mark>[Developer name on Google Play]</mark><br />
           Effective <mark>[Effective date]</mark>
         </p>
         <p>
-          Flow works offline for habits, tasks, notes and focus sessions. There are no Flow
+          Habits, tasks, notes and focus sessions are free and work offline. There are no Flow
           accounts. Flow shows no ads, uses no analytics and does not upload your entries or
-          personal photos to its servers.
+          personal photos.
         </p>
       </header>
 
@@ -133,32 +133,24 @@
 
       <h2>Optional background purchases</h2>
       <p>
-        Google Play processes payments and keeps its own transaction records under
-        <a href="https://policies.google.com/privacy">Google’s privacy policy</a>. Flow does not
-        receive your card details.
+        Flow offers three paid background packs for the focus timer. Each is a one-time purchase
+        that you can use repeatedly. Google Play processes payments and keeps transaction records
+        under <a href="https://policies.google.com/privacy">Google’s privacy policy</a>. Flow does
+        not receive your card details.
       </p>
       <p>
-        When purchases are enabled, Flow automatically asks Google Play for prices and past
-        purchases when you open or return to the app. Flow can contact its purchase verification
-        service to check availability even if you have never bought a pack.
+        When you open or return to Flow, it can automatically ask Google Play for current prices and
+        purchases on your Play account, even if you have never bought a pack. Flow checks the
+        signature on each completed purchase receipt on your Android device using Google Play’s
+        public key for Flow. It acknowledges the purchase with Google Play. No Flow server or
+        separate verification service receives your receipt.
       </p>
       <p>
-        When Google Play reports a completed purchase, Flow automatically sends the pack ID and
-        Google Play purchase token over an encrypted connection to the verification service. This
-        can happen after checkout, when you open or return to Flow or when you choose
-        <strong>Restore purchases</strong>. The service checks ownership with Google Play and
-        confirms completed purchases. It keeps no buyer profile or receipt database.
-      </p>
-      <p>
-        Google Play can also send purchase updates through Google Cloud Pub/Sub when the app is
-        closed. The updates can include the pack ID, purchase token and order details. The delivery
-        service queues messages for retries. Its configured retention period is
-        <mark>[Purchase update retention period]</mark>.
-      </p>
-      <p>
-        The verification service runs on <mark>[Verification service hosting provider]</mark>. The
-        host may log your IP address and the time of each request. If recorded, these logs are kept
-        for <mark>[Request log retention period]</mark>.
+        If a payment is pending when you leave Flow, return to the app online as soon as Play
+        confirms payment so Flow can acknowledge the purchase and unlock the pack. To recover packs,
+        go online with the same Google Play account and choose
+        <strong>Settings → Restore purchases</strong>. Flow checks the packs Google Play lists as
+        yours.
       </p>
       <p>
         Flow stores verified pack IDs on your device so you can use the backgrounds offline. If Play
@@ -175,8 +167,7 @@
       </p>
       <p>
         Delete manual backups and calendar events separately, including any synced copies. Clearing
-        Flow does not erase Google Play records, queued purchase updates, service logs or emails you
-        sent.
+        Flow does not erase Google Play records or emails you sent.
       </p>
 
       <h2>Privacy questions and support</h2>

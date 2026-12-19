@@ -80,7 +80,10 @@ for (const key of [
 const file = (name) => read('unzip', ['-p', apk, name]);
 const bundle = file('assets/index.android.bundle').toString('utf8');
 assert(/__DEV__\s*=\s*true/.test(bundle.slice(0, 600)), 'Expected development JavaScript');
-assert(bundle.includes('FlowWidget') && bundle.includes('FlowTimer'));
+assert(
+  bundle.includes('FlowWidget') && bundle.includes('FlowTimer') && bundle.includes('FlowPlay'),
+);
+assert(bundle.includes(config.android.package), 'Expected Play package in JS');
 const fallback = JSON.parse(readFileSync('assets/illustrations/fallback.json', 'utf8')).uri;
 assert(
   fallback.startsWith('data:image/png;base64,') && bundle.includes(fallback),
@@ -90,6 +93,10 @@ assert(!bundle.includes('/async-require/messageSocket.native.js'), 'Unexpected M
 assert(
   /"EXPO_PUBLIC_VERIFIER_URL"\s*:\s*\{[^}]*value:\s*""/.test(bundle),
   'Expected checkout to be disabled in the offline preview',
+);
+assert(
+  /"EXPO_PUBLIC_PLAY_LICENSE_KEY"\s*:\s*\{[^}]*value:\s*""/.test(bundle),
+  'Expected no Play licensing key in the offline preview',
 );
 read(join(tools, 'zipalign'), ['-c', '-P', '16', '4', apk]);
 const entries = read('unzip', ['-Z1', apk]).toString().split('\n');

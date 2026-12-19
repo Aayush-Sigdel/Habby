@@ -21,8 +21,7 @@ const entries = new Map<string, string | Buffer>([
   ['Flow-Launch.html', launchChecklist()],
   ['en-US/title.txt', title],
   ['en-US/short_description.txt', short],
-  ['en-US/full_description.txt', full],
-  ['optional/append-only-when-packs-are-live.txt', extra],
+  ['en-US/full_description.txt', full + '\n\n' + extra],
 ]);
 const products = packs.map(({ id, title: name }) => {
   const line = draft.split('\n').find((s) => s.startsWith('|') && s.includes('`' + id + '`'));
@@ -34,7 +33,7 @@ const products = packs.map(({ id, title: name }) => {
   for (const art of artwork) assert(fields[3].includes(art.title), 'Missing scene ' + art.title);
   return [name, id, fields[3]].join('\n');
 });
-entries.set('optional/one-time-products.txt', products.join('\n\n'));
+entries.set('products/one-time-products.txt', products.join('\n\n'));
 
 function png(name: string, width: number, height: number, alpha = false) {
   const data = readFileSync(join('docs/store', name));
@@ -69,6 +68,6 @@ for (const [name, content] of entries) {
 }
 console.log(
   names.length,
-  'screens checked with icon, feature graphic, listing and optional packs.',
+  'screens checked with icon, feature graphic, listing and paid pack descriptions.',
 );
 console.log(output);

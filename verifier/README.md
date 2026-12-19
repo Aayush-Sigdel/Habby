@@ -1,12 +1,28 @@
-# Flow Play verifier
+# Flow purchase verification
 
-Google Play holds Flow's permanent cosmetic purchases. This stateless Node.js 22+ service needs no buyer accounts or database. All tracking works offline for free.
+Flow (`com.pyritestudio.flow`) has free tracking, no ads and three optional paid background packs. Each is a one-time non-consumable Google Play purchase. Debug and Expo Go previews have no purchases. A private Play internal test build can omit both settings for setup only. Public releases must support sales.
+
+## Default release on Android
+
+Set the GitHub Actions repository variable `EXPO_PUBLIC_PLAY_LICENSE_KEY` to Flow’s app-specific public RSA licensing key from Play Console. Leave `EXPO_PUBLIC_VERIFIER_URL` unset. Configure the three [products](../docs/LISTING.md#one-time-products) in Play Console and run the [purchase checks](../docs/PLAY.md). No Flow server, Cloud Run or Pub/Sub setup is needed.
+
+Flow checks receipt signatures on the Android device, acknowledges completed purchases with Play and restores from the same account’s Play inventory. If payment completes while Flow is closed, the buyer must return online promptly so Flow can acknowledge it and unlock the pack.
+
+## Optional server mode and privacy
+
+Use exactly one setting per sales build. To opt into the Node.js 22+ verifier below, set only `EXPO_PUBLIC_VERIFIER_URL` and omit the licensing key. If the server is unreachable, retry verification online. Never fall back to local verification. Both configuration values are public. Keep private credentials on the server.
+
+Before distributing this mode, replace the on-device verification and deletion wording in the [public policy](../docs/privacy.html) and [in-app privacy text](../src/domain/info.ts). Update the [Data safety review](../docs/PLAY.md) for the deployed services.
+
+- Explain automatic health checks on open or resume even for non-buyers, plus HTTPS transfers of pack IDs and purchase tokens for verification after checkout, on return and during restore.
+- Identify the hosting provider and describe request metadata such as IP addresses and timestamps. Document actual log retention and deletion practices.
+- Explain Play notifications while Flow is closed, queued order details and tokens, retries and the configured Pub/Sub retention period. Clearing local data leaves remote records intact.
 
 Use one public Cloud Run service for the app and a separate private service from the same source for Google Play real-time developer notifications (RTDN). The private service can acknowledge completed purchases while the app is closed. Pub/Sub holds deliveries that need another attempt.
 
 ## Prerequisites
 
-- For `com.arnapurnalabs.flow`, activate **Midnight** (`flow_midnight`), **Nature** (`flow_nature`) and **Pixel Worlds** (`flow_pixel_worlds`) in Play Console. Give each one permanent buy option with regional prices. Disable rentals, preorders and multi-quantity. Expose one eligible Buy option per SKU so checkout can use its displayed price and offer token.
+- For `com.pyritestudio.flow`, activate **Midnight** (`flow_midnight`), **Nature** (`flow_nature`) and **Pixel Worlds** (`flow_pixel_worlds`) in Play Console. Give each one permanent buy option with regional prices. Disable rentals, preorders and multi-quantity. Expose one eligible Buy option per SKU so checkout can use its displayed price and offer token.
 - Enable Cloud Run, Cloud Build, Artifact Registry and the Google Play Android Developer API in a billing-enabled project. The deployer needs source deployment permissions and access to the runtime identity.
 - Invite a dedicated Cloud Run runtime service account to Play Console for Flow only. Grant access to view financial data and orders and to manage orders and subscriptions for lookup and acknowledgement. Use attached Application Default Credentials. Keep keys and receipts out of source, app configuration and logs.
 
@@ -18,7 +34,7 @@ Run in `verifier/` with dependencies present. A fresh checkout needs `npm ci` he
 node --test *.test.js
 ```
 
-The tests use loopback HTTP, synthetic purchases, locally generated signing keys and the installed Google authentication library with a fake certificate transport. They cover OIDC rejection, subscription and topic mismatches, duplicate deliveries, delayed payment, failed lookups, ambiguous acknowledgements, restores and both refund modes. No cloud credentials or live API calls are needed. `server.js` is the live entry point. Leave `EXPO_PUBLIC_VERIFIER_URL` unset for previews.
+The tests use loopback HTTP, synthetic purchases, locally generated signing keys and the installed Google authentication library with a fake certificate transport. They cover OIDC rejection, subscription and topic mismatches, duplicate deliveries, delayed payment, failed lookups, ambiguous acknowledgements, restores and both refund modes. No cloud credentials or live API calls are needed. `server.js` is the live entry point.
 
 ## Public Cloud Run service
 
@@ -30,7 +46,7 @@ gcloud run deploy flow-play-verifier --source verifier \
   --allow-unauthenticated --min-instances 0 --max-instances 3 --timeout 30s
 ```
 
-Set `EXPO_PUBLIC_VERIFIER_URL` to the returned HTTPS origin without paths or queries. `GET /health` returns `{"app":"com.arnapurnalabs.flow"}` and tests reachability only.
+Set `EXPO_PUBLIC_VERIFIER_URL` to the returned HTTPS origin without paths or queries. `GET /health` returns `{"app":"com.pyritestudio.flow"}` and tests reachability only.
 
 ## Mobile API and limits
 
@@ -117,7 +133,7 @@ Open **Monetize with Play → Monetization setup** for Flow. [Enable RTDN](https
 
 `POST /rtdn` accepts wrapped JSON up to 16 KiB. The worker verifies the Google signature, issuer, expiry, exact audience, verified email and configured push account before processing the notification. A [wrapped delivery](https://docs.cloud.google.com/pubsub/docs/push) identifies its subscription but omits the topic. After matching the envelope, the worker [reads that subscription](https://docs.cloud.google.com/pubsub/docs/reference/rest/v1/projects.subscriptions/get) on each valid delivery to check the actual topic, endpoint, OIDC account, audience and wrapping. Budget one Pub/Sub read per delivery plus Play API calls. Allow outbound access to Google's signing certificates, Pub/Sub and Android Publisher.
 
-For [one-time purchases and rewards](https://developer.android.com/google/play/billing/rtdn-reference), the worker uses the same package, SKU, token, eligibility and [Play acknowledgement checks](https://developer.android.com/google/play/billing/lifecycle/one-time) as the app. The notification alone cannot grant a pack. Play retains the non-consumable ownership record. Flow reads it on the next verification. The receiver stores no buyer or order ledger, does no revenue reporting and cannot update a disconnected device.
+For [one-time purchases and rewards](https://developer.android.com/google/play/billing/rtdn-reference), the worker uses the same package, SKU, token, eligibility and [Play acknowledgement checks](https://developer.android.com/google/play/billing/lifecycle/one-time) as the public verifier. The notification alone cannot grant a pack. Play retains the non-consumable ownership record. Flow reads it on the next verification. The receiver stores no buyer or order ledger, does no revenue reporting and cannot update a disconnected device.
 
 | HTTP response to Pub/Sub | Meaning |
 | --- | --- |

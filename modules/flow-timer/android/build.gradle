@@ -3,9 +3,9 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'com.arnapurnalabs.flow'
+group = 'com.pyritestudio.flow'
 version = '1.0.0'
 
 android {
-  namespace 'com.arnapurnalabs.flow.timer'
+  namespace 'com.pyritestudio.flow.timer'
 }

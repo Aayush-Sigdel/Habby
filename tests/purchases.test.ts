@@ -310,9 +310,12 @@ test('Android bridge and provider with the installed expo-iap JavaScript', async
   // Replace only the device and HTTP boundaries. Exercise the actual Expo IAP
   // product filtering, purchase decoder, request translation and listener code.
   const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+  const originalKey = process.env.EXPO_PUBLIC_PLAY_LICENSE_KEY;
+  delete process.env.EXPO_PUBLIC_PLAY_LICENSE_KEY;
   const originalUrl = process.env.EXPO_PUBLIC_VERIFIER_URL;
   process.env.EXPO_PUBLIC_VERIFIER_URL = 'https://verifier.invalid';
   t.after(() => {
+    if (originalKey !== undefined) process.env.EXPO_PUBLIC_PLAY_LICENSE_KEY = originalKey;
     if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_VERIFIER_URL;
     else process.env.EXPO_PUBLIC_VERIFIER_URL = originalUrl;
   });
@@ -326,7 +329,7 @@ test('Android bridge and provider with the installed expo-iap JavaScript', async
     });
   }
 
-  const application = 'com.arnapurnalabs.flow';
+  const application = 'com.pyritestudio.flow';
   const token = 'synthetic-only.123456789';
   const receipt = {
     id: 'order',

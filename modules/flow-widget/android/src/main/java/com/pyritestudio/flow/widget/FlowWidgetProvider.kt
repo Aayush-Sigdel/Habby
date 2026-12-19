@@ -1,4 +1,4 @@
-package com.arnapurnalabs.flow.widget
+package com.pyritestudio.flow.widget
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -9,7 +9,7 @@ import java.util.concurrent.Executors
 
 class FlowWidgetProvider : AppWidgetProvider() {
   companion object {
-    const val REFRESH = "com.arnapurnalabs.flow.widget.REFRESH"
+    const val REFRESH = "com.pyritestudio.flow.widget.REFRESH"
     private val executor = Executors.newSingleThreadExecutor()
   }
 

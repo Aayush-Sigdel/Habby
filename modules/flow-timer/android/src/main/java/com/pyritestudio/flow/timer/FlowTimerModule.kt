@@ -1,4 +1,4 @@
-package com.arnapurnalabs.flow.timer
+package com.pyritestudio.flow.timer
 
 import android.Manifest
 import android.app.Notification
