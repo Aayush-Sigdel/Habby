@@ -1,10 +1,10 @@
 # Flow purchase verification
 
-Flow (`com.pyritestudio.flow`) has free tracking, no ads and three optional paid background packs. Each is a one-time non-consumable Google Play purchase. Debug and Expo Go previews have no purchases. A private Play internal test build can omit both settings for setup only. Public releases must support sales.
+Flow (`com.pyritestudio.flow`) has free tracking, no ads and six optional paid background packs. Each is a one-time non-consumable Google Play purchase. Debug and Expo Go previews have no purchases. A private Play internal test build can omit both settings for setup only. Public releases must support sales.
 
 ## Default release on Android
 
-Set the GitHub Actions repository variable `EXPO_PUBLIC_PLAY_LICENSE_KEY` to Flow’s app-specific public RSA licensing key from Play Console. Leave `EXPO_PUBLIC_VERIFIER_URL` unset. Configure the three [products](../docs/LISTING.md#one-time-products) in Play Console and run the [purchase checks](../docs/PLAY.md). No Flow server, Cloud Run or Pub/Sub setup is needed.
+Set the GitHub Actions repository variable `EXPO_PUBLIC_PLAY_LICENSE_KEY` to Flow’s app-specific public RSA licensing key from Play Console. Leave `EXPO_PUBLIC_VERIFIER_URL` unset. Configure all six [products](../docs/LISTING.md#one-time-products) in Play Console and run the [purchase checks](../docs/PLAY.md). No Flow server, Cloud Run or Pub/Sub setup is needed.
 
 Flow checks receipt signatures on the Android device, acknowledges completed purchases with Play and restores from the same account’s Play inventory. If payment completes while Flow is closed, the buyer must return online promptly so Flow can acknowledge it and unlock the pack.
 
@@ -22,7 +22,7 @@ Use one public Cloud Run service for the app and a separate private service from
 
 ## Prerequisites
 
-- For `com.pyritestudio.flow`, activate **Midnight** (`flow_midnight`), **Nature** (`flow_nature`) and **Pixel Worlds** (`flow_pixel_worlds`) in Play Console. Give each one permanent buy option with regional prices. Disable rentals, preorders and multi-quantity. Expose one eligible Buy option per SKU so checkout can use its displayed price and offer token.
+- For `com.pyritestudio.flow`, activate all six [catalog products](../docs/LISTING.md#one-time-products) in Play Console. Check the verifier’s allowed product IDs against `products/one-time-products.txt` from `npm run listing`. Give each product one permanent Buy option with regional prices. Use the USD price sheet for manual setup only. Google Play alone supplies checkout prices. Disable rentals, preorders and multi-quantity. Expose one eligible Buy option per SKU so checkout can use its displayed price and offer token.
 - Enable Cloud Run, Cloud Build, Artifact Registry and the Google Play Android Developer API in a billing-enabled project. The deployer needs source deployment permissions and access to the runtime identity.
 - Invite a dedicated Cloud Run runtime service account to Play Console for Flow only. Grant access to view financial data and orders and to manage orders and subscriptions for lookup and acknowledgement. Use attached Application Default Credentials. Keep keys and receipts out of source, app configuration and logs.
 
@@ -152,7 +152,7 @@ Pub/Sub [redelivers after unsuccessful responses and timeouts](https://docs.clou
 
 For a separately authorized integration check, use a Play-installed Android internal-test version and a [license tester with test payment methods](https://developer.android.com/google/play/billing/test). Expo Go is preview only. Unacknowledged test purchases can be refunded after three minutes.
 
-1. Check regional prices against checkout, cancellation, both scenes per pack and repeated restore. Verify acknowledgement in Play. Confirm the Products V2 line, offer quantities and consumption state using test orders without recording tokens.
+1. For each of the six packs, compare the displayed regional price with checkout. Test cancellation, access to every scene in the purchased pack and repeated restore. Verify acknowledgement in Play. Confirm the Products V2 line, offer quantities and consumption state using test orders without recording tokens.
 2. Test delayed approval and decline. Close the app while pending. Verify the worker acknowledges only completed payment before reopening the app. Confirm approval restores and decline stays locked.
 3. Restart offline, then restore on another device with the same Play account. Confirm backups cannot transfer ownership.
 4. Compare a refund keeping access with a separate refund that revokes access. Restore online after Play updates. Confirm retained access for the first order and fallback to Meadow and repurchase for the second.

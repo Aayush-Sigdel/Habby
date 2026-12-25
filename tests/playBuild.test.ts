@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import test from 'node:test';
 import { playConfig, checkPlayBundle } from '../scripts/play-build';
-import { packs } from '../src/domain/catalog';
+import { packs, scenes } from '../src/domain/catalog';
 const { packageName, products } = require('../verifier/verifier.js');
 import { readFileSync } from 'node:fs';
 
@@ -18,6 +18,26 @@ test('Android, Play and optional server use the same app ID and SKUs', () => {
     products,
     packs.map((p) => p.id),
   );
+});
+
+test('art packs have distinct offline portraits, thumbnails and documented credits', () => {
+  const sources = readFileSync('docs/ART_SOURCES.md', 'utf8');
+  const works = scenes.filter((scene) => scene.credit);
+  assert.equal(works.length, 24);
+  assert.equal(new Set(scenes.map((scene) => scene.id)).size, scenes.length);
+  const files = new Set<string>();
+  for (const { id, credit, title, pack } of works) {
+    assert(pack && credit);
+    const portrait = 'assets/scenes/' + id + '.webp';
+    assert(sources.includes('[' + title + '](../' + portrait + ') | ' + credit + ' |'));
+    for (const file of [portrait, 'assets/scenes/' + id + '-thumb.webp']) {
+      const data = readFileSync(file);
+      assert.equal(data.toString('ascii', 8, 12), 'WEBP', file);
+      const digest = createHash('sha256').update(data).digest('hex');
+      assert(!files.has(digest), 'Duplicate image ' + file);
+      files.add(digest);
+    }
+  }
 });
 
 test('paid builds require one verification method and keep setup credentials empty', () => {

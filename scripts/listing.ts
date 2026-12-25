@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { packs, scenes } from '../src/domain/catalog';
 import { launchChecklist } from './launch';
 
+const instructions = readFileSync('Intstrctuon.md', 'utf8');
 const draft = readFileSync('docs/LISTING.md', 'utf8');
 const blocks = Array.from(draft.matchAll(/```text\r?\n([\s\S]*?)\r?\n```/g), (m) => m[1].trim());
 assert.equal(blocks.length, 4, 'Review changed copy sections');
@@ -19,21 +20,46 @@ for (const [value, max] of [
 }
 const entries = new Map<string, string | Buffer>([
   ['Flow-Launch.html', launchChecklist()],
+  ['Intstrctuon.md', instructions],
   ['en-US/title.txt', title],
   ['en-US/short_description.txt', short],
   ['en-US/full_description.txt', full + '\n\n' + extra],
 ]);
-const products = packs.map(({ id, title: name }) => {
-  const line = draft.split('\n').find((s) => s.startsWith('|') && s.includes('`' + id + '`'));
-  assert(line, 'Missing listing for ' + id);
-  const fields = line.split('|').map((s) => s.trim());
-  assert.equal(fields[2], name);
-  const artwork = scenes.filter((s) => s.pack === id);
-  assert.equal(artwork.length, 2);
-  for (const art of artwork) assert(fields[3].includes(art.title), 'Missing scene ' + art.title);
-  return [name, id, fields[3]].join('\n');
+
+function csvRow(fields: string[]) {
+  return fields.map((field) => '"' + field.replaceAll('"', '""') + '"').join(',');
+}
+
+assert.equal(packs.length, 6, 'Review the six-pack listing before changing the catalog');
+assert.equal(new Set(packs.map((pack) => pack.id)).size, packs.length, 'Duplicate product ID');
+const prices = [csvRow(['Product ID', 'Name', 'Base price (USD)', 'Description', 'Scenes'])];
+const sceneCounts: number[] = [];
+const products = packs.map(({ id, title, description, priceUsdCents }) => {
+  assert(/^flow_[a-z0-9_]+$/.test(id), 'Check product ID ' + id);
+  assert(title.trim() && description.trim(), 'Missing product copy for ' + id);
+  assert(Number.isSafeInteger(priceUsdCents) && priceUsdCents > 0, 'Check USD price for ' + id);
+  const usd = (priceUsdCents / 100).toFixed(2);
+  const names = scenes.filter((scene) => scene.pack === id).map((scene) => scene.title);
+  assert(names.length && names.every((name) => name.trim()), 'Check scenes for ' + id);
+  const row = ['`' + id + '`', title, names.length, '$' + usd].join(' | ');
+  assert(draft.includes(row) && instructions.includes(row), 'Update the price tables for ' + id);
+  sceneCounts.push(names.length);
+  prices.push(csvRow([id, title, usd, description, names.join(' | ')]));
+  return [
+    title,
+    id,
+    description,
+    'Base price for manual entry (USD): ' + usd,
+    'Included scenes (' + names.length + '): ' + names.join(', '),
+  ].join('\n');
 });
+assert.deepEqual(
+  sceneCounts.sort((a, b) => a - b),
+  [2, 2, 2, 8, 8, 8],
+  'Review listing scene counts',
+);
 entries.set('products/one-time-products.txt', products.join('\n\n'));
+entries.set('products/price-sheet.csv', prices.join('\r\n') + '\r\n');
 
 function png(name: string, width: number, height: number, alpha = false) {
   const data = readFileSync(join('docs/store', name));
@@ -68,6 +94,6 @@ for (const [name, content] of entries) {
 }
 console.log(
   names.length,
-  'screens checked with icon, feature graphic, listing and paid pack descriptions.',
+  'screens checked with icon, feature graphic, listing and paid packs. Price sheet for manual entry only.',
 );
 console.log(output);

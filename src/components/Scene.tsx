@@ -13,6 +13,93 @@ import type { Scene } from '@/domain/catalog';
 import { Meadow, useMotion } from './Sprout';
 
 const art: Record<string, [number, number]> = {
+  fuji: [require('../../assets/scenes/fuji.webp'), require('../../assets/scenes/fuji-thumb.webp')],
+  snowfall: [
+    require('../../assets/scenes/snowfall.webp'),
+    require('../../assets/scenes/snowfall-thumb.webp'),
+  ],
+  jewel: [
+    require('../../assets/scenes/jewel.webp'),
+    require('../../assets/scenes/jewel-thumb.webp'),
+  ],
+  fireworks: [
+    require('../../assets/scenes/fireworks.webp'),
+    require('../../assets/scenes/fireworks-thumb.webp'),
+  ],
+  shower: [
+    require('../../assets/scenes/shower.webp'),
+    require('../../assets/scenes/shower-thumb.webp'),
+  ],
+  seta: [require('../../assets/scenes/seta.webp'), require('../../assets/scenes/seta-thumb.webp')],
+  whirlpool: [
+    require('../../assets/scenes/whirlpool.webp'),
+    require('../../assets/scenes/whirlpool-thumb.webp'),
+  ],
+  moonrise: [
+    require('../../assets/scenes/moonrise.webp'),
+    require('../../assets/scenes/moonrise-thumb.webp'),
+  ],
+  poplars: [
+    require('../../assets/scenes/poplars.webp'),
+    require('../../assets/scenes/poplars-thumb.webp'),
+  ],
+  yosemite: [
+    require('../../assets/scenes/yosemite.webp'),
+    require('../../assets/scenes/yosemite-thumb.webp'),
+  ],
+  antibes: [
+    require('../../assets/scenes/antibes.webp'),
+    require('../../assets/scenes/antibes-thumb.webp'),
+  ],
+  victoire: [
+    require('../../assets/scenes/victoire.webp'),
+    require('../../assets/scenes/victoire-thumb.webp'),
+  ],
+  pourville: [
+    require('../../assets/scenes/pourville.webp'),
+    require('../../assets/scenes/pourville-thumb.webp'),
+  ],
+  woodland: [
+    require('../../assets/scenes/woodland.webp'),
+    require('../../assets/scenes/woodland-thumb.webp'),
+  ],
+  priory: [
+    require('../../assets/scenes/priory.webp'),
+    require('../../assets/scenes/priory-thumb.webp'),
+  ],
+  oise: [require('../../assets/scenes/oise.webp'), require('../../assets/scenes/oise-thumb.webp')],
+  mandarins: [
+    require('../../assets/scenes/mandarins.webp'),
+    require('../../assets/scenes/mandarins-thumb.webp'),
+  ],
+  bouquet: [
+    require('../../assets/scenes/bouquet.webp'),
+    require('../../assets/scenes/bouquet-thumb.webp'),
+  ],
+  kingfisher: [
+    require('../../assets/scenes/kingfisher.webp'),
+    require('../../assets/scenes/kingfisher-thumb.webp'),
+  ],
+  tulips: [
+    require('../../assets/scenes/tulips.webp'),
+    require('../../assets/scenes/tulips-thumb.webp'),
+  ],
+  cherry: [
+    require('../../assets/scenes/cherry.webp'),
+    require('../../assets/scenes/cherry-thumb.webp'),
+  ],
+  willow: [
+    require('../../assets/scenes/willow.webp'),
+    require('../../assets/scenes/willow-thumb.webp'),
+  ],
+  peonies: [
+    require('../../assets/scenes/peonies.webp'),
+    require('../../assets/scenes/peonies-thumb.webp'),
+  ],
+  egret: [
+    require('../../assets/scenes/egret.webp'),
+    require('../../assets/scenes/egret-thumb.webp'),
+  ],
   lagoon: [
     require('../../assets/scenes/lagoon.webp'),
     require('../../assets/scenes/lagoon-thumb.webp'),
@@ -223,7 +310,11 @@ export const Backdrop = memo(function Backdrop({
                 <Stop offset="0" stopColor="#08233B" stopOpacity={meadow ? 0.36 : 0.72} />
                 <Stop offset="0.5" stopColor="#08233B" stopOpacity={meadow ? 0.49 : 0.66} />
                 {/* Photos can be pure white. Keep a contrast floor even while the clock scrolls. */}
-                <Stop offset="0.68" stopColor="#08233B" stopOpacity={scene.photo ? 0.63 : 0.11} />
+                <Stop
+                  offset="0.68"
+                  stopColor="#08233B"
+                  stopOpacity={scene.photo || scene.credit ? 0.63 : 0.11}
+                />
                 <Stop offset="1" stopColor="#081D32" stopOpacity={0.81} />
               </LinearGradient>
             </Defs>

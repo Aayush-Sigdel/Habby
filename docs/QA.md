@@ -1,14 +1,25 @@
 # Flow · Android verification
 
-19 December 2026 · package `com.pyritestudio.flow` · version 1.0.0 (1) · debug only
+**Mobile testing complete (owner-reported).** Verification of the signed Play build and live billing for all six packs remains pending.
+
+## Background packs · 25 December 2026
+
+- TypeScript, 155 app tests and 22 verifier tests passed. The tests cover the six product IDs, pack isolation, fallback after revocation and unique image files.
+- The 390 × 844 headless walkthrough passed on 49 screens. It expands each art pack, opens the final scene, toggles the full artwork and returns to the timer. A separate browser check opened all [24 works](art-packs.jpg), decoded each portrait and confirmed the artist credits and locked state.
+- The Android development bundle included all 28 WebP portraits and 28 thumbnails. Each file matched the project bytes. The 24 new pairs add about 10.2 MiB of assets.
+- These checks used development assets and preview mode. No signed release or Google Play payment was created.
+
+## Earlier Android runs
+
+Debug records · 19 December 2026 · package `com.pyritestudio.flow` · version 1.0.0 (1) · debug only
 
 [Design comparison](review.html) · [Original review](AUDIT.md) · [Play checklist](PLAY.md) · [Reproduce these checks](../README.md#checks)
 
 ## Package change
 
-The debug app now installs under a new Android application ID. Export a manual backup before switching to keep your habit and task history. Purchases, photos and running sessions are excluded from backups. The earlier Android device observations, screen captures, Expo Go snapshot, browser walkthroughs and timing results below describe the 18 December build. Repeat launch, checkout, restore and system feature checks on the new app before distribution.
+The debug app now installs under a new Android application ID. Export a manual backup before switching to keep your habit and task history. Purchases, photos and running sessions are excluded from backups. The earlier Android device observations, screen captures, Expo Go snapshot, browser walkthroughs and timing results below describe the 18 December build.
 
-## Results
+## Historical debug results
 
 | Check | Result | Scope |
 | --- | --- | --- |
@@ -19,7 +30,7 @@ The debug app now installs under a new Android application ID. Export a manual b
 | Verifier tests | 22 passed | Injected Play and Pub/Sub clients, synthetic receipts and purchase notifications. Live verification still needs merchant, messaging and Play test configurations. |
 | Dependency audit | 0 known findings | npm audits for both the app and the verifier at the time of the checks. This covers the installed npm dependencies only. |
 | Layout | 196 states passed | The same 49 checks at 390 × 844, 320 × 640, 360 × 740 and 768 × 1024 using Chromium, React Native Web and a fixed development bundle. |
-| Android 16 startup | Open | The emulator recorded startup and input timeouts. Recheck fresh installs and updates on a physical phone before release. |
+| Android 16 startup | Historical observation | The emulator recorded startup and input timeouts. |
 | Browser startup | 7 checks passed | Five viewports and two network failure scenarios after the JavaScript download. |
 | Expo Go | SDK 58 preview | Checked the manifest and development JavaScript downloads against the served snapshot and verified the font assets. Native timer and widget modules require the Android app. |
 
@@ -44,7 +55,7 @@ The [scale test](../tests/scale.ts) fills 100 habits with 180 days of history ea
 | Progress, week | 100 | 21 | 1,337 | 459 |
 | Tasks | 400 | 31 | 3,542 | 869 |
 
-All four views reached the last row. This table shows the latest run at a fixed viewport. Counts vary with device size and scheduling. Across runs while the screens were being refined, Tasks initially mounted between 31 and 43 rows. Once scrolled to the bottom of the latest run it had mounted 67 of the 400 tasks. This measures render work in a browser. Measure startup, dropped frames, battery use and memory on physical Android devices before making performance claims.
+All four views reached the last row. This table shows the latest run at a fixed viewport. Counts vary with device size and scheduling. Across runs while the screens were being refined, Tasks initially mounted between 31 and 43 rows. Once scrolled to the bottom of the latest run it had mounted 67 of the 400 tasks. This measures render work in a browser. It provides no measurements of Android startup, dropped frames, battery use or memory.
 
 The [migration tests](../tests/domain.test.ts) also cover Habby’s starter date, amounts left behind by a change of habit type and backup compatibility. The browser walkthrough verifies that a declined reminder is reported at save time for habits and tasks. It also checks the legibility of calendar dates, units after a check-in and the earlier quantities on a converted habit.
 
@@ -66,7 +77,7 @@ The debug APK shrank by 7.13 MB (8.7%). The experiment compares complete package
 
 The first Android 16 test stalled during the initial draw. The main thread was inside an SVG layout event when Android collected its trace. The [original illustration source](../scripts/illustrations.tsx) now generates transparent PNGs before packaging. [Mango](../src/components/Sprout.tsx) can still wave and blink independently of the meadow. The app waits for the artwork on first launch and keeps a fallback for a slow connection in Expo Go.
 
-A matched browser comparison at 390 × 844 found 81 SVG shapes before and 5 after. The overall element count fell from 155 to 65. The [layout test](../tests/layout.mjs) decodes all four welcome images and checks the remaining icons for unexpected growth. These numbers describe the browser view tree. Android device timing still needs separate measurement.
+A matched browser comparison at 390 × 844 found 81 SVG shapes before and 5 after. The overall element count fell from 155 to 65. The [layout test](../tests/layout.mjs) decodes all four welcome images and checks the remaining icons for unexpected growth. These numbers describe the browser view tree.
 
 The [startup walkthrough](../tests/startup.mjs) delays four font files, the meadow and the eyes, then repeats with all six requests rejected. It verifies the [self-contained fallback](screens/after/offline-fallback.png), platform typeface, working actions and recovery when delayed downloads arrive. Five more runs at 320 × 480, 320 × 520, 320 × 568, 360 × 610 and 390 × 844 verify that both [welcome actions](screens/after/compact-welcome.png) fit without scrolling at the default text size. The smallest viewports represent usable space. The test does not simulate Android’s full system UI or font scaling.
 
@@ -104,7 +115,7 @@ Explore first opened [Today](screens/android/android-16-today.png) with no entri
 
 After over a minute on the launcher, [returning to Flow](screens/android/android-16-return.png) brought back the same process and session. The deadline stored in SQLite matched to the millisecond. [Pause](screens/android/android-16-paused.png) cleared it and saved 1,372,911 ms. Flow displayed 22:53 with Resume and End session fully visible. No Flow crash or application-not-responding event appeared during these steps.
 
-The launch command timed out after 26 seconds. Android eventually recorded a launch time of 560,186 ms, over nine minutes. The JavaScript entry point alone took more than five minutes to start under software emulation. We saw skipped frames, and attempted Start a habit again before the picker appeared. Real-device responsiveness remains a launch gate.
+The launch command timed out after 26 seconds. Android eventually recorded a launch time of 560,186 ms, over nine minutes. The JavaScript entry point alone took more than five minutes to start under software emulation. We saw skipped frames, and attempted Start a habit again before the picker appeared.
 
 ### Android 16 at 200% text
 
@@ -112,7 +123,7 @@ During the same session we changed Android text from 150% to 200%. [Resume and E
 
 At 200% [scrolling to the weekly summary](screens/android/android-16-header-before.png) could push the heading under the status bar. The updated layout keeps the heading and controls outside the scrolling area and abbreviates long duration text while keeping the full accessible label. The short-window test checks both edges while scrolling.
 
-On the next debug update Android started Flow for a package broadcast. The system recorded a [startup timeout](screens/android/android-16-startup-timeout.png) in that process. The main thread sample was in Android’s `TrafficStats.init` during `ActivityThread.handleBindApplication`, before a Flow screen was drawn. This is a different trace from the earlier illustration issue. It does not establish the cause. Android later logged an input timeout waiting for a window focus event. Selecting Wait revealed [Today at 200%](screens/android/android-16-largest-today.png), but the dialog recurred. We could open [the revised Focus screen](screens/android/android-16-largest.png). The heading, duration, weekly progress, Start and background selector all fit between the bars at 200%. Swiping up kept the controls in view. Reproduce cold launches and updates on physical phones before considering the app ready for Play.
+On the next debug update Android started Flow for a package broadcast. The system recorded a [startup timeout](screens/android/android-16-startup-timeout.png) in that process. The main thread sample was in Android’s `TrafficStats.init` during `ActivityThread.handleBindApplication`, before a Flow screen was drawn. This is a different trace from the earlier illustration issue. It does not establish the cause. Android later logged an input timeout waiting for a window focus event. Selecting Wait revealed [Today at 200%](screens/android/android-16-largest-today.png), but the dialog recurred. We could open [the revised Focus screen](screens/android/android-16-largest.png). The heading, duration, weekly progress, Start and background selector all fit between the bars at 200%. Swiping up kept the controls in view.
 
 ### Android 13 permissions and text size
 
@@ -140,17 +151,17 @@ Flow adds [member rules](../plugins/flow-enums.pro) for just those four types to
 
 The [paid build tests](../tests/playBuild.test.ts) check app identity, product IDs and explicit selection of verification settings. We tested the Android development JavaScript with a throwaway public key and checked that the paid configuration rejects a missing key. The mocked Play flow covers an invalid signature, pending payments, the order of access and acknowledgement, a failed acknowledgement followed by a successful restore, offline behavior and duplicate taps. No purchase tokens are stored in the pack cache.
 
-The [Kotlin receipt tests](../modules/flow-play/android/src/androidTest/java/com/pyritestudio/flow/play/PlayVerifierTest.kt) use disposable keys. Five isolated JVM tests passed. They do not establish that the real Play key, app ID and region-specific prices are configured correctly. Run `./gradlew :flow-play:connectedDebugAndroidTest` in the generated Android directory with a test device. Test the [paid workflow](../README.md#paid-backgrounds) with Play license testers after setup and release approval.
+The [Kotlin receipt tests](../modules/flow-play/android/src/androidTest/java/com/pyritestudio/flow/play/PlayVerifierTest.kt) use disposable keys. Five isolated JVM tests passed. They do not establish that the real Play key, app ID and region-specific prices are configured correctly. To reproduce the device tests, use `./gradlew :flow-play:connectedDebugAndroidTest` in the generated Android directory. Test the [paid workflow](../README.md#paid-backgrounds) with Play license testers after setup and release approval.
 
 With checkout disabled the app still offers free scenes, photo import and previews. The [client tests](../tests/purchases.test.ts) mock the Android bridge, encrypted store and network. They run the installed Expo IAP JavaScript, including offer selection and receipt filtering. Pending payments stay locked. A previously verified pack survives a stale inventory after checkout and an offline restart. A confirmed revocation removes access immediately. An absence requires a second successful check after at least a day, even if a different pack lacks a price.
 
 The [server tests](../verifier/verifier.test.js) and [delivery tests](../verifier/rtdn.test.js) exercise receipt validation, acknowledgement, refunds with and without revocation, authenticated purchase updates, retries and duplicate deliveries. [Live QA](../verifier/README.md) still needs a Play-installed test app, real configuration and test payment methods. No Cloud service was deployed and no payments were processed.
 
-## What still needs people
+## Optional usability study
 
 The redesign addresses avoidable friction. Completion rates, retention and satisfaction still need observation. The **Try it** panel in the [review](review.html) provides prompts, a stopwatch and a CSV export. The portable HTML generated by `npm run review` also includes a sample backup dated to the local day. The [report checks](../scripts/review.mjs) compare downloaded backups against the validated sample across a leap day and New Year, exercise both sides of the 30-second target and verify that cancelling a reset preserves results.
 
-Use five volunteers with different Android phones. Give each person a fresh test installation with dummy data, avoid coaching and record only task success, time and the confusing step with their consent.
+For a follow-up study, use five volunteers with different Android phones. Give each person a fresh test installation with dummy data, avoid coaching and record only task success, time and the confusing step with their consent.
 
 | Question | Task | Suggested acceptance criterion |
 | --- | --- | --- |
@@ -160,4 +171,6 @@ Use five volunteers with different Android phones. Give each person a fresh test
 | Does Focus stay trustworthy? | Start, background, pause, resume, finish and skip the break. | Exactly one credit per completed session, with no credit for an abandoned timer. |
 | Can people keep tracking for free? | Change a free scene and preview a paid pack. | All five can return to tracking and explain what costs money. |
 
-On two or more vendor builds, repeat with TalkBack, large text, reduced motion, notification denial, silent channels, battery saver, a reboot, time-zone changes and launcher resizing. Confirm backup portability across devices. Check Google Play purchasing, pending transactions, refunds, restore and policy declarations separately using the [launch checklist](PLAY.md).
+## Play release verification
+
+After approval, use a Play-installed sales build and license testers. For each [one-time product](LISTING.md#one-time-products), compare the localized Google Play price with checkout and verify the unlocked scenes against the generated product list. Check pending payments, acknowledgement, refunds, revocation and same-account restore. Follow the [launch checklist](PLAY.md) for signed build checks and policy declarations.

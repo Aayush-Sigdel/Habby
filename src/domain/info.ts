@@ -72,7 +72,7 @@ export const privacy = [
   ],
   [
     'Google Play purchases',
-    'You can buy three optional background packs for the focus timer. Each is a one-time purchase through Google Play. Play handles payments and keeps transaction records. Flow doesn’t receive your card details. When you open or return to Flow, it can automatically check prices and purchases with Play, even if you’ve never bought a pack.',
+    'You can buy optional background packs for the focus timer. Each is a one-time purchase through Google Play. Play handles payments and keeps transaction records. Flow doesn’t receive your card details. When you open or return to Flow, it can automatically check prices and purchases with Play, even if you’ve never bought a pack.',
   ],
   [
     'How Flow checks ownership',
@@ -95,7 +95,7 @@ export const terms = [
   ],
   [
     'Optional backgrounds',
-    'All tracking tools are free. Each of the three background packs is a one-time Google Play purchase for personal use. You can reuse its scenes as often as you like. The purchase screen shows your price before payment. Restore using the same Play account. If Google Play revokes a purchase, access to the pack ends.',
+    'All tracking tools are free. Each optional background pack is a one-time Google Play purchase for personal use. You can reuse its scenes as often as you like. The purchase screen shows your price before payment. Restore using the same Play account. If Google Play revokes a purchase, access to the pack ends.',
   ],
   [
     'Storage and alerts',

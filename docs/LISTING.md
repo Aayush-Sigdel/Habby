@@ -34,7 +34,9 @@ Keep your entries on your device
 Habits, task lists, notes and focus sessions work offline. All tracking tools are free. There are no ads or subscriptions, and you don’t need a Flow account. Save a manual backup in Settings before switching phones.
 
 Optional paid backgrounds
-Choose from three background packs for your focus timer. Each pack adds two scenes you can use as often as you like for a one-time payment through Google Play.
+Preview 30 focus timer scenes across six packs. Try a night sky in Midnight, a warm landscape in Nature or pixel art with optional motion in Pixel Worlds. Each of these packs includes two scenes.
+
+Explore Japanese landscapes in Floating World, painterly landscapes in Painted Light or birds and flowers in Wings & Petals. Each of these packs includes eight still scenes. Buy any pack once through Google Play to keep using all its scenes.
 ```
 
 ### Final paragraph for the public release
@@ -45,13 +47,19 @@ Go online to buy packs or restore them with the same Google Play account. If you
 
 ## One-time products
 
-Use these catalog names and draft descriptions for the [background packs](../src/domain/catalog.ts). Keep prices in Play Console so buyers see the local price at checkout.
+Run `npm run listing` to generate both files from the [catalog](../src/domain/catalog.ts) in a fresh `.expo/listing-*/products/` directory.
 
-| Product ID          | Name         | Description                                                          |
-| ------------------- | ------------ | -------------------------------------------------------------------- |
-| `flow_midnight`     | Midnight     | Add Beacon and Aurora, two still night scenes for your focus timer.  |
-| `flow_nature`       | Nature       | Add First light and Dunes, two warm landscapes for your focus timer. |
-| `flow_pixel_worlds` | Pixel Worlds | Add Sky garden and Neon rain, two pixel scenes with optional motion. |
+- **one-time-products.txt** lists each name, product ID and description on separate lines for copying into Play Console. The last two lines of each entry give the base price and included scenes for review. Copy only the description into the description field.
+- **price-sheet.csv** is a worksheet for **manual entry only**. Do not upload it. Review the USD base prices below and confirm regional prices in Console. Only Google Play supplies the localized checkout price.
+
+| Product ID | Name | Scenes | Base USD |
+| --- | --- | ---: | ---: |
+| `flow_midnight` | Midnight | 2 | $0.99 |
+| `flow_nature` | Nature | 2 | $0.99 |
+| `flow_pixel_worlds` | Pixel Worlds | 2 | $1.49 |
+| `flow_floating_world` | Floating World | 8 | $1.99 |
+| `flow_painted_light` | Painted Light | 8 | $1.99 |
+| `flow_wings_petals` | Wings & Petals | 8 | $1.99 |
 
 ## Artwork and screenshots
 
@@ -59,5 +67,5 @@ Follow [Google Play’s preview asset specifications](https://support.google.com
 
 - Use a **512 × 512** 32-bit PNG icon with alpha, up to 1,024 KB. Supply a **1,024 × 500** feature graphic as JPEG or 24-bit PNG without alpha.
 - Supply **2 to 8** phone screenshots. Aim for at least four portrait captures at **1,080 × 1,920**, each a JPEG or 24-bit PNG without alpha, up to 8 MB. Use fictional entries and hide debug controls, personal details and notifications.
-- The [phone captures](store/screens/) come from the Android debug app with fictional entries. They show **Today** with a check-in and a pinned task, a flexible goal in **Habits**, **Focus** with Meadow and weekly suns, **Progress** for the week, **Tasks**, the monthly calendar, **Backgrounds** and the skippable welcome page. Check paid pack labels against the Play checkout screen before publication.
+- The [phone captures](store/screens/) come from the Android debug app with fictional entries. They show **Today** with a check-in and a pinned task, a flexible goal in **Habits**, **Focus** with Meadow and weekly suns, **Progress** for the week, **Tasks**, the monthly calendar and the skippable welcome page. The earlier [Backgrounds capture](screens/android/backgrounds-before-art.png) predates the art packs and is excluded from the listing. Check paid pack labels against Play checkout before publication.
 - Run `npm run listing` for a validated local copy. Compare it to the approved build before upload. The [earlier app](screens/before/) and [layout tests](screens/after/) are for design review only.

@@ -3,13 +3,22 @@ import { useFocusEffect } from 'expo-router';
 import { Alert, View, Modal, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Check, ImagePlus, LockKeyhole, RotateCcw, Trash2, X, Star } from '@/components/icons';
+import {
+  Check,
+  ChevronDown,
+  ImagePlus,
+  LockKeyhole,
+  RotateCcw,
+  Trash2,
+  X,
+  Star,
+} from '@/components/icons';
 import { useFlow } from '@/store';
 import { configured } from '@/services/play';
 import { useShop } from '@/services/purchases';
 import { pickPhoto, removePhoto } from '@/services/device';
 import { points } from '@/domain/habits';
-import { activeScene, gallery, packs, unlocked, type Scene } from '@/domain/catalog';
+import { activeScene, gallery, packs, unlocked, type PackId, type Scene } from '@/domain/catalog';
 import { Backdrop } from '@/components/Scene';
 import { SessionClock } from '@/components/SessionClock';
 import { useMotion } from '@/components/Sprout';
@@ -33,13 +42,23 @@ import {
 export default function Gallery() {
   const { data, change } = useFlow();
   const shop = useShop();
-  const { action, radius } = useTheme();
+  const { action, radius, tint } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
   const motion = useMotion();
   const current = activeScene(data, shop.owned);
-  const usableWidth = Math.min(useWindowDimensions().width, 660) - 40;
+  const { width, fontScale } = useWindowDimensions();
+  const usableWidth = Math.min(width, 660) - 40;
+  const [expanded, setExpanded] = useState<Partial<Record<PackId, boolean>>>({});
   const items = gallery(data);
-  const [item, preview] = useState<Scene>();
+  const collections = packs
+    .map((pack) => ({ pack, scenes: items.filter((scene) => scene.pack === pack.id) }))
+    .sort((a, b) => b.scenes.length - a.scenes.length);
+  const [item, setItem] = useState<Scene>();
+  const [artOnly, setArtOnly] = useState(false);
+  function preview(scene?: Scene) {
+    setArtOnly(false);
+    setItem(scene);
+  }
   const [importing, setImporting] = useState(false);
   const photoRequest = useRef<symbol | null>(null);
   useFocusEffect(
@@ -55,7 +74,7 @@ export default function Gallery() {
   const price = pack ? shop.prices[pack.id] : undefined;
   const available = item && unlocked(item, data, shop.owned);
   const pending = pack && shop.pending.includes(pack.id);
-  const group = (list: Scene[]) => (
+  const group = (list: Scene[], compact = false) => (
     <View style={s.wrap}>
       {list.map((scene) => {
         const chosen = current.id === scene.id;
@@ -68,7 +87,9 @@ export default function Gallery() {
             onPress={() => preview(scene)}
             style={{
               width: scene.pack
-                ? Math.floor((usableWidth - 8) / 2)
+                ? usableWidth < 200 * fontScale
+                  ? usableWidth
+                  : Math.floor((usableWidth - 8) / 2)
                 : Math.floor((usableWidth - 16) / 3),
               gap: 6,
               alignSelf: 'flex-start',
@@ -76,7 +97,7 @@ export default function Gallery() {
           >
             <View
               style={{
-                aspectRatio: scene.pack ? 1 : 0.76,
+                aspectRatio: compact ? 1.5 : scene.pack ? 1 : 0.76,
                 borderRadius: radius - 2,
                 backgroundColor: ink,
                 overflow: 'hidden',
@@ -217,26 +238,54 @@ export default function Gallery() {
       <Title>Optional packs</Title>
       <Hint>
         {configured
-          ? 'Preview any scene. One purchase keeps both backgrounds in its pack.'
+          ? 'Preview any scene. A one-time purchase unlocks every background in the pack.'
           : 'Explore the extra scenes here. Every tracking feature is free.'}
       </Hint>
-      {packs.map((p) => (
-        <View key={p.id} style={{ gap: 10 }}>
-          <Row between>
-            <Label size={18} weight="black">
-              {p.title}
-            </Label>
-            <Label size={14} color={action}>
-              {shop.owned.includes(p.id)
-                ? 'Owned'
-                : shop.pending.includes(p.id)
-                  ? 'Pending'
-                  : (shop.prices[p.id] ?? (configured ? 'Price unavailable' : 'Preview only'))}
-            </Label>
-          </Row>
-          {group(items.filter((scene) => scene.pack === p.id))}
-        </View>
-      ))}
+      {collections.map(({ pack: p, scenes }) => {
+        const more = scenes.length > 2;
+        const open = !!expanded[p.id];
+        const toggle = open ? 'Show fewer scenes' : `Show all ${scenes.length} scenes`;
+        return (
+          <View key={p.id} style={{ gap: 10 }}>
+            <Row between gap={6} style={{ flexWrap: 'wrap' }}>
+              <Label size={18} weight="black" style={{ maxWidth: '100%' }}>
+                {p.title}
+              </Label>
+              <Label size={14} color={action} style={{ maxWidth: '100%' }}>
+                {shop.owned.includes(p.id)
+                  ? 'Owned'
+                  : shop.pending.includes(p.id)
+                    ? 'Pending'
+                    : (shop.prices[p.id] ?? (configured ? 'Price unavailable' : 'Preview only'))}
+              </Label>
+            </Row>
+            {group(scenes.slice(0, 2), more)}
+            {more && (
+              <Tap
+                accessibilityLabel={toggle + ' in ' + p.title}
+                accessibilityState={{ expanded: open }}
+                onPress={() => setExpanded((prev) => ({ ...prev, [p.id]: !prev[p.id] }))}
+                style={[s.button, { backgroundColor: tint, borderRadius: Math.min(radius, 18) }]}
+              >
+                <Label
+                  size={15}
+                  weight="heavy"
+                  color={action}
+                  style={{ flexShrink: 1, textAlign: 'center' }}
+                >
+                  {toggle}
+                </Label>
+                <ChevronDown
+                  size={18}
+                  color={action}
+                  style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}
+                />
+              </Tap>
+            )}
+            {open && group(scenes.slice(2), true)}
+          </View>
+        );
+      })}
       {configured && (
         <Button
           label="Restore purchases"
@@ -250,11 +299,11 @@ export default function Gallery() {
         <Modal
           visible
           animationType={motion ? 'fade' : 'none'}
-          onRequestClose={() => preview(undefined)}
+          onRequestClose={() => (artOnly ? setArtOnly(false) : preview(undefined))}
           statusBarTranslucent
         >
           <StatusBar style="light" />
-          <Backdrop scene={item} />
+          <Backdrop scene={item} shade={!artOnly} />
           <ScrollView
             contentContainerStyle={[
               s.gutter,
@@ -263,55 +312,77 @@ export default function Gallery() {
           >
             <Row between>
               <IconButton label="Close preview" icon={X} onPress={() => preview(undefined)} />
+              {item.credit && (
+                <Button
+                  label={artOnly ? 'Show timer' : 'View artwork'}
+                  onPress={() => setArtOnly(!artOnly)}
+                  variant="ink"
+                  style={{ flexShrink: 1 }}
+                />
+              )}
               {!!item.photo && <IconButton label="Remove photo" icon={Trash2} onPress={remove} />}
             </Row>
-            <View style={[s.center, { flex: 1, paddingTop: 44, minHeight: 240 }]}>
-              <Label color={white} weight="heavy" size={18}>
-                {item.title}
-              </Label>
-              <SessionClock minutes={25} size={80} color={white} />
-            </View>
-            <View style={{ flex: 0.65 }} />
-            <View
-              style={{ padding: 18, gap: 10, backgroundColor: '#FFFFFFF5', borderRadius: radius }}
-            >
-              <Label size={20} weight="black">
-                {pack ? pack.title + ' pack' : item.title}
-              </Label>
-              {pack && (
-                <Hint>
-                  {pack.description}
-                  {available
-                    ? ' Owned.'
-                    : price
-                      ? ' One-time purchase.'
-                      : configured
-                        ? ' Reconnect to Google Play and check again.'
-                        : ' Purchases unavailable in this build.'}
-                </Hint>
-              )}
-              {available ? (
-                <Button
-                  label="Use background"
-                  onPress={() => {
-                    if (change((d) => ({ ...d, prefs: { ...d.prefs, scene: item.id } }))) {
-                      preview(undefined);
-                      back();
-                    }
+            {!artOnly && (
+              <>
+                <View style={[s.center, { flex: 1, paddingTop: 44, minHeight: 240 }]}>
+                  <Label color={white} weight="heavy" size={18}>
+                    {item.title}
+                  </Label>
+                  <SessionClock minutes={25} size={80} color={white} />
+                </View>
+                <View style={{ flex: 0.65 }} />
+                <View
+                  style={{
+                    padding: 18,
+                    gap: 10,
+                    backgroundColor: '#FFFFFFF5',
+                    borderRadius: radius,
                   }}
-                />
-              ) : pack ? (
-                <Button
-                  label={
-                    pending ? 'Payment pending' : price ? 'Buy pack · ' + price : 'Close preview'
-                  }
-                  disabled={!!pending || shop.busy}
-                  onPress={() => (price ? shop.buy(pack.id) : preview(undefined))}
-                />
-              ) : (
-                <Hint>Complete more habits to unlock this scene for free.</Hint>
-              )}
-            </View>
+                >
+                  <Label size={20} weight="black">
+                    {pack ? pack.title + ' pack' : item.title}
+                  </Label>
+                  {item.credit && <Hint>Art by {item.credit}</Hint>}
+                  {pack && (
+                    <Hint>
+                      {pack.description}
+                      {available
+                        ? ' Owned.'
+                        : price
+                          ? ' One-time purchase.'
+                          : configured
+                            ? ' Reconnect to Google Play and check again.'
+                            : ' Purchases unavailable in this build.'}
+                    </Hint>
+                  )}
+                  {available ? (
+                    <Button
+                      label="Use background"
+                      onPress={() => {
+                        if (change((d) => ({ ...d, prefs: { ...d.prefs, scene: item.id } }))) {
+                          preview(undefined);
+                          back();
+                        }
+                      }}
+                    />
+                  ) : pack ? (
+                    <Button
+                      label={
+                        pending
+                          ? 'Payment pending'
+                          : price
+                            ? 'Buy pack · ' + price
+                            : 'Close preview'
+                      }
+                      disabled={!!pending || shop.busy}
+                      onPress={() => (price ? shop.buy(pack.id) : preview(undefined))}
+                    />
+                  ) : (
+                    <Hint>Complete more habits to unlock this scene for free.</Hint>
+                  )}
+                </View>
+              </>
+            )}
           </ScrollView>
         </Modal>
       )}

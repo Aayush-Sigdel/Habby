@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
 assert(sdk, 'Set ANDROID_HOME');
@@ -121,6 +121,9 @@ const art = [
 ];
 for (const name of art) {
   requireAsset('/assets_illustrations_' + name + '.png', 'assets/illustrations/' + name + '.png');
+}
+for (const name of readdirSync('assets/scenes').filter((name) => name.endsWith('.webp'))) {
+  requireAsset('/assets_scenes_' + name.replaceAll('-', ''), 'assets/scenes/' + name);
 }
 const weights = ['600SemiBold', '700Bold', '800ExtraBold', '900Black'];
 for (const weight of weights) {

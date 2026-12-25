@@ -1,6 +1,6 @@
 # Flow · Google Play launch checklist
 
-**Unreleased · Debug only · 19 December 2026.** The owner must approve any release build, signing, upload or rollout, including test tracks. Console access, merchant eligibility and hosting remain unverified.
+**Unreleased · Mobile testing complete (owner-reported).** Play release verification remains pending. The owner must approve any release build, signing, upload or rollout, including test tracks. Console access, merchant eligibility and hosting remain unverified.
 
 [Android configuration](../app.json) · `com.pyritestudio.flow` · version `1.0.0` · version code `1`
 
@@ -13,9 +13,9 @@
 
 ## 2. Prepare the listing and App content
 
-- [ ] [Set up](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) Flow as a free app with three optional paid background packs and no ads. Include the final purchase paragraph in the public listing. Confirm regions and [listing assets](LISTING.md). Match `EXPO_PUBLIC_SUPPORT_EMAIL` to the monitored listing email. Test **Settings → Contact**, which points to the listing if unset.
+- [ ] [Set up](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) Flow as a free app with six optional paid background packs and no ads. Include the final purchase paragraph in the public listing. Confirm regions and [listing assets](LISTING.md). Match `EXPO_PUBLIC_SUPPORT_EMAIL` to the monitored listing email. Test **Settings → Contact**, which points to the listing if unset.
 - [ ] Finalize the [policy](privacy.html) with developer, contact and support email retention details. Replace the draft notice with an effective date. Align the [in-app policy](../src/domain/info.ts) with actual behavior, including automatic checks. Host approved HTML at a [public, read-only HTTPS URL](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) without geographic restrictions. Test signed out and enter it in Console.
-- [ ] Under [App content](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en), confirm no ads or advertising ID use. Complete IARC ratings, disclose all three one-time purchases and choose the intended age groups. Review Families rules if children are included.
+- [ ] Under [App content](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en), confirm no ads or advertising ID use. Complete IARC ratings, disclose all six one-time purchases and choose the intended age groups. Review Families rules if children are included.
 - [ ] Complete [Financial features](https://support.google.com/googleplay/android-developer/answer/13849271?hl=en) and [Health apps](https://support.google.com/googleplay/android-developer/answer/14738291?hl=en). Evaluate the [water, walking, stretching and meditation templates](../src/components/habitIcons.ts) against health categories and [account eligibility](https://support.google.com/googleplay/android-developer/answer/13634885?hl=en).
 - [ ] Verify [reviewer access](https://support.google.com/googleplay/android-developer/answer/15748846). Choose **Explore first** without signing in, then **Settings → Backgrounds** to preview any scene. Explain paid restrictions and supply any additional access needed for free review.
 
@@ -23,10 +23,10 @@
 
 Debug and Expo Go are previews without purchases. The workflow’s **internal-setup** option omits both settings for initial Play setup only. Do not promote that build to production. Choose **paid** with a higher version code for purchase testing and release. Public release requires working sales. Use exactly one verification setting per sales build. Both settings are public. Keep private keys and credentials out of the app.
 
-- [ ] Configure one permanent **Buy** option per [one-time product](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en) with the [three exact IDs](LISTING.md#one-time-products), approved prices and regions. Disable multi-quantity and keep packs non-consumable.
+- [ ] Configure one permanent **Buy** option per [one-time product](https://support.google.com/googleplay/android-developer/answer/16430488?hl=en) with the [six exact IDs](LISTING.md#one-time-products). Copy product details from `products/one-time-products.txt`. Use `products/price-sheet.csv` for manual USD entry only. Do not upload the CSV. Confirm regional prices in Console. Only Google Play supplies checkout prices. Disable multi-quantity and keep packs non-consumable.
 - [ ] **Default release** Copy the app-specific public RSA licensing key for `com.pyritestudio.flow` from Play Console into the GitHub Actions repository variable `EXPO_PUBLIC_PLAY_LICENSE_KEY`. Leave `EXPO_PUBLIC_VERIFIER_URL` unset. Confirm the workflow passes the key to the app and Android checks receipt signatures on device, acknowledges with Play and restores from Play inventory without a Flow server.
 - [ ] **Optional server mode only** Leave the key unset and set `EXPO_PUBLIC_VERIFIER_URL` to the HTTPS origin. Follow the [server and privacy setup](../verifier/README.md), including authenticated purchase notifications and retry tests. Confirm a network failure leaves new purchases unverified until a successful server retry. Never fall back to local verification.
-- [ ] Use [license testers](https://developer.android.com/google/play/billing/test) on a Play-installed sales build. Test all three prices, checkout, cancellation, offline access, revocation and same-account restore on another device. Check [acknowledgement](https://developer.android.com/google/play/billing/integrate) within three minutes of completed test purchases and three days in production.
+- [ ] Use [license testers](https://developer.android.com/google/play/billing/test) on a Play-installed sales build. For each of the six products, match the displayed local price to checkout and verify that purchase unlocks exactly the scenes listed for that pack. Test cancellation, offline access, revocation and same-account restore on another device. Check [acknowledgement](https://developer.android.com/google/play/billing/integrate) within three minutes of completed test purchases and three days in production.
 - [ ] Test delayed approval and decline with Flow closed. Pending and declined payments must stay locked. In the default build, return to Flow online promptly after payment completes and confirm acknowledgement and unlock. In server mode, run the [worker checks](../verifier/README.md#live-qa-before-launch) before reopening.
 
 ## 4. Complete Data safety
@@ -45,8 +45,7 @@ Use [Google’s definitions](https://support.google.com/googleplay/android-devel
 - Local alerts use notification permission. The countdown card uses the system chronometer on Android 8 and later. Habit and repeating task reminders cover up to 30 days and refresh on use. Delivery can be delayed. The app requests no exact alarm access, foreground service or background polling. [Timer design](TIMER-ALERTS-RESEARCH.md).
 - The optional [home screen widget](WIDGET-RESEARCH.md) displays dated habit totals and timer state through the launcher. Its receiver is non-exported. Review the expected user-initiated display in Data safety. The private widget snapshot has no habit names, notes, photos or identifiers.
 - The Android plugin disables Firebase Messaging auto-initialization and analytics collection. The app requests no remote push tokens. Recheck SDK network traffic on a representative Play-installed build with the final configuration.
-- [ ] **Check Android 16 startup on a physical phone.** The [debug emulator run](QA.md#android-16-at-200-text) logged both startup and input timeouts. Test a fresh install and an update, online and offline. Measure the time to a usable first screen, try the first tap immediately and investigate any stalls before launch.
-- [ ] Test opt-in, denied and muted alerts, lock screen privacy, time changes, restart, backup restore, first widget placement and launcher removal on at least two different Android vendor builds. Include large fonts, TalkBack and reduced motion.
+- The owner reports all mobile testing complete. The [Android 16 emulator timeouts](QA.md#android-16-at-200-text) remain in the debug history. See the next section for checks specific to the signed Play build.
 
 ## 6. After explicit owner approval only
 

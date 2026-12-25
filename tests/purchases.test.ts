@@ -24,21 +24,26 @@ const purchased = (productId: string, purchaseToken: string | null = 'fake-token
 const pending = (productId: PackId): Receipt => ({ productId, purchaseState: 'pending' });
 const unexpected = async (): Promise<never> => assert.fail('Unexpected verification');
 
-test('only the three packs gate cosmetic scenes, and a revoked selection falls back safely', () => {
+test('only the six packs gate cosmetic scenes, and a revoked selection falls back safely', () => {
   const data = initialData();
   const items = gallery(data);
   assert.deepEqual(
-    packs.map((p) => [p.id, p.title]),
+    packs.map((p) => [p.id, p.title, p.priceUsdCents]),
     [
-      [midnight, 'Midnight'],
-      [nature, 'Nature'],
-      [pixel, 'Pixel Worlds'],
+      [midnight, 'Midnight', 99],
+      [nature, 'Nature', 99],
+      [pixel, 'Pixel Worlds', 149],
+      ['flow_floating_world', 'Floating World', 199],
+      ['flow_painted_light', 'Painted Light', 199],
+      ['flow_wings_petals', 'Wings & Petals', 199],
     ],
   );
   for (const pack of packs) {
-    const pair = items.filter((item) => item.pack === pack.id);
-    assert.equal(pair.length, 2);
-    for (const scene of pair) {
+    const members = items.filter((item) => item.pack === pack.id);
+    assert.equal(members.length, [midnight, nature, pixel].includes(pack.id) ? 2 : 8);
+    const otherPacks = packs.filter((p) => p.id !== pack.id).map((p) => p.id);
+    for (const scene of members) {
+      assert.equal(unlocked(scene, data, otherPacks), false);
       assert.equal(unlocked(scene, data, []), false);
       data.prefs.scene = scene.id;
       assert.equal(activeScene(data, [pack.id]).id, scene.id);
@@ -47,7 +52,14 @@ test('only the three packs gate cosmetic scenes, and a revoked selection falls b
     }
   }
   const bloom = items.find((s) => s.id === 'blossom')!;
-  assert.equal(unlocked(bloom, data, [nature, midnight, pixel]), false);
+  assert.equal(
+    unlocked(
+      bloom,
+      data,
+      packs.map((p) => p.id),
+    ),
+    false,
+  );
   data.prefs.legacyPoints = 50;
   assert.equal(unlocked(bloom, data, []), true);
 });

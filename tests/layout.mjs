@@ -337,6 +337,29 @@ try {
     await click('Close preview');
     await role('button', 'Close preview').waitFor({ state: 'hidden' });
   }
+  for (const [pack, title, artist] of [
+    ['Floating World', 'Moon terrace', 'Utagawa Hiroshige'],
+    ['Painted Light', 'River mist', 'Louis Hayet'],
+    ['Wings & Petals', 'White egret', 'Yang Ki-hun'],
+  ]) {
+    const toggle = 'Show all 8 scenes in ' + pack;
+    const target = 'Preview ' + title;
+    assert.equal(await role('button', target).count(), 0);
+    await click(toggle);
+    await click(target);
+    await wait('Art by ' + artist);
+    const dialog = p.getByRole('dialog');
+    await dialog.getByRole('timer').waitFor();
+    assert.equal(await role('button', 'Use background').count(), 0);
+    await click('View artwork');
+    await dialog.getByRole('timer').waitFor({ state: 'hidden' });
+    await click('Show timer');
+    await dialog.getByRole('timer').waitFor();
+    await click('Close preview');
+    await dialog.waitFor({ state: 'hidden' });
+    await click('Show fewer scenes in ' + pack);
+    assert.equal(await role('button', target).count(), 0);
+  }
   await click('Preview Blue hour');
   await click('Use background');
   await wait('Start focus');

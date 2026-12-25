@@ -1,18 +1,56 @@
 import type { Data } from './model';
 import { points } from './habits';
 
+// USD defaults for the Play Console worksheet. Only Play supplies prices at checkout.
 export const packs = [
-  { id: 'flow_midnight', title: 'Midnight', description: 'Two still scenes under the stars.' },
-  { id: 'flow_nature', title: 'Nature', description: 'Two quiet landscapes in warm light.' },
+  {
+    id: 'flow_midnight',
+    title: 'Midnight',
+    priceUsdCents: 99,
+    description: 'Two still scenes under the stars.',
+  },
+  {
+    id: 'flow_nature',
+    title: 'Nature',
+    priceUsdCents: 99,
+    description: 'Two quiet landscapes in warm light.',
+  },
   {
     id: 'flow_pixel_worlds',
     title: 'Pixel Worlds',
+    priceUsdCents: 149,
     description: 'Two moving pixel scenes. Motion is optional.',
+  },
+  {
+    id: 'flow_floating_world',
+    title: 'Floating World',
+    priceUsdCents: 199,
+    description:
+      'Eight Japanese woodblock prints with moonlit bays, snowy bridges and distant peaks.',
+  },
+  {
+    id: 'flow_painted_light',
+    title: 'Painted Light',
+    priceUsdCents: 199,
+    description: 'Eight painted landscapes, from sunlit coasts to quiet mountain paths.',
+  },
+  {
+    id: 'flow_wings_petals',
+    title: 'Wings & Petals',
+    priceUsdCents: 199,
+    description: 'Eight studies of birds and flowers, from delicate branches to vivid bouquets.',
   },
 ] as const;
 export type PackId = (typeof packs)[number]['id'];
 export const isPack = (key: string): key is PackId => packs.some((p) => p.id === key);
-export type Scene = { id: string; title: string; pack?: PackId; earned?: number; photo?: string };
+export type Scene = {
+  id: string;
+  title: string;
+  pack?: PackId;
+  earned?: number;
+  photo?: string;
+  credit?: string;
+};
 export const scenes: Scene[] = [
   { id: 'meadow', title: 'Meadow' },
   { id: 'plain', title: 'Still' },
@@ -24,6 +62,45 @@ export const scenes: Scene[] = [
   { id: 'dunes', title: 'Dunes', pack: 'flow_nature' },
   { id: 'island', title: 'Sky garden', pack: 'flow_pixel_worlds' },
   { id: 'city', title: 'Neon rain', pack: 'flow_pixel_worlds' },
+  { id: 'fuji', title: 'Mount Fuji', pack: 'flow_floating_world', credit: 'Utagawa Hiroshige' },
+  {
+    id: 'snowfall',
+    title: 'Snow bridge',
+    pack: 'flow_floating_world',
+    credit: 'Utagawa Hiroshige',
+  },
+  { id: 'jewel', title: 'Jewel River', pack: 'flow_floating_world', credit: 'Utagawa Hiroshige' },
+  { id: 'fireworks', title: 'Fireworks', pack: 'flow_floating_world', credit: 'Utagawa Hiroshige' },
+  { id: 'shower', title: 'Sudden rain', pack: 'flow_floating_world', credit: 'Utagawa Hiroshige' },
+  { id: 'seta', title: 'Seta sunset', pack: 'flow_floating_world', credit: 'Utagawa Hiroshige' },
+  { id: 'whirlpool', title: 'Awa tides', pack: 'flow_floating_world', credit: 'Utagawa Hiroshige' },
+  {
+    id: 'moonrise',
+    title: 'Moon terrace',
+    pack: 'flow_floating_world',
+    credit: 'Utagawa Hiroshige',
+  },
+  { id: 'poplars', title: 'Two poplars', pack: 'flow_painted_light', credit: 'Vincent van Gogh' },
+  { id: 'yosemite', title: 'Yosemite', pack: 'flow_painted_light', credit: 'Albert Bierstadt' },
+  { id: 'antibes', title: 'Antibes', pack: 'flow_painted_light', credit: 'Claude Monet' },
+  { id: 'victoire', title: 'Blue ridge', pack: 'flow_painted_light', credit: 'Paul Cezanne' },
+  { id: 'pourville', title: 'Low tide', pack: 'flow_painted_light', credit: 'Claude Monet' },
+  { id: 'woodland', title: 'Forest path', pack: 'flow_painted_light', credit: 'Camille Pissarro' },
+  { id: 'priory', title: 'Moonlit roofs', pack: 'flow_painted_light', credit: 'Maurice Denis' },
+  { id: 'oise', title: 'River mist', pack: 'flow_painted_light', credit: 'Louis Hayet' },
+  {
+    id: 'mandarins',
+    title: 'Mandarin pair',
+    pack: 'flow_wings_petals',
+    credit: 'Utagawa Hiroshige',
+  },
+  { id: 'bouquet', title: 'Sun bouquet', pack: 'flow_wings_petals', credit: 'Odilon Redon' },
+  { id: 'kingfisher', title: 'Kingfisher', pack: 'flow_wings_petals', credit: 'Utagawa Hiroshige' },
+  { id: 'tulips', title: 'Tulip glass', pack: 'flow_wings_petals', credit: 'Ambrosius Bosschaert' },
+  { id: 'cherry', title: 'Cherry branch', pack: 'flow_wings_petals', credit: 'Utagawa Hiroshige' },
+  { id: 'willow', title: 'Spring willow', pack: 'flow_wings_petals', credit: 'Yin Hong' },
+  { id: 'peonies', title: 'Petals at dusk', pack: 'flow_wings_petals', credit: 'Claude Monet' },
+  { id: 'egret', title: 'White egret', pack: 'flow_wings_petals', credit: 'Yang Ki-hun' },
 ];
 export function gallery(data: Data): Scene[] {
   return [
